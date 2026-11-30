@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v6-aptos';
+const CACHE_NAME = 'explore-parakou-v7-premium-fast';
 
 const PRECACHE_ASSETS = [
     './',
@@ -14,8 +14,6 @@ const PRECACHE_ASSETS = [
     'carte.html',
     'assets/fonts/Aptos.woff',
     'assets/fonts/Aptos-Bold.woff',
-    'assets/fonts/Aptos-Display.woff',
-    'assets/fonts/Aptos-Display-Bold.woff',
     'assets/css/style.css',
     'assets/js/script.js',
     'assets/js/supabaseClient.js',
@@ -23,9 +21,16 @@ const PRECACHE_ASSETS = [
     'assets/images/footer-pattern.webp',
     'assets/images/hero-bg.webp',
     'assets/images/culture-hero-final.webp',
-    'assets/images/portrait.webp',
+    'assets/images/tourisme-hero.webp',
+    'assets/images/agenda-hero.webp',
+    'assets/images/contact-hero.webp',
+    'assets/images/investir-hero.webp',
+    'assets/images/experience-market.webp',
+    'assets/images/PLACE_BIO_GUERRA.webp',
     'assets/images/PALAIS_ROYAL_DE_PARAKOU.webp',
-    'assets/images/Musee_plein_air.webp'
+    'assets/images/Musee_plein_air.webp',
+    'assets/images/portrait.webp',
+    'assets/images/arafath_imorou.webp'
 ];
 
 // Install: Pre-cache core shell immédiatement
@@ -34,13 +39,13 @@ self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
             return cache.addAll(PRECACHE_ASSETS).catch((err) => {
-                console.warn('[SW] Pre-caching warning:', err);
+                console.warn('[SW] Pre-caching notice:', err);
             });
         })
     );
 });
 
-// Activate: Clean up old caches immédiatement
+// Activate: Clean up old caches immédiatement et claim clients
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) => {
@@ -51,21 +56,21 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// Fetch: Smart Caching Strategy (Ultra-Fast Stale-While-Revalidate)
+// Fetch: Stratégie Ultra-Rapide (Cache-First + Stale-While-Revalidate en arrière-plan)
 self.addEventListener('fetch', (event) => {
     const request = event.request;
     const url = new URL(request.url);
 
-    // Ne pas intercepter l'authentification admin ou requêtes API Supabase
-    if (url.hostname.includes('supabase.co') || url.pathname.includes('admin.html')) {
+    // Ne pas intercepter l'authentification admin ou mutations Supabase
+    if (url.pathname.includes('admin.html') || url.pathname.includes('restaurer.html')) {
         return;
     }
 
-    // HTML / Navigation : Cache-First + Stale-While-Revalidate (Retour en 1ms !)
+    // 1. Navigation HTML : Cache-First + Stale-While-Revalidate (Temps de rendu = 0ms)
     if (request.mode === 'navigate' || (request.headers.get('accept') && request.headers.get('accept').includes('text/html'))) {
         event.respondWith(
             caches.match(request).then((cachedResponse) => {
-                // Fetch de mise à jour en tâche de fond discrète
+                // Mise à jour discrète en arrière-plan
                 const networkFetch = fetch(request).then((networkResponse) => {
                     if (networkResponse && networkResponse.status === 200) {
                         const copy = networkResponse.clone();
@@ -74,7 +79,7 @@ self.addEventListener('fetch', (event) => {
                     return networkResponse;
                 }).catch(() => {});
 
-                // Retour immédiat depuis le cache local (1ms)
+                // Réponse immédiate depuis le cache local (1ms)
                 if (cachedResponse) {
                     return cachedResponse;
                 }
@@ -84,21 +89,20 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Assets statiques (CSS, JS, Fonts, Images) : Cache-First avec rafraîchissement silencieux
+    // 2. Assets Statiques (CSS, JS, Fonts, Images, CDN Supabase / Leaflet) : Cache-First
     if (
         request.destination === 'style' ||
         request.destination === 'script' ||
         request.destination === 'image' ||
         request.destination === 'font' ||
         url.pathname.startsWith('/assets/') ||
-        url.hostname.includes('fonts.googleapis.com') ||
-        url.hostname.includes('fonts.gstatic.com') ||
+        url.hostname.includes('cdn.jsdelivr.net') ||
         url.hostname.includes('unpkg.com')
     ) {
         event.respondWith(
             caches.match(request).then((cachedResponse) => {
                 if (cachedResponse) {
-                    // Refresh discret en tâche de fond
+                    // Actualisation discrète
                     fetch(request).then((networkResponse) => {
                         if (networkResponse && networkResponse.status === 200) {
                             caches.open(CACHE_NAME).then((cache) => cache.put(request, networkResponse));
@@ -112,13 +116,13 @@ self.addEventListener('fetch', (event) => {
                         caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
                     }
                     return networkResponse;
-                });
+                }).catch(() => cachedResponse);
             })
         );
         return;
     }
 
-    // Par défaut
+    // 3. Autres requêtes standard
     event.respondWith(
         caches.match(request).then((response) => response || fetch(request))
     );

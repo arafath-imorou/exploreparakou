@@ -1,5 +1,5 @@
 /**
- * Explore Parakou - Moteur de Navigation, Cache & Expérience Mobile
+ * Explore Parakou - Moteur de Navigation, Cache & Expérience Mobile Ultra-Fluide
  */
 
 // 1. Initialisation Service Worker pour le cache instantané
@@ -27,7 +27,7 @@ function prefetchPage(url) {
     document.head.appendChild(link);
 }
 
-// Préchargement proactif dès le démarrage des pages principales
+// Préchargement proactif dès le chargement initial
 window.addEventListener('DOMContentLoaded', () => {
     const corePages = [
         'index.html',
@@ -109,7 +109,40 @@ function openMobileMenu() {
     }
 }
 
+// 5. Indicateur de progression instantané (Or Kobourou)
+let navProgress = null;
+
+function initNavProgress() {
+    if (!navProgress) {
+        navProgress = document.createElement('div');
+        navProgress.id = 'royal-nav-progress';
+        navProgress.style.cssText = 'position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,#D4A017,#E2B13C);z-index:99999;width:0%;transition:width 0.25s ease,opacity 0.25s ease;pointer-events:none;opacity:0;';
+        document.body.appendChild(navProgress);
+    }
+}
+
+function startNavProgress() {
+    initNavProgress();
+    if (!navProgress) return;
+    navProgress.style.opacity = '1';
+    navProgress.style.width = '75%';
+}
+
+function finishNavProgress() {
+    if (!navProgress) return;
+    navProgress.style.width = '100%';
+    setTimeout(() => {
+        navProgress.style.opacity = '0';
+        setTimeout(() => { if (navProgress) navProgress.style.width = '0%'; }, 250);
+    }, 150);
+}
+
+window.addEventListener('beforeunload', startNavProgress);
+window.addEventListener('pageshow', finishNavProgress);
+
 document.addEventListener('DOMContentLoaded', () => {
+    initNavProgress();
+
     const mobileMenuBtn = document.querySelector('.mobile-menu-toggle');
     const nav = document.querySelector('.nav');
 
@@ -138,8 +171,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // Fermer le tiroir uniquement lors d'un clic sur une ancre interne à la page (#)
-        nav.querySelectorAll('a[href^="#"]').forEach(link => {
+        // Fermer le tiroir lors d'un clic sur N'IMPORTE QUEL lien du menu pour une transition immédiate
+        nav.querySelectorAll('a').forEach(link => {
             link.addEventListener('click', () => {
                 closeMobileMenu();
             });
@@ -153,14 +186,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Gestion de l'état "scrolled" du header au défilement
+    // Gestion de l'état "scrolled" du header au défilement (60fps fluide)
     const header = document.querySelector('.header');
     if (header) {
         let isTicking = false;
         window.addEventListener('scroll', () => {
             if (!isTicking) {
                 window.requestAnimationFrame(() => {
-                    if (window.scrollY > 30) {
+                    if (window.scrollY > 25) {
                         header.classList.add('scrolled');
                     } else {
                         header.classList.remove('scrolled');
@@ -171,4 +204,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }, { passive: true });
     }
+
+    // Déclenchement de la jauge lors d'un clic sur un lien de navigation interne
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('a');
+        if (a && a.href && a.origin === window.location.origin && !a.href.startsWith('#') && !a.href.includes('#') && !a.target && !a.hasAttribute('download')) {
+            startNavProgress();
+        }
+    });
 });

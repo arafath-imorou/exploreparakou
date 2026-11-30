@@ -21,25 +21,6 @@
     font-display: swap;
 }
 
-@font-face {
-    font-family: 'Aptos Display';
-    src: local('Aptos Display'), local('Aptos-Display'),
-         url('../fonts/Aptos-Display.woff') format('woff'),
-         url('../fonts/Aptos-Display.ttf') format('truetype');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Aptos Display';
-    src: local('Aptos Display Bold'), local('Aptos-Display-Bold'),
-         url('../fonts/Aptos-Display-Bold.woff') format('woff'),
-         url('../fonts/Aptos-Display-Bold.ttf') format('truetype');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
 
 :root {
     /* Color Palette - Vert Royal Kobourou & Or Béninois */
