@@ -155,6 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (mobileMenuBtn && nav) {
         mobileMenuBtn.addEventListener('click', (e) => {
+            e.preventDefault();
             e.stopPropagation();
             if (nav.classList.contains('active')) {
                 closeMobileMenu();
@@ -163,7 +164,16 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        navBackdrop.addEventListener('click', closeMobileMenu);
+        // Empêcher les clics à l'intérieur du tiroir de se propager au backdrop
+        nav.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+
+        navBackdrop.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            closeMobileMenu();
+        });
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && nav.classList.contains('active')) {
@@ -171,8 +181,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // Fermer le tiroir lors d'un clic sur N'IMPORTE QUEL lien du menu pour une transition immédiate
-        nav.querySelectorAll('a').forEach(link => {
+        // Fermer le tiroir UNIQUEMENT lors d'un clic sur une ancre interne (#)
+        nav.querySelectorAll('a[href^="#"]').forEach(link => {
             link.addEventListener('click', () => {
                 closeMobileMenu();
             });

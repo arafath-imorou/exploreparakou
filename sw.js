@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v7-premium-fast';
+const CACHE_NAME = 'explore-parakou-v8-mobile-menu-fix';
 
 const PRECACHE_ASSETS = [
     './',

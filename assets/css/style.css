@@ -180,7 +180,7 @@ section {
     top: 0;
     left: 0;
     width: 100%;
-    z-index: 1000;
+    z-index: 10000;
     padding: var(--spacing-sm) 0;
     transition: all var(--transition-normal);
     background: transparent;
@@ -519,42 +519,6 @@ section {
 }
 
 @media (max-width: 900px) {
-
-    /* Mobile Menu Fixed Logic */
-    .nav {
-        position: fixed;
-        top: 0;
-        right: -100%;
-        width: 80%;
-        height: 100vh;
-        background-color: var(--color-bg-light);
-        padding: var(--spacing-xl) var(--spacing-md);
-        transition: right var(--transition-normal);
-        box-shadow: -5px 0 15px rgba(0, 0, 0, 0.1);
-        z-index: 999;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .nav.active {
-        right: 0;
-    }
-
-    .nav-list {
-        flex-direction: column;
-        gap: var(--spacing-md);
-    }
-
-    .nav-list a {
-        color: var(--color-text-dark);
-        font-size: 1.2rem;
-        display: block;
-    }
-
-    .mobile-menu-toggle {
-        display: block;
-    }
-
     .hero-title {
         font-size: 2.5rem;
     }
@@ -2741,10 +2705,10 @@ main > section:not(:first-of-type) {
 .nav-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(10, 25, 47, 0.7);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    z-index: 1001;
+    background: rgba(7, 34, 14, 0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 9998 !important;
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.3s ease, visibility 0.3s ease;
@@ -2752,13 +2716,18 @@ main > section:not(:first-of-type) {
 }
 
 body.menu-open .nav-backdrop {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
 }
 
 body.menu-open {
     overflow: hidden !important;
+}
+
+body.menu-open .header {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
 
 /* ==========================================================================
@@ -2775,24 +2744,31 @@ body.menu-open {
     }
 
     .container {
-        padding: 0 18px !important;
+        padding: 0 16px !important;
         width: 100% !important;
         box-sizing: border-box !important;
     }
 
     /* En-tête Mobile */
     .header {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
         padding: 10px 0 !important;
         transform: none !important;
-        z-index: 1000 !important;
+        z-index: 10000 !important;
     }
 
     .header-container {
         padding: 0 16px !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
     }
 
     .logo img {
-        max-height: 38px !important;
+        max-height: 40px !important;
         width: auto !important;
         object-fit: contain !important;
     }
@@ -2802,34 +2778,36 @@ body.menu-open {
         align-items: center !important;
         justify-content: center !important;
         width: auto !important;
-        min-width: 76px !important;
+        min-width: 80px !important;
         height: 38px !important;
         padding: 0 16px !important;
         border-radius: 8px !important;
-        background: rgba(255, 255, 255, 0.15) !important;
-        border: 1px solid rgba(255, 255, 255, 0.28) !important;
+        background: rgba(255, 255, 255, 0.16) !important;
+        border: 1px solid rgba(255, 255, 255, 0.35) !important;
         color: #ffffff !important;
-        font-size: 0.86rem !important;
-        font-weight: 700 !important;
+        font-size: 0.88rem !important;
+        font-weight: 800 !important;
         letter-spacing: 0.05em !important;
         text-transform: uppercase !important;
         cursor: pointer !important;
-        z-index: 1001 !important;
-        transition: all 0.2s ease !important;
+        z-index: 10005 !important;
+        transition: all 0.25s ease !important;
+        position: relative !important;
     }
 
     .header.scrolled .mobile-menu-toggle,
     .header[style*="background: white"] .mobile-menu-toggle,
     .header[style*="background:#fff"] .mobile-menu-toggle {
-        background: rgba(7, 34, 14, 0.07) !important;
-        border-color: rgba(7, 34, 14, 0.18) !important;
+        background: rgba(7, 34, 14, 0.08) !important;
+        border-color: rgba(7, 34, 14, 0.22) !important;
         color: var(--color-primary) !important;
     }
 
     body.menu-open .mobile-menu-toggle {
-        color: var(--color-primary) !important;
-        background: rgba(7, 34, 14, 0.09) !important;
-        border-color: rgba(7, 34, 14, 0.2) !important;
+        color: #D4A017 !important;
+        background: #07220E !important;
+        border: 1.5px solid #D4A017 !important;
+        box-shadow: 0 4px 14px rgba(7, 34, 14, 0.35) !important;
     }
 
     .header-actions .btn {
@@ -2841,29 +2819,36 @@ body.menu-open {
         position: fixed !important;
         top: 0 !important;
         right: -100% !important;
-        width: min(85vw, 320px) !important;
+        width: min(85vw, 340px) !important;
         height: 100vh !important;
         height: 100dvh !important;
-        background: #ffffff !important;
-        padding: 75px 20px 30px !important;
-        transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
-        box-shadow: -10px 0 35px rgba(0, 0, 0, 0.2) !important;
-        z-index: 1002 !important;
+        background: #FFFFFF !important;
+        padding: 85px 20px 40px !important;
+        transition: right 0.32s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        box-shadow: -10px 0 40px rgba(0, 0, 0, 0.25) !important;
+        z-index: 10001 !important;
         pointer-events: auto !important;
         display: flex !important;
         flex-direction: column !important;
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch !important;
+        visibility: visible !important;
     }
 
     .nav.active {
         right: 0 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
     }
 
     .nav-list {
+        display: flex !important;
         flex-direction: column !important;
-        gap: 6px !important;
+        gap: 8px !important;
         width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        list-style: none !important;
     }
 
     .nav .nav-list a,
@@ -2871,25 +2856,47 @@ body.menu-open {
     .header.scrolled .nav .nav-list a {
         color: #0A192F !important;
         font-size: 1.05rem !important;
-        font-weight: 600 !important;
+        font-weight: 700 !important;
         display: flex !important;
         align-items: center !important;
-        padding: 12px 16px !important;
-        border-radius: 8px !important;
-        transition: background-color 0.2s ease, color 0.2s ease !important;
-        min-height: 46px !important;
+        justify-content: space-between !important;
+        padding: 13px 18px !important;
+        border-radius: 12px !important;
+        background: #F8FAFC !important;
+        border: 1px solid #E2E8F0 !important;
+        transition: all 0.2s ease !important;
+        min-height: 48px !important;
         text-shadow: none !important;
         pointer-events: auto !important;
         cursor: pointer !important;
         position: relative !important;
-        z-index: 1003 !important;
+        z-index: 10002 !important;
         -webkit-tap-highlight-color: rgba(212, 160, 23, 0.2) !important;
     }
 
     .nav .nav-list a:hover,
+    .nav .nav-list a:active {
+        background: #F1F5F9 !important;
+        border-color: #D4A017 !important;
+        color: #07220E !important;
+    }
+
     .nav .nav-list a.active {
-        background-color: rgba(212, 160, 23, 0.12) !important;
+        background: #07220E !important;
+        border-color: #07220E !important;
         color: #D4A017 !important;
+        box-shadow: 0 4px 12px rgba(7, 34, 14, 0.18) !important;
+    }
+
+    .nav .nav-list a.active::after {
+        content: '•' !important;
+        color: #D4A017 !important;
+        font-size: 1.4rem !important;
+        line-height: 1 !important;
+        font-weight: 900 !important;
+        position: static !important;
+        width: auto !important;
+        background: none !important;
     }
 
     /* Grilles standard et modules Tourisme, Culture, Talents, Agenda */
