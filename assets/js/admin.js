@@ -1342,6 +1342,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         reloadCallback();
     }
 
+    window.clearAllRecords = async function (table, callback) {
+        if (!confirm(`Voulez-vous vraiment supprimer TOUTES les données du module "${table}" ? Cette action est irréversible.`)) return;
+        try {
+            if (window.supabase) {
+                const { data } = await window.supabase.from(table).select('id');
+                if (Array.isArray(data) && data.length > 0) {
+                    const ids = data.map(r => r.id);
+                    await window.supabase.from(table).delete().in('id', ids);
+                }
+            }
+        } catch (err) {
+            console.warn('[ClearAll Supabase] Notice:', err);
+        }
+        try {
+            localStorage.setItem('ep_cache_' + table, JSON.stringify({ timestamp: Date.now(), data: [] }));
+            localStorage.setItem('ep_cache_bump', Date.now().toString());
+        } catch (e) {}
+        showToast(`Toutes les données de "${table}" ont été supprimées.`);
+        if (typeof callback === 'function') callback();
+    };
+
     window.deleteRecord = async function (table, id, callback) {
         if (confirm('Voulez-vous vraiment supprimer cet élément ? Il sera retiré du site web.')) {
             try {

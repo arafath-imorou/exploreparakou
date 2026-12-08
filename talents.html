@@ -470,8 +470,8 @@
             </div>
         </section>
 
-        <!-- 4. PORTRAITS ET CHRONIQUES DE TERRAIN -->
-        <section id="portraits" class="section-portraits">
+        <!-- 4. PORTRAITS ET CHRONIQUES DE TERRAIN (masquée tant qu'aucun talent officiel n'est publié) -->
+        <section id="portraits" class="section-portraits" style="display: none;">
             <div class="container">
                 <div class="talents-section-header">
                     <span class="talents-header-tag">Portraits à la Une</span>
@@ -480,88 +480,7 @@
                         À la rencontre de celles et ceux qui font bouger Parakou. Derrière chaque réussite se cache une histoire faite de travail, de passion et de persévérance.
                     </p>
                 </div>
-
-                <div class="portraits-grid">
-                    <!-- Profil 1 : Artisanat -->
-                    <div class="portrait-card">
-                        <div class="portrait-img-box">
-                            <img loading="lazy" decoding="async" src="assets/images/market.webp" alt="Bio SIKA - Maître artisan">
-                            <div class="portrait-badge-role">Pôle <span>Artisanat</span></div>
-                        </div>
-                        <div class="portrait-body">
-                            <div class="portrait-quarter">Quartier Titirou</div>
-                            <h3>Bio SIKA</h3>
-                            <div class="portrait-specialite">Maître Artisan Tisserand & Sculpteur</div>
-                            <p>
-                                Détenteur d'un savoir-faire artisanal remarquable, il façonne des pièces uniques qui valorisent les matières premières et les traditions esthétiques du Borgou.
-                            </p>
-                            <div class="portrait-footer">
-                                <span class="portrait-contact-tag">Atelier Titirou</span>
-                                <span class="portrait-action-link">Maître d'art</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Profil 2 : Entrepreneuriat -->
-                    <div class="portrait-card">
-                        <div class="portrait-img-box">
-                            <img loading="lazy" decoding="async" src="assets/images/arafath_imorou.webp" alt="Arafath IMOROU - Entrepreneur">
-                            <div class="portrait-badge-role">Pôle <span>Entrepreneuriat</span></div>
-                        </div>
-                        <div class="portrait-body">
-                            <div class="portrait-quarter">Quartier Albarika</div>
-                            <h3>Arafath IMOROU</h3>
-                            <div class="portrait-specialite">Fondateur ITA INNOVATE • Tech & Impact</div>
-                            <p>
-                                Engagé dans la modernisation de l'économie locale, il développe des solutions innovantes pour valoriser les produits du terroir et accompagner la jeunesse parakoise.
-                            </p>
-                            <div class="portrait-footer">
-                                <span class="portrait-contact-tag">contact@itainnovate.bj</span>
-                                <a href="index.html#qui-sommes-nous" class="portrait-action-link">Découvrir </a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Profil 3 : Arts & Création -->
-                    <div class="portrait-card">
-                        <div class="portrait-img-box">
-                            <img loading="lazy" decoding="async" src="assets/images/PRESIDENT_DJANGOUN.webp" alt="Président DJANGOUN - Artiste">
-                            <div class="portrait-badge-role">Pôle <span>Arts & Scène</span></div>
-                        </div>
-                        <div class="portrait-body">
-                            <div class="portrait-quarter">Quartier Zongo / Centre</div>
-                            <h3>Président DJANGOUN</h3>
-                            <div class="portrait-specialite">Artiste, Humoriste & Créateur</div>
-                            <p>
-                                À travers ses créations originales inspirées des rythmes et réalités du Nord-Bénin, cet artiste fait rayonner la scène culturelle contemporaine de Parakou.
-                            </p>
-                            <div class="portrait-footer">
-                                <span class="portrait-contact-tag">Scène & Humour</span>
-                                <a href="talent-djangoun.html" class="portrait-action-link">Voir profil </a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Profil 4 : Sport & Performance -->
-                    <div class="portrait-card">
-                        <div class="portrait-img-box">
-                            <img loading="lazy" decoding="async" src="assets/images/statue.webp" alt="Chams-Deen KOROKO - Athlète">
-                            <div class="portrait-badge-role">Pôle <span>Sport & Rigueur</span></div>
-                        </div>
-                        <div class="portrait-body">
-                            <div class="portrait-quarter">Stade Municipal / Guéma</div>
-                            <h3>Chams-Deen KOROKO</h3>
-                            <div class="portrait-specialite">Athlète & Encadreur Sportif</div>
-                            <p>
-                                Porté par la rigueur et l'esprit de compétition, il défend avec fierté les couleurs de Parakou et inspire la relève sportive de la commune sur les circuits nationaux.
-                            </p>
-                            <div class="portrait-footer">
-                                <span class="portrait-contact-tag">Athlétisme</span>
-                                <span class="portrait-action-link">Club Parakou</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <div class="portraits-grid" id="portraits-grid"></div>
             </div>
         </section>
 
@@ -882,44 +801,8 @@
                 social: ['leader', 'social', 'environn', 'écolog', 'associat', 'ong', 'mentor', 'jeunesse', 'citoyen']
             };
 
-            const defaultShowcaseTalents = [
-                {
-                    id: 'def-1',
-                    name: 'Bio SIKA',
-                    role: "Artisanat & Métiers d'art • Maître Tisserand & Sculpteur",
-                    category: 'artisanat',
-                    description: "Détenteur d'un savoir-faire artisanal séculaire à Titirou, façonnant des pièces d'art textile et de sculpture aux motifs kobourou.",
-                    image_url: 'assets/images/market.webp',
-                    page_link: '#portraits'
-                },
-                {
-                    id: 'def-2',
-                    name: 'Arafath IMOROU',
-                    role: 'Tech, Numérique & Innovation • Fondateur ITA INNOVATE',
-                    category: 'tech',
-                    description: "Entrepreneur technologique basé à Albarika, développant des plateformes numériques et des solutions d'impact pour moderniser le Borgou.",
-                    image_url: 'assets/images/arafath_imorou.webp',
-                    page_link: 'index.html'
-                },
-                {
-                    id: 'def-3',
-                    name: 'Président DJANGOUN',
-                    role: 'Arts, Musique & Spectacle • Artiste & Humoriste',
-                    category: 'arts',
-                    description: "Figure emblématique de la scène contemporaine parakoise, faisant rayonner l'humour, les rythmes et les réalités culturelles du Nord-Bénin.",
-                    image_url: 'assets/images/PRESIDENT_DJANGOUN.webp',
-                    page_link: 'talent-djangoun.html'
-                },
-                {
-                    id: 'def-4',
-                    name: 'Chams-Deen KOROKO',
-                    role: 'Sport & Performance • Athlète & Encadreur Sportif',
-                    category: 'sport',
-                    description: "Défendant avec fierté les couleurs de Parakou sur les circuits nationaux et formant la jeune relève athlétique au Stade Municipal.",
-                    image_url: 'assets/images/PLACE_BIO_GUERRA.webp',
-                    page_link: '#portraits'
-                }
-            ];
+            // Liste initialement vide : seuls les talents validés par l'Admin s'affichent
+            const defaultShowcaseTalents = [];
 
             let allTalentsData = [...defaultShowcaseTalents];
             let activeFilter = 'all';
@@ -1001,7 +884,7 @@
             // Chargement dynamique depuis Supabase (0ms cache + refresh discret)
             function onTalentsLoaded(talents) {
                 if (loading) loading.style.display = 'none';
-                if (talents && Array.isArray(talents) && talents.length > 0) {
+                if (Array.isArray(talents)) {
                     allTalentsData = talents;
                     renderFilteredTalents();
                 }

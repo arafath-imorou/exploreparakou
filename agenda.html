@@ -2298,7 +2298,24 @@ END:VCALENDAR`;
 
         // 4. SYNCHRONISATION EN LIGNE VIA SUPABASE & RENDU DYNAMIQUE
         window.renderAgendaFromData = function(events) {
-            if (!events || !Array.isArray(events) || events.length === 0) return;
+            if (!Array.isArray(events)) return;
+
+            if (events.length === 0) {
+                allEvents = [];
+                const grid = document.getElementById('main-events-grid');
+                if (grid) {
+                    grid.innerHTML = `
+                        <div class="no-events-state" id="agenda-empty-initial">
+                            <h3>Aucun événement programmé pour le moment</h3>
+                            <p>L'agenda officiel est prêt à accueillir vos prochains festivals, concerts, foires et rencontres à Parakou. Soumettez votre événement pour validation.</p>
+                            <button type="button" class="btn-royal-primary" onclick="openSubmitEventModal()" style="cursor:pointer;">+ Soumettre un Événement</button>
+                        </div>
+                    `;
+                }
+                renderCalendar(currentYear, currentMonth);
+                updatePreviewPanel(selectedDate.year, selectedDate.month, selectedDate.day);
+                return;
+            }
 
             // Enrichissement de la collection
             allEvents = events.map((ev, idx) => ({

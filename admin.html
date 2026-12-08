@@ -390,7 +390,10 @@
                             onclick="cancelEditing('talent')">Annuler</button>
                     </form>
                 </div>
-                <h4>Talents Existants</h4>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                    <h4 style="margin:0;">Talents Existants</h4>
+                    <button type="button" class="action-btn del" onclick="clearAllRecords('talents', loadTalents)">Tout supprimer</button>
+                </div>
                 <div style="overflow-x: auto;">
                     <table class="data-table">
                         <thead>
@@ -613,7 +616,10 @@
                             onclick="cancelEditing('agenda')">Annuler</button>
                     </form>
                 </div>
-                <h4>Événements Existants</h4>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                    <h4 style="margin:0;">Événements Existants</h4>
+                    <button type="button" class="action-btn del" onclick="clearAllRecords('agenda', loadAgenda)">Tout supprimer</button>
+                </div>
                 <div style="overflow-x: auto;">
                     <table class="data-table">
                         <thead>
