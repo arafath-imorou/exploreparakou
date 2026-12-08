@@ -1342,6 +1342,163 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        /* -------------------------------------------------------------
+           9. MODAL SOUMISSION D'ÉVÉNEMENT (EN INSTANCE DE VALIDATION)
+        ------------------------------------------------------------- */
+        .submit-modal-header {
+            background: linear-gradient(135deg, var(--brand-green-deep) 0%, var(--brand-green-mid) 100%);
+            color: #ffffff;
+            padding: 28px 30px 24px;
+            position: relative;
+            border-bottom: 2px solid rgba(212, 160, 23, 0.45);
+        }
+
+        .submit-modal-eyebrow {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: var(--brand-gold-light);
+            margin-bottom: 6px;
+        }
+
+        .submit-modal-heading {
+            font-size: 1.55rem;
+            font-weight: 800;
+            margin: 0 0 6px;
+            color: #ffffff;
+            padding-right: 36px;
+        }
+
+        .submit-modal-sub {
+            font-size: 0.92rem;
+            color: #CBD5E1;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .submit-validation-notice {
+            background: var(--brand-gold-subtle);
+            border: 1px solid rgba(212, 160, 23, 0.45);
+            border-left: 4px solid var(--brand-gold);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 0.88rem;
+            color: var(--brand-green-deep);
+            margin-bottom: 22px;
+            line-height: 1.5;
+        }
+
+        .submit-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .submit-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .submit-field.full {
+            grid-column: 1 / -1;
+        }
+
+        .submit-field label {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--brand-green-deep);
+        }
+
+        .submit-field input,
+        .submit-field select,
+        .submit-field textarea {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid #CBD5E1;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.94rem;
+            color: var(--brand-slate-dark);
+            background: #F8FAFC;
+            transition: all 0.2s ease;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .submit-field input:focus,
+        .submit-field select:focus,
+        .submit-field textarea:focus {
+            background: #ffffff;
+            border-color: var(--brand-gold);
+            box-shadow: 0 0 0 3px rgba(212, 160, 23, 0.2);
+        }
+
+        .submit-img-preview-box {
+            margin-top: 8px;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .submit-img-preview-box img {
+            width: 72px;
+            height: 54px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .submit-success-state {
+            display: none;
+            text-align: center;
+            padding: 24px 10px 10px;
+        }
+
+        .submit-success-badge {
+            display: inline-block;
+            background: #ECFDF5;
+            color: #065F46;
+            border: 1px solid #A7F3D0;
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .submit-success-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--brand-green-deep);
+            margin: 0 0 12px;
+        }
+
+        .submit-success-desc {
+            font-size: 0.98rem;
+            color: var(--brand-slate-muted);
+            line-height: 1.65;
+            max-width: 480px;
+            margin: 0 auto 24px;
+        }
+
+        @media (max-width: 640px) {
+            .submit-form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .submit-modal-header {
+                padding: 22px 18px 18px;
+            }
+        }
     </style>
 
     <!-- Navigation & DNS Pre-fetch -->
@@ -1367,7 +1524,7 @@
                 </ul>
             </nav>
             <div class="header-actions">
-                <a href="contact.html?type=agenda" class="btn btn-outline" style="border-color:white; color:white;">+ Événement</a>
+                <button type="button" onclick="openSubmitEventModal()" class="btn btn-outline" style="border-color:white; color:white; cursor:pointer;">+ Soumettre un Événement</button>
                 <button class="mobile-menu-toggle" aria-label="Menu">Menu</button>
             </div>
         </div>
@@ -1394,7 +1551,7 @@
                 <div class="agenda-hero-actions">
                     <a href="#evenements" class="btn-royal-primary">Explorer le Programme</a>
                     <a href="#calendrier" class="btn-royal-outline">Calendrier Interactif</a>
-                    <a href="contact.html?type=agenda" class="btn-royal-outline">+ Proposer un Événement</a>
+                    <button type="button" onclick="openSubmitEventModal()" class="btn-royal-outline" style="cursor:pointer;">+ Soumettre mon Événement</button>
                 </div>
                 <div class="agenda-hero-kpis">
                     <div class="agenda-kpi-item">
@@ -1537,6 +1694,7 @@
                         <h2 class="section-lead-title">Prochaines Sorties & Festivals</h2>
                         <p class="section-lead-desc">Consultez l'ensemble de la programmation officielle et planifiez vos sorties en famille ou entre amis.</p>
                     </div>
+                    <button type="button" onclick="openSubmitEventModal()" class="btn-royal-primary" style="cursor:pointer;">+ Soumettre un Événement</button>
                 </div>
 
                 <div class="agenda-events-grid" id="main-events-grid">
@@ -1775,8 +1933,8 @@
                     <div class="promoter-action-box">
                         <span class="promoter-action-badge">PLATEFORME COLLABORATIVE</span>
                         <h3 class="promoter-action-heading">Faites référencer votre date</h3>
-                        <p class="promoter-action-text">Transmettez vos affiches, dates et descriptifs à notre comité éditorial en moins de 2 minutes.</p>
-                        <a href="contact.html?type=agenda" class="btn-royal-primary" style="width: 100%;">Soumettre un Événement</a>
+                        <p class="promoter-action-text">Transmettez vos affiches, dates et descriptifs à notre comité éditorial en moins de 2 minutes. Publication après validation admin.</p>
+                        <button type="button" onclick="openSubmitEventModal()" class="btn-royal-primary" style="width: 100%; cursor:pointer;">Soumettre un Événement</button>
                     </div>
                 </div>
             </div>
@@ -1813,6 +1971,88 @@
                 <div class="agenda-modal-actions">
                     <button class="btn-royal-primary" id="btn-add-calendar">Ajouter à mon Agenda (.ics)</button>
                     <a href="carte.html" class="btn-royal-outline" style="background:#F1F5F9; color:var(--brand-green-deep); border-color:#CBD5E1;">Voir sur la carte</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Soumettre un Événement (Instance de Validation Admin) -->
+    <div class="agenda-modal-backdrop" id="submit-event-modal" aria-hidden="true">
+        <div class="agenda-modal-container" style="max-width: 720px;">
+            <div class="submit-modal-header">
+                <button type="button" class="agenda-modal-close-btn" id="submit-modal-close-btn" aria-label="Fermer">&times;</button>
+                <span class="submit-modal-eyebrow">AGENDA PARTICIPATIF • EXPLORE PARAKOU</span>
+                <h3 class="submit-modal-heading">Soumettre votre Événement</h3>
+                <p class="submit-modal-sub">Partagez votre événement culturel, festif, sportif ou professionnel avec toute la cité des Kobourou.</p>
+            </div>
+            <div class="agenda-modal-body">
+                <div id="submit-form-wrapper">
+                    <div class="submit-validation-notice">
+                        <strong>Validation éditoriale :</strong> Après soumission, votre événement est placé <strong>en instance de validation</strong> dans l'espace administrateur. Il sera publié sur l'agenda officiel dès vérification par l'équipe Explore Parakou.
+                    </div>
+                    <form id="public-event-submit-form">
+                        <div class="submit-form-grid">
+                            <div class="submit-field full">
+                                <label for="sub-ev-title">Titre de l'événement *</label>
+                                <input type="text" id="sub-ev-title" required placeholder="Ex: Festival des Arts & Rythmes de Parakou">
+                            </div>
+                            <div class="submit-field">
+                                <label for="sub-ev-cat">Catégorie *</label>
+                                <select id="sub-ev-cat" required>
+                                    <option value="Festivals & Célébrations">Festivals & Célébrations</option>
+                                    <option value="Arts & Musique Live">Arts & Musique Live</option>
+                                    <option value="Foires & Business">Foires & Business</option>
+                                    <option value="Sports & Cavalcades">Sports & Cavalcades</option>
+                                    <option value="Traditions Royales">Traditions Royales</option>
+                                </select>
+                            </div>
+                            <div class="submit-field">
+                                <label for="sub-ev-date">Date de l'événement *</label>
+                                <input type="date" id="sub-ev-date" required>
+                            </div>
+                            <div class="submit-field">
+                                <label for="sub-ev-time">Horaires *</label>
+                                <input type="text" id="sub-ev-time" required placeholder="Ex: 16h00 - 22h00">
+                            </div>
+                            <div class="submit-field">
+                                <label for="sub-ev-loc">Lieu exact *</label>
+                                <input type="text" id="sub-ev-loc" required placeholder="Ex: Place Bio Guéra, Parakou">
+                            </div>
+                            <div class="submit-field">
+                                <label for="sub-ev-org">Nom de l'organisateur / Structure *</label>
+                                <input type="text" id="sub-ev-org" required placeholder="Ex: Association Culturelle du Borgou">
+                            </div>
+                            <div class="submit-field">
+                                <label for="sub-ev-contact">Contact (Téléphone / WhatsApp ou Email) *</label>
+                                <input type="text" id="sub-ev-contact" required placeholder="Ex: +229 01 XX XX XX XX ou email@domaine.bj">
+                            </div>
+                            <div class="submit-field full">
+                                <label for="sub-ev-desc">Description & Programme *</label>
+                                <textarea id="sub-ev-desc" rows="3" required placeholder="Décrivez votre événement, les moments forts, l'accès (gratuit/payant)..."></textarea>
+                            </div>
+                            <div class="submit-field full">
+                                <label for="sub-ev-img">Affiche ou Photo (optionnel — convertie automatiquement en WebP)</label>
+                                <input type="file" id="sub-ev-img" accept="image/*">
+                                <div class="submit-img-preview-box" id="sub-ev-img-preview"></div>
+                            </div>
+                        </div>
+                        <div class="agenda-modal-actions" style="margin-top: 24px;">
+                            <button type="submit" class="btn-royal-primary" id="btn-submit-public-event" style="flex: 1; cursor: pointer;">Envoyer pour validation</button>
+                            <button type="button" onclick="closeSubmitEventModal()" class="btn-royal-outline" style="background:#F1F5F9; color:var(--brand-green-deep); border-color:#CBD5E1; cursor: pointer;">Annuler</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="submit-success-state" id="submit-success-state">
+                    <span class="submit-success-badge">EN INSTANCE DE VALIDATION</span>
+                    <h4 class="submit-success-title">Votre événement a bien été transmis</h4>
+                    <p class="submit-success-desc">
+                        Merci pour votre contribution au rayonnement de Parakou. Votre proposition est désormais <strong>en attente de validation</strong> par les administrateurs de la plateforme et apparaîtra sur l'Agenda Officiel dès son approbation.
+                    </p>
+                    <div class="agenda-modal-actions" style="justify-content: center;">
+                        <button type="button" onclick="closeSubmitEventModal()" class="btn-royal-primary" style="cursor: pointer;">Retour à l'Agenda</button>
+                        <button type="button" onclick="resetPublicEventForm()" class="btn-royal-outline" style="background:#F1F5F9; color:var(--brand-green-deep); border-color:#CBD5E1; cursor: pointer;">Soumettre un autre événement</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -2165,11 +2405,12 @@ END:VCALENDAR`;
             });
 
             if (dayEvents.length === 0) {
+                const isoDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
                 previewEventsContent.innerHTML = `
                     <div class="preview-empty-state">
                         <strong>Aucun événement ce jour</strong>
                         <p>Sélectionnez une date marquée d'un point doré pour voir les événements programmés, ou proposez votre sortie.</p>
-                        <a href="contact.html?type=agenda" class="btn-royal-outline" style="background:#F8FAFC; color:var(--brand-green-deep); border-color:#CBD5E1; margin-top:15px; font-size:0.85rem; padding:8px 16px;">+ Proposer pour cette date</a>
+                        <button type="button" onclick="openSubmitEventModal('${isoDate}')" class="btn-royal-outline" style="background:#F8FAFC; color:var(--brand-green-deep); border-color:#CBD5E1; margin-top:15px; font-size:0.85rem; padding:8px 16px; cursor:pointer;">+ Proposer pour cette date</button>
                     </div>
                 `;
             } else {
@@ -2381,15 +2622,244 @@ END:VCALENDAR`;
         renderCalendar(currentYear, currentMonth);
         updatePreviewPanel(selectedDate.year, selectedDate.month, selectedDate.day);
 
-        // Appel asynchrone non-bloquant vers Supabase (Fast Cache)
-        if (window.fastSupabaseFetch && window.supabase) {
-            try {
-                window.fastSupabaseFetch('agenda', () => {
-                    return window.supabase.from('agenda').select('*').order('created_at', { ascending: false });
-                }, window.renderAgendaFromData);
-            } catch(e) {
-                console.log("[Agenda] Mode pré-rendu actif");
+        // Appel asynchrone non-bloquant vers Supabase (après chargement des scripts defer)
+        function syncAgendaFromSupabase() {
+            if (window.fastSupabaseFetch && window.supabase) {
+                try {
+                    window.fastSupabaseFetch('agenda', () => {
+                        return window.supabase.from('agenda').select('*').order('created_at', { ascending: false });
+                    }, window.renderAgendaFromData);
+                } catch(e) {
+                    console.log("[Agenda] Mode pré-rendu actif");
+                }
             }
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', syncAgendaFromSupabase);
+        } else {
+            syncAgendaFromSupabase();
+        }
+
+        // 5. MODULE DE SOUMISSION PUBLIQUE D'ÉVÉNEMENT (EN INSTANCE DE VALIDATION ADMIN)
+        const submitModal = document.getElementById('submit-event-modal');
+        const submitModalCloseBtn = document.getElementById('submit-modal-close-btn');
+        const publicEventForm = document.getElementById('public-event-submit-form');
+        const submitFormWrapper = document.getElementById('submit-form-wrapper');
+        const submitSuccessState = document.getElementById('submit-success-state');
+        const subImgInput = document.getElementById('sub-ev-img');
+        const subImgPreview = document.getElementById('sub-ev-img-preview');
+        const shortMonthNames = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
+
+        window.openSubmitEventModal = function(prefillIsoDate) {
+            if (!submitModal) return;
+            if (submitFormWrapper) submitFormWrapper.style.display = 'block';
+            if (submitSuccessState) submitSuccessState.style.display = 'none';
+            const dateInput = document.getElementById('sub-ev-date');
+            if (dateInput && prefillIsoDate) {
+                dateInput.value = prefillIsoDate;
+            }
+            submitModal.classList.add('open');
+            submitModal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.closeSubmitEventModal = function() {
+            if (!submitModal) return;
+            submitModal.classList.remove('open');
+            submitModal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        };
+
+        window.resetPublicEventForm = function() {
+            if (publicEventForm) publicEventForm.reset();
+            if (subImgPreview) {
+                subImgPreview.style.display = 'none';
+                subImgPreview.innerHTML = '';
+            }
+            if (submitFormWrapper) submitFormWrapper.style.display = 'block';
+            if (submitSuccessState) submitSuccessState.style.display = 'none';
+        };
+
+        if (submitModalCloseBtn) submitModalCloseBtn.addEventListener('click', closeSubmitEventModal);
+        if (submitModal) {
+            submitModal.addEventListener('click', (e) => {
+                if (e.target === submitModal) closeSubmitEventModal();
+            });
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && submitModal && submitModal.classList.contains('open')) {
+                closeSubmitEventModal();
+            }
+        });
+
+        // Conversion WebP côté client (légère et rapide)
+        function convertPublicFileToWebP(file, maxDim = 1400, quality = 0.8) {
+            if (!file || !file.type.startsWith('image/')) return Promise.resolve(file);
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width, h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w; canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        canvas.toBlob((blob) => {
+                            if (!blob) { resolve(file); return; }
+                            const webpName = (file.name || 'affiche').replace(/\.[^/.]+$/, '') + '.webp';
+                            resolve(new File([blob], webpName, { type: 'image/webp' }));
+                        }, 'image/webp', quality);
+                    };
+                    img.onerror = () => resolve(file);
+                    img.src = ev.target.result;
+                };
+                reader.onerror = () => resolve(file);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        if (subImgInput && subImgPreview) {
+            subImgInput.addEventListener('change', async function() {
+                if (this.files && this.files[0]) {
+                    const webpFile = await convertPublicFileToWebP(this.files[0]);
+                    const reader = new FileReader();
+                    reader.onload = (evt) => {
+                        const kb = Math.round(webpFile.size / 1024);
+                        subImgPreview.style.display = 'flex';
+                        subImgPreview.innerHTML = `
+                            <img src="${evt.target.result}" alt="Aperçu affiche">
+                            <div>
+                                <div style="font-size:0.86rem; font-weight:700; color:var(--brand-green-deep);">Affiche prête (Format WebP)</div>
+                                <div style="font-size:0.78rem; color:var(--brand-slate-muted);">Optimisée automatiquement (~${kb} Ko)</div>
+                            </div>
+                        `;
+                    };
+                    reader.readAsDataURL(webpFile);
+                } else {
+                    subImgPreview.style.display = 'none';
+                    subImgPreview.innerHTML = '';
+                }
+            });
+        }
+
+        if (publicEventForm) {
+            publicEventForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const submitBtn = document.getElementById('btn-submit-public-event');
+                const originalLabel = submitBtn ? submitBtn.innerText : 'Envoyer pour validation';
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerText = 'Envoi en cours...';
+                }
+
+                const title = document.getElementById('sub-ev-title').value.trim();
+                const category = document.getElementById('sub-ev-cat').value;
+                const rawDate = document.getElementById('sub-ev-date').value;
+                const time = document.getElementById('sub-ev-time').value.trim();
+                const location = document.getElementById('sub-ev-loc').value.trim();
+                const organizer = document.getElementById('sub-ev-org').value.trim();
+                const contact = document.getElementById('sub-ev-contact').value.trim();
+                const description = document.getElementById('sub-ev-desc').value.trim();
+
+                // Extraction jour / mois à partir de la date sélectionnée
+                let date_number = '01';
+                let date_month = 'Fév';
+                if (rawDate && rawDate.includes('-')) {
+                    const parts = rawDate.split('-');
+                    const mIdx = parseInt(parts[1], 10) - 1;
+                    date_number = String(parseInt(parts[2], 10)).padStart(2, '0');
+                    date_month = shortMonthNames[mIdx] || 'Fév';
+                }
+
+                // Upload image optionnel en WebP
+                let image_url = 'assets/images/culture-hero-final.webp';
+                if (subImgInput && subImgInput.files && subImgInput.files[0]) {
+                    try {
+                        const webpFile = await convertPublicFileToWebP(subImgInput.files[0]);
+                        let uploaded = false;
+                        if (window.supabase && window.supabase.storage) {
+                            const filePath = `photos/pending_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.webp`;
+                            const { error: upErr } = await window.supabase.storage.from('talents').upload(filePath, webpFile, {
+                                contentType: 'image/webp',
+                                upsert: true
+                            });
+                            if (!upErr) {
+                                const { data: pub } = window.supabase.storage.from('talents').getPublicUrl(filePath);
+                                if (pub && pub.publicUrl) {
+                                    image_url = pub.publicUrl;
+                                    uploaded = true;
+                                }
+                            }
+                        }
+                        if (!uploaded) {
+                            image_url = await new Promise((resolve) => {
+                                const r = new FileReader();
+                                r.onload = (ev) => resolve(ev.target.result);
+                                r.readAsDataURL(webpFile);
+                            });
+                        }
+                    } catch (imgErr) {
+                        console.warn('[Agenda Submit] Image fallback:', imgErr);
+                    }
+                }
+
+                const pendingId = 'pend_ag_' + Date.now();
+                const submissionPayload = {
+                    pending_id: pendingId,
+                    status: 'pending',
+                    title,
+                    category,
+                    date_number,
+                    date_month,
+                    full_date: rawDate,
+                    time,
+                    location,
+                    description,
+                    organizer,
+                    contact,
+                    image_url,
+                    submitted_at: new Date().toISOString()
+                };
+
+                // 1. Enregistrement dans Supabase (table messages, type agenda_pending) pour validation Admin
+                try {
+                    if (window.supabase) {
+                        await window.supabase.from('messages').insert([{
+                            type: 'agenda_pending',
+                            contact_email: contact,
+                            payload: submissionPayload
+                        }]);
+                    }
+                } catch (supErr) {
+                    console.warn('[Agenda Submit] Supabase notice:', supErr);
+                }
+
+                // 2. Sauvegarde miroir en instance de validation (localStorage) pour accès immédiat dans Admin
+                try {
+                    const existing = JSON.parse(localStorage.getItem('ep_pending_agenda') || '[]');
+                    existing.unshift(submissionPayload);
+                    localStorage.setItem('ep_pending_agenda', JSON.stringify(existing));
+                } catch (lsErr) {
+                    console.warn('[Agenda Submit] Local cache notice:', lsErr);
+                }
+
+                // 3. Affichage de la confirmation
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = originalLabel;
+                }
+                publicEventForm.reset();
+                if (subImgPreview) {
+                    subImgPreview.style.display = 'none';
+                    subImgPreview.innerHTML = '';
+                }
+                if (submitFormWrapper) submitFormWrapper.style.display = 'none';
+                if (submitSuccessState) submitSuccessState.style.display = 'block';
+            });
         }
     })();
     </script>

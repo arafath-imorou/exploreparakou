@@ -124,6 +124,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         loadTalents();
         loadTourisme();
         loadCulture();
+        loadPendingAgenda();
         loadAgenda();
         loadHistoire();
         loadMedias();
@@ -506,8 +507,221 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     // =========================================================================
-    // 6. MODULE AGENDA DES ÉVÉNEMENTS
+    // 6. MODULE AGENDA DES ÉVÉNEMENTS + VALIDATION DES SOUMISSIONS VISITEURS
     // =========================================================================
+    let pendingAgendaItems = [];
+
+    function updatePendingAgendaBadges(count) {
+        const sideBadge = document.getElementById('sidebar-pending-agenda-badge');
+        const panelBadge = document.getElementById('pending-agenda-count');
+        if (sideBadge) {
+            sideBadge.innerText = count;
+            sideBadge.style.display = count > 0 ? 'inline-block' : 'none';
+        }
+        if (panelBadge) {
+            panelBadge.innerText = count === 0 ? '0 en attente' : `${count} en attente`;
+        }
+    }
+
+    async function removePendingSource(item) {
+        if (!item) return;
+        // 1. Retrait côté Supabase (table messages)
+        try {
+            if (window.supabase && item.supabase_msg_id) {
+                await window.supabase.from('messages').delete().eq('id', item.supabase_msg_id);
+            }
+        } catch (e) {
+            console.warn('[Pending Agenda] Suppression Supabase notice:', e);
+        }
+        // 2. Retrait côté localStorage
+        try {
+            const localList = JSON.parse(localStorage.getItem('ep_pending_agenda') || '[]');
+            const filtered = localList.filter(p => {
+                if (item.pending_id && p.pending_id === item.pending_id) return false;
+                if (p.title === item.title && p.date_number === item.date_number && p.date_month === item.date_month) return false;
+                return true;
+            });
+            localStorage.setItem('ep_pending_agenda', JSON.stringify(filtered));
+        } catch (e) {}
+    }
+
+    window.loadPendingAgenda = async function () {
+        const tbody = document.getElementById('pending-agenda-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Chargement...</td></tr>';
+
+        const merged = [];
+        const seenKeys = new Set();
+
+        // 1. Lecture depuis Supabase (table messages, type = 'agenda_pending')
+        try {
+            if (window.supabase) {
+                const res = await window.supabase
+                    .from('messages')
+                    .select('*')
+                    .eq('type', 'agenda_pending')
+                    .order('created_at', { ascending: false });
+
+                if (!res.error && Array.isArray(res.data)) {
+                    res.data.forEach(row => {
+                        const p = row.payload || {};
+                        const key = p.pending_id || `${p.title}_${p.date_number}_${p.date_month}`;
+                        if (!seenKeys.has(key)) {
+                            seenKeys.add(key);
+                            merged.push({
+                                supabase_msg_id: row.id,
+                                pending_id: p.pending_id || ('sup_msg_' + row.id),
+                                title: p.title || 'Sans titre',
+                                category: p.category || 'Festivals & Célébrations',
+                                date_number: p.date_number || '01',
+                                date_month: p.date_month || 'Fév',
+                                time: p.time || '18h00',
+                                location: p.location || 'Parakou',
+                                description: p.description || '',
+                                organizer: p.organizer || 'Visiteur',
+                                contact: p.contact || row.contact_email || '-',
+                                image_url: p.image_url || 'assets/images/culture-hero-final.webp',
+                                submitted_at: p.submitted_at || row.created_at
+                            });
+                        }
+                    });
+                }
+            }
+        } catch (e) {
+            console.warn('[Pending Agenda] Supabase read notice:', e);
+        }
+
+        // 2. Fusion avec les soumissions locales (ep_pending_agenda)
+        try {
+            const localList = JSON.parse(localStorage.getItem('ep_pending_agenda') || '[]');
+            if (Array.isArray(localList)) {
+                localList.forEach(p => {
+                    const key = p.pending_id || `${p.title}_${p.date_number}_${p.date_month}`;
+                    if (!seenKeys.has(key)) {
+                        seenKeys.add(key);
+                        merged.push({
+                            supabase_msg_id: null,
+                            pending_id: p.pending_id || ('loc_' + Date.now()),
+                            title: p.title || 'Sans titre',
+                            category: p.category || 'Festivals & Célébrations',
+                            date_number: p.date_number || '01',
+                            date_month: p.date_month || 'Fév',
+                            time: p.time || '18h00',
+                            location: p.location || 'Parakou',
+                            description: p.description || '',
+                            organizer: p.organizer || 'Visiteur',
+                            contact: p.contact || '-',
+                            image_url: p.image_url || 'assets/images/culture-hero-final.webp',
+                            submitted_at: p.submitted_at || new Date().toISOString()
+                        });
+                    }
+                });
+            }
+        } catch (e) {}
+
+        pendingAgendaItems = merged;
+        updatePendingAgendaBadges(merged.length);
+
+        if (merged.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748B;">Aucun événement en attente de validation pour le moment.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = '';
+        merged.forEach((item, idx) => {
+            const descShort = item.description.length > 75 ? item.description.substring(0, 75) + '...' : item.description;
+            tbody.innerHTML += `
+                <tr>
+                    <td><img src="${item.image_url}" style="width: 52px; height: 52px; border-radius:8px; object-fit: cover; border:1px solid #E2E8F0;"></td>
+                    <td><strong>${item.date_number} ${item.date_month}</strong><br><small style="color:#475569;">${item.time}</small></td>
+                    <td>
+                        <strong>${item.title}</strong><br>
+                        <small style="color:#0E813F; font-weight:700;">${item.category}</small><br>
+                        <small style="color:#64748B;">${descShort}</small>
+                    </td>
+                    <td>
+                        <strong>${item.organizer}</strong><br>
+                        <small style="color:#334155;">${item.location}</small><br>
+                        <small style="color:#64748B;">${item.contact}</small>
+                    </td>
+                    <td>
+                        <div style="display:flex; flex-direction:column; gap:6px; min-width:130px;">
+                            <button type="button" class="action-btn" style="background:#07220E; color:#E2B13C; border:1px solid #07220E; font-weight:700; padding:6px 10px; border-radius:6px; cursor:pointer;" onclick="approvePendingAgenda(${idx})">Valider & Publier</button>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="action-btn edit" style="flex:1; margin:0;" onclick="editPendingAgenda(${idx})">Éditer</button>
+                                <button type="button" class="action-btn del" style="flex:1;" onclick="rejectPendingAgenda(${idx})">Refuser</button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>`;
+        });
+    };
+
+    window.approvePendingAgenda = async function (idx) {
+        const item = pendingAgendaItems[idx];
+        if (!item) return;
+
+        const newRecord = {
+            id: 'ag_' + Date.now(),
+            title: item.title,
+            category: item.category,
+            date_number: item.date_number,
+            date_month: item.date_month,
+            time: item.time,
+            location: item.location,
+            description: item.description,
+            image_url: item.image_url || 'assets/images/culture-hero-final.webp',
+            updated_at: new Date().toISOString()
+        };
+
+        try {
+            if (window.supabase) {
+                await window.supabase.from('agenda').insert([newRecord]);
+            }
+        } catch (err) {
+            console.warn('[Approve Agenda] Supabase insert notice:', err);
+        }
+
+        // Publication immédiate dans le cache live du site public
+        syncLiveWebsite('agenda', newRecord, 'upsert');
+        await removePendingSource(item);
+
+        showToast("Événement validé et publié sur l'Agenda officiel !");
+        loadPendingAgenda();
+        loadAgenda();
+    };
+
+    window.editPendingAgenda = function (idx) {
+        const item = pendingAgendaItems[idx];
+        if (!item) return;
+
+        document.getElementById('ag-id').value = '';
+        const pendSourceInput = document.getElementById('ag-pending-source-id');
+        if (pendSourceInput) pendSourceInput.value = String(idx);
+        document.getElementById('ag-title').value = item.title;
+        document.getElementById('ag-cat').value = item.category;
+        document.getElementById('ag-dnum').value = item.date_number;
+        document.getElementById('ag-dmonth').value = item.date_month;
+        document.getElementById('ag-time').value = item.time;
+        document.getElementById('ag-loc').value = item.location;
+        document.getElementById('ag-desc').value = item.description;
+        setEditPreview('ag', item.image_url);
+
+        const formEl = document.getElementById('agenda-form');
+        if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast("Soumission chargée dans le formulaire. Enregistrez pour publier.");
+    };
+
+    window.rejectPendingAgenda = async function (idx) {
+        const item = pendingAgendaItems[idx];
+        if (!item) return;
+        if (!confirm(`Refuser et supprimer la soumission "${item.title}" ?`)) return;
+
+        await removePendingSource(item);
+        showToast("Soumission refusée et retirée de la file d'attente.");
+        loadPendingAgenda();
+    };
+
     async function loadAgenda() {
         const tbody = document.getElementById('agenda-tbody');
         if (!tbody) return;
@@ -551,7 +765,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (agendaForm) {
         agendaForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            saveRecord('ag', 'agenda', {
+            const pendSourceInput = document.getElementById('ag-pending-source-id');
+            const pendIdx = pendSourceInput && pendSourceInput.value !== '' ? parseInt(pendSourceInput.value, 10) : -1;
+
+            await saveRecord('ag', 'agenda', {
                 title: document.getElementById('ag-title').value,
                 category: document.getElementById('ag-cat').value,
                 date_number: document.getElementById('ag-dnum').value,
@@ -560,6 +777,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 location: document.getElementById('ag-loc').value,
                 description: document.getElementById('ag-desc').value
             }, 'ag-img-upload', 'ag-img-old', 'btn-save-ag', loadAgenda);
+
+            if (pendIdx >= 0 && pendingAgendaItems[pendIdx]) {
+                await removePendingSource(pendingAgendaItems[pendIdx]);
+                if (pendSourceInput) pendSourceInput.value = '';
+                loadPendingAgenda();
+            }
         });
     }
 

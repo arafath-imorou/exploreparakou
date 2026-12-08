@@ -295,7 +295,7 @@
                 <li><a href="#" class="nav-link" data-target="panel-tourisme">Tourisme</a>
                 </li>
                 <li><a href="#" class="nav-link" data-target="panel-culture">Culture</a></li>
-                <li><a href="#" class="nav-link" data-target="panel-agenda">Agenda</a>
+                <li><a href="#" class="nav-link" data-target="panel-agenda" style="justify-content:space-between;"><span>Agenda</span><span id="sidebar-pending-agenda-badge" style="display:none; background:#D4A017; color:#07220E; font-size:0.74rem; font-weight:800; padding:2px 8px; border-radius:999px;">0</span></a>
                 </li>
                 <li><a href="#" class="nav-link" data-target="panel-histoire">Histoire</a></li>
                 <li><a href="#" class="nav-link" data-target="panel-medias">Galerie & Médias</a></li>
@@ -504,11 +504,43 @@
             <!-- PANEL AGENDA -->
             <div class="admin-panel" id="panel-agenda">
                 <h3 class="admin-title">Gestion de l'Agenda</h3>
-                <p>Éditez les événements, festivals et concerts.</p>
+                <p>Validez les événements soumis par les visiteurs et gérez la programmation officielle de la ville.</p>
+
+                <!-- File de validation des événements soumis par les visiteurs -->
+                <div style="background:#FFFBEB; border:1px solid #FDE68A; border-left:5px solid #D4A017; padding: 20px; border-radius: 10px; margin-bottom: 2rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom: 14px;">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <h4 style="margin:0; color:#07220E;">Événements en instance de validation</h4>
+                            <span id="pending-agenda-count" style="background:#07220E; color:#E2B13C; font-size:0.78rem; font-weight:800; padding:3px 10px; border-radius:999px;">0 en attente</span>
+                        </div>
+                        <button type="button" class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="loadPendingAgenda()">Actualiser</button>
+                    </div>
+                    <p style="font-size:0.88rem; color:#475569; margin:0 0 14px;">Les événements soumis depuis la page Agenda restent invisibles sur le site public jusqu'à votre validation.</p>
+                    <div style="overflow-x: auto;">
+                        <table class="data-table" style="background:#fff; border-radius:8px; overflow:hidden;">
+                            <thead>
+                                <tr>
+                                    <th>Affiche</th>
+                                    <th>Date & Heure</th>
+                                    <th>Événement</th>
+                                    <th>Organisateur & Lieu</th>
+                                    <th>Validation</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pending-agenda-tbody">
+                                <tr>
+                                    <td colspan="5" style="text-align:center; color:#64748B;">Vérification des soumissions en attente...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <div style="background:#f9f9f9; padding: 20px; border-radius: 8px; margin-bottom: 2rem;">
-                    <h4>Ajouter un Événement</h4>
+                    <h4>Ajouter ou Modifier un Événement Officiel</h4>
                     <form id="agenda-form" style="margin-top: 15px;">
                         <input type="hidden" id="ag-id">
+                        <input type="hidden" id="ag-pending-source-id">
                         <div class="form-group"><label>Titre (Ex: Festival Kobourou)</label><input type="text"
                                 id="ag-title" required></div>
                         <div class="form-group"><label>Catégorie (Ex: Festival International)</label><input type="text"
