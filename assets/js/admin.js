@@ -121,6 +121,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     function loadAllData() {
+        loadPendingTalents();
         loadTalents();
         loadTourisme();
         loadCulture();
@@ -386,8 +387,196 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     // =========================================================================
-    // 3. MODULE TALENTS
+    // 3. MODULE TALENTS + FILE DE VALIDATION DES PROPOSITIONS VISITEURS
     // =========================================================================
+    let pendingTalentItems = [];
+
+    function updatePendingTalentsBadges(count) {
+        const sideBadge = document.getElementById('sidebar-pending-talents-badge');
+        const panelBadge = document.getElementById('pending-talents-count');
+        if (sideBadge) {
+            sideBadge.innerText = count;
+            sideBadge.style.display = count > 0 ? 'inline-block' : 'none';
+        }
+        if (panelBadge) {
+            panelBadge.innerText = count === 0 ? '0 en attente' : `${count} en attente`;
+        }
+    }
+
+    async function removePendingTalentSource(item) {
+        if (!item) return;
+        try {
+            if (window.supabase && item.supabase_msg_id) {
+                await window.supabase.from('messages').delete().eq('id', item.supabase_msg_id);
+            }
+        } catch (e) {}
+        try {
+            const localList = JSON.parse(localStorage.getItem('ep_pending_talents') || '[]');
+            const filtered = localList.filter(p => {
+                if (item.pending_id && p.pending_id === item.pending_id) return false;
+                if (p.name === item.name && p.role === item.role) return false;
+                return true;
+            });
+            localStorage.setItem('ep_pending_talents', JSON.stringify(filtered));
+        } catch (e) {}
+    }
+
+    window.loadPendingTalents = async function () {
+        const tbody = document.getElementById('pending-talents-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Chargement...</td></tr>';
+
+        const merged = [];
+        const seenKeys = new Set();
+
+        try {
+            if (window.supabase) {
+                const res = await window.supabase
+                    .from('messages')
+                    .select('*')
+                    .eq('type', 'talent_pending')
+                    .order('created_at', { ascending: false });
+
+                if (!res.error && Array.isArray(res.data)) {
+                    res.data.forEach(row => {
+                        const p = row.payload || {};
+                        const key = p.pending_id || `${p.name}_${p.role}`;
+                        if (!seenKeys.has(key)) {
+                            seenKeys.add(key);
+                            merged.push({
+                                supabase_msg_id: row.id,
+                                pending_id: p.pending_id || ('sup_tal_' + row.id),
+                                name: p.name || 'Sans nom',
+                                category: p.category || 'Talent',
+                                specialty: p.specialty || '',
+                                role: p.role || p.category || 'Talent',
+                                quarter: p.quarter || 'Parakou',
+                                contact: p.contact || row.contact_email || '-',
+                                page_link: p.page_link || '',
+                                description: p.description || '',
+                                image_url: p.image_url || 'assets/images/portrait.webp'
+                            });
+                        }
+                    });
+                }
+            }
+        } catch (e) {
+            console.warn('[Pending Talents] Supabase notice:', e);
+        }
+
+        try {
+            const localList = JSON.parse(localStorage.getItem('ep_pending_talents') || '[]');
+            if (Array.isArray(localList)) {
+                localList.forEach(p => {
+                    const key = p.pending_id || `${p.name}_${p.role}`;
+                    if (!seenKeys.has(key)) {
+                        seenKeys.add(key);
+                        merged.push({
+                            supabase_msg_id: null,
+                            pending_id: p.pending_id || ('loc_tal_' + Date.now()),
+                            name: p.name || 'Sans nom',
+                            category: p.category || 'Talent',
+                            specialty: p.specialty || '',
+                            role: p.role || p.category || 'Talent',
+                            quarter: p.quarter || 'Parakou',
+                            contact: p.contact || '-',
+                            page_link: p.page_link || '',
+                            description: p.description || '',
+                            image_url: p.image_url || 'assets/images/portrait.webp'
+                        });
+                    }
+                });
+            }
+        } catch (e) {}
+
+        pendingTalentItems = merged;
+        updatePendingTalentsBadges(merged.length);
+
+        if (merged.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748B;">Aucun talent en attente de validation pour le moment.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = '';
+        merged.forEach((item, idx) => {
+            const descShort = item.description.length > 75 ? item.description.substring(0, 75) + '...' : item.description;
+            tbody.innerHTML += `
+                <tr>
+                    <td><img src="${item.image_url}" style="width: 50px; height: 50px; border-radius:8px; object-fit: cover; border:1px solid #E2E8F0;"></td>
+                    <td><strong>${item.name}</strong><br><small style="color:#0E813F; font-weight:700;">${item.category}</small></td>
+                    <td><strong>${item.specialty || item.role}</strong><br><small style="color:#64748B;">${descShort}</small></td>
+                    <td><strong>${item.quarter}</strong><br><small style="color:#475569;">${item.contact}</small></td>
+                    <td>
+                        <div style="display:flex; flex-direction:column; gap:6px; min-width:130px;">
+                            <button type="button" class="action-btn" style="background:#07220E; color:#E2B13C; border:1px solid #07220E; font-weight:700; padding:6px 10px; border-radius:6px; cursor:pointer;" onclick="approvePendingTalent(${idx})">Valider & Publier</button>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="action-btn edit" style="flex:1; margin:0;" onclick="editPendingTalent(${idx})">Éditer</button>
+                                <button type="button" class="action-btn del" style="flex:1;" onclick="rejectPendingTalent(${idx})">Refuser</button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>`;
+        });
+    };
+
+    window.approvePendingTalent = async function (idx) {
+        const item = pendingTalentItems[idx];
+        if (!item) return;
+
+        const newRecord = {
+            id: 'talent_' + Date.now(),
+            name: item.name,
+            role: item.role,
+            description: item.description,
+            page_link: item.page_link || '',
+            image_url: item.image_url || 'assets/images/portrait.webp',
+            updated_at: new Date().toISOString()
+        };
+
+        try {
+            if (window.supabase) {
+                await window.supabase.from('talents').insert([newRecord]);
+            }
+        } catch (err) {
+            console.warn('[Approve Talent] Supabase notice:', err);
+        }
+
+        syncLiveWebsite('talents', newRecord, 'upsert');
+        await removePendingTalentSource(item);
+
+        showToast("Talent validé et publié dans l'annuaire officiel !");
+        loadPendingTalents();
+        loadTalents();
+    };
+
+    window.editPendingTalent = function (idx) {
+        const item = pendingTalentItems[idx];
+        if (!item) return;
+
+        document.getElementById('talent-id').value = '';
+        const pendSource = document.getElementById('t-pending-source-id');
+        if (pendSource) pendSource.value = String(idx);
+        document.getElementById('t-name').value = item.name;
+        document.getElementById('t-role').value = item.role;
+        document.getElementById('t-desc').value = item.description;
+        document.getElementById('t-link').value = item.page_link || '';
+        setEditPreview('t', item.image_url);
+
+        const formEl = document.getElementById('talent-form');
+        if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast("Proposition de talent chargée. Enregistrez pour publier.");
+    };
+
+    window.rejectPendingTalent = async function (idx) {
+        const item = pendingTalentItems[idx];
+        if (!item) return;
+        if (!confirm(`Refuser et supprimer la proposition de talent "${item.name}" ?`)) return;
+
+        await removePendingTalentSource(item);
+        showToast("Proposition de talent refusée et retirée.");
+        loadPendingTalents();
+    };
+
     async function loadTalents() {
         const tbody = document.getElementById('talents-tbody');
         if (!tbody) return;
@@ -431,12 +620,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (talentForm) {
         talentForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            saveRecord('talent', 'talents', {
+            const pendSource = document.getElementById('t-pending-source-id');
+            const pendIdx = pendSource && pendSource.value !== '' ? parseInt(pendSource.value, 10) : -1;
+
+            await saveRecord('talent', 'talents', {
                 name: document.getElementById('t-name').value,
                 role: document.getElementById('t-role').value,
                 description: document.getElementById('t-desc').value,
                 page_link: document.getElementById('t-link').value
             }, 't-img-upload', 't-img-old', 'btn-save-talent', loadTalents);
+
+            if (pendIdx >= 0 && pendingTalentItems[pendIdx]) {
+                await removePendingTalentSource(pendingTalentItems[pendIdx]);
+                if (pendSource) pendSource.value = '';
+                loadPendingTalents();
+            }
         });
     }
 

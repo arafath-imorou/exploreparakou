@@ -291,7 +291,7 @@
         <aside class="admin-sidebar">
             <h2>Explore Panneau</h2>
             <ul class="admin-menu">
-                <li><a href="#" class="nav-link active" data-target="panel-talents">Talents</a></li>
+                <li><a href="#" class="nav-link active" data-target="panel-talents" style="justify-content:space-between;"><span>Talents</span><span id="sidebar-pending-talents-badge" style="display:none; background:#D4A017; color:#07220E; font-size:0.74rem; font-weight:800; padding:2px 8px; border-radius:999px;">0</span></a></li>
                 <li><a href="#" class="nav-link" data-target="panel-tourisme">Tourisme</a>
                 </li>
                 <li><a href="#" class="nav-link" data-target="panel-culture">Culture</a></li>
@@ -319,14 +319,61 @@
             <!-- PANEL TALENTS -->
             <div class="admin-panel active-panel" id="panel-talents">
                 <h3 class="admin-title">Gestion des Talents</h3>
-                <p>Ajoutez, modifiez ou supprimez les talents mis en avant.</p>
+                <p>Validez les talents proposés par les visiteurs et gérez l'annuaire officiel par catégorie.</p>
+
+                <!-- File de validation des talents soumis par les visiteurs -->
+                <div style="background:#FFFBEB; border:1px solid #FDE68A; border-left:5px solid #D4A017; padding: 20px; border-radius: 10px; margin-bottom: 2rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom: 14px;">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <h4 style="margin:0; color:#07220E;">Talents en instance de validation</h4>
+                            <span id="pending-talents-count" style="background:#07220E; color:#E2B13C; font-size:0.78rem; font-weight:800; padding:3px 10px; border-radius:999px;">0 en attente</span>
+                        </div>
+                        <button type="button" class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="loadPendingTalents()">Actualiser</button>
+                    </div>
+                    <p style="font-size:0.88rem; color:#475569; margin:0 0 14px;">Les profils proposés depuis la page Talents restent masqués du site public jusqu'à votre validation.</p>
+                    <div style="overflow-x: auto;">
+                        <table class="data-table" style="background:#fff; border-radius:8px; overflow:hidden;">
+                            <thead>
+                                <tr>
+                                    <th>Photo</th>
+                                    <th>Nom & Catégorie</th>
+                                    <th>Spécialité & Présentation</th>
+                                    <th>Quartier & Contact</th>
+                                    <th>Validation</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pending-talents-tbody">
+                                <tr>
+                                    <td colspan="5" style="text-align:center; color:#64748B;">Vérification des propositions en attente...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
 
                 <div style="background:#f9f9f9; padding: 20px; border-radius: 8px; margin-bottom: 2rem;">
-                    <h4>Ajouter un nouveau talent</h4>
+                    <h4>Ajouter ou Modifier un Talent Officiel</h4>
                     <form id="talent-form" style="margin-top: 15px;">
                         <input type="hidden" id="talent-id">
+                        <input type="hidden" id="t-pending-source-id">
                         <div class="form-group"><label>Nom complet</label><input type="text" id="t-name" required></div>
-                        <div class="form-group"><label>Rôle / Titre</label><input type="text" id="t-role" required>
+                        <div class="form-group">
+                            <label>Catégorie & Rôle / Titre (ex: Tech, Numérique & Innovation • Développeur)</label>
+                            <input type="text" id="t-role" list="talent-categories-list" required placeholder="Choisissez une catégorie ou saisissez Catégorie • Métier">
+                            <datalist id="talent-categories-list">
+                                <option value="Artisanat & Métiers d'art • ">
+                                <option value="Entrepreneuriat & Business • ">
+                                <option value="Tech, Numérique & Innovation • ">
+                                <option value="Arts, Musique & Spectacle • ">
+                                <option value="Mode, Stylisme & Beauté • ">
+                                <option value="Photographie, Vidéo & Médias • ">
+                                <option value="Gastronomie & Agro-alimentaire • ">
+                                <option value="Sport & Performance • ">
+                                <option value="Éducation, Sciences & Recherche • ">
+                                <option value="Santé & Bien-être • ">
+                                <option value="Architecture, BTP & Ingénierie • ">
+                                <option value="Leadership, Social & Environnement • ">
+                            </datalist>
                         </div>
                         <div class="form-group"><label>Courte Description</label><textarea id="t-desc" rows="3"
                                 required></textarea></div>

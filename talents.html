@@ -13,6 +13,260 @@
         <link rel="preload" href="assets/fonts/Aptos.woff" as="font" type="font/woff" crossorigin>
     <link rel="preload" href="assets/fonts/Aptos-Bold.woff" as="font" type="font/woff" crossorigin>
     <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        /* Barre de recherche & Filtres Multi-Catégories Talents */
+        .talents-controls-box {
+            background: #ffffff;
+            border: 1px solid #E2E8F0;
+            border-radius: 18px;
+            padding: 20px;
+            margin-bottom: 32px;
+            box-shadow: 0 6px 20px rgba(7, 34, 14, 0.04);
+        }
+
+        .talents-controls-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .talents-search-input {
+            flex: 1;
+            min-width: 240px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid #CBD5E1;
+            background: #F8FAFC;
+            font-family: inherit;
+            font-size: 0.95rem;
+            color: #0A192F;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .talents-search-input:focus {
+            background: #ffffff;
+            border-color: #D4A017;
+            box-shadow: 0 0 0 3px rgba(212, 160, 23, 0.2);
+        }
+
+        .talents-count-pill {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #07220E;
+            background: #F9F5EB;
+            border: 1px solid rgba(212, 160, 23, 0.45);
+            padding: 8px 14px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .talents-filters-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .talents-filters-wrap .filter-btn {
+            padding: 9px 16px;
+            border-radius: 999px;
+            border: 1px solid #E2E8F0;
+            background: #F8FAFC;
+            color: #334155;
+            font-size: 0.86rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .talents-filters-wrap .filter-btn:hover {
+            border-color: #D4A017;
+            color: #07220E;
+            background: #ffffff;
+        }
+
+        .talents-filters-wrap .filter-btn.active {
+            background: #07220E;
+            border-color: #07220E;
+            color: #E2B13C;
+            box-shadow: 0 4px 12px rgba(7, 34, 14, 0.2);
+        }
+
+        /* Modal Proposition de Talent (Instance de Validation Admin) */
+        .talent-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(7, 34, 14, 0.78);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .talent-modal-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .talent-modal-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 720px;
+            max-height: 90vh;
+            border-radius: 22px;
+            overflow-y: auto;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+            border: 1px solid #E2E8F0;
+            transform: scale(0.94);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .talent-modal-backdrop.open .talent-modal-card {
+            transform: scale(1);
+        }
+
+        .talent-modal-header {
+            background: linear-gradient(135deg, #07220E 0%, #0D3818 100%);
+            color: #ffffff;
+            padding: 26px 28px 22px;
+            position: relative;
+            border-bottom: 2px solid rgba(212, 160, 23, 0.45);
+        }
+
+        .talent-modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .talent-modal-close:hover {
+            background: #D4A017;
+            color: #07220E;
+            border-color: #D4A017;
+        }
+
+        .talent-modal-body {
+            padding: 26px 28px;
+        }
+
+        .talent-validation-banner {
+            background: #F9F5EB;
+            border: 1px solid rgba(212, 160, 23, 0.45);
+            border-left: 4px solid #D4A017;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 0.88rem;
+            color: #07220E;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .talent-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .talent-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .talent-field.full {
+            grid-column: 1 / -1;
+        }
+
+        .talent-field label {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #07220E;
+        }
+
+        .talent-field input,
+        .talent-field select,
+        .talent-field textarea {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid #CBD5E1;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.94rem;
+            color: #0A192F;
+            background: #F8FAFC;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .talent-field input:focus,
+        .talent-field select:focus,
+        .talent-field textarea:focus {
+            background: #ffffff;
+            border-color: #D4A017;
+            box-shadow: 0 0 0 3px rgba(212, 160, 23, 0.2);
+        }
+
+        .talent-img-preview {
+            margin-top: 8px;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .talent-img-preview img {
+            width: 72px;
+            height: 72px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        .talent-submit-success {
+            display: none;
+            text-align: center;
+            padding: 20px 10px 8px;
+        }
+
+        @media (max-width: 640px) {
+            .talent-form-grid {
+                grid-template-columns: 1fr;
+            }
+            .talents-filters-wrap {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                padding-bottom: 6px;
+                -webkit-overflow-scrolling: touch;
+            }
+            .talent-modal-body,
+            .talent-modal-header {
+                padding: 20px 18px;
+            }
+        }
+    </style>
 
     <!-- Icons -->
     <!-- Performance & Instant Navigation -->
@@ -52,7 +306,7 @@
             </nav>
 
             <div class="header-actions">
-                <a href="carte.html" class="btn btn-outline" style="border-color:rgba(255,255,255,0.4); color:white;">Carte</a>
+                <button type="button" onclick="openSubmitTalentModal()" class="btn btn-outline" style="border-color:rgba(255,255,255,0.5); color:white; cursor:pointer;">+ Proposer un talent</button>
                 <button class="mobile-menu-toggle" aria-label="Menu">Menu</button>
             </div>
         </div>
@@ -77,8 +331,8 @@
                     Des ateliers traditionnels aux initiatives numériques modernes, chaque parcours témoigne d'une volonté de bâtir, de transmettre et de faire briller la cité des Kobourou. Explorez les visages d'une ville en mouvement, portée par la passion de ses créateurs, l'ingéniosité de sa jeunesse et l'excellence de ses acteurs locaux.
                 </p>
                 <div class="hero-buttons">
-                    <a href="#domaines" class="btn btn-primary">Explorer les domaines de talents</a>
-                    <a href="#proposer" class="btn btn-outline" style="border-color:rgba(255,255,255,0.5); color:white;">Proposer un talent</a>
+                    <a href="#annuaire" class="btn btn-primary">Explorer l'annuaire des talents</a>
+                    <button type="button" onclick="openSubmitTalentModal()" class="btn btn-outline" style="border-color:rgba(255,255,255,0.6); color:white; cursor:pointer;">+ Proposer un talent</button>
                 </div>
             </div>
         </section>
@@ -314,75 +568,49 @@
         <!-- 5. ANNUAIRE COMPLET & BASE DYNAMIQUE -->
         <section id="annuaire" class="talents-directory" style="padding: 90px 0; background: #f8f9fa;">
             <div class="container">
-                <div class="talents-section-header">
-                    <span class="talents-header-tag">Répertoire Complet</span>
-                    <h2>Annuaire des talents de la Cité</h2>
-                    <p class="lead">Filtrez les profils enregistrés dans notre répertoire territorial en temps réel.</p>
+                <div class="talents-section-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:18px; text-align:left;">
+                    <div>
+                        <span class="talents-header-tag">Répertoire Complet</span>
+                        <h2>Annuaire des talents de la Cité</h2>
+                        <p class="lead" style="margin:6px 0 0;">Filtrez les profils par catégorie ou parcourez toutes les disciplines qui font rayonner Parakou.</p>
+                    </div>
+                    <button type="button" onclick="openSubmitTalentModal()" class="btn btn-primary" style="background:#D4A017; color:#07220E; font-weight:800; cursor:pointer; border:none;">+ Proposer un talent</button>
                 </div>
 
-                <div class="filters-container">
-                    <div class="filters-bar" id="filters">
-                        <button class="filter-btn active" data-filter="all">Tous les talents</button>
+                <div class="talents-controls-box">
+                    <div class="talents-controls-top">
+                        <input type="text" id="talent-search" class="talents-search-input" placeholder="Rechercher un talent par nom, métier, quartier ou mot-clé...">
+                        <span class="talents-count-pill" id="talents-count-pill">Tous les talents</span>
+                    </div>
+                    <div class="talents-filters-wrap" id="filters">
+                        <button class="filter-btn active" data-filter="all">Toutes les catégories</button>
                         <button class="filter-btn" data-filter="artisanat">Artisanat & Métiers d'art</button>
-                        <button class="filter-btn" data-filter="entrepreneuriat">Entrepreneuriat & Tech</button>
-                        <button class="filter-btn" data-filter="arts">Arts & Culture</button>
-                        <button class="filter-btn" data-filter="sport">Sports & Performance</button>
+                        <button class="filter-btn" data-filter="entrepreneuriat">Entrepreneuriat & Business</button>
+                        <button class="filter-btn" data-filter="tech">Tech, Numérique & Innovation</button>
+                        <button class="filter-btn" data-filter="arts">Arts, Musique & Spectacle</button>
+                        <button class="filter-btn" data-filter="mode">Mode, Stylisme & Beauté</button>
+                        <button class="filter-btn" data-filter="medias">Photographie, Vidéo & Médias</button>
+                        <button class="filter-btn" data-filter="gastronomie">Gastronomie & Agro-alimentaire</button>
+                        <button class="filter-btn" data-filter="sport">Sport & Performance</button>
+                        <button class="filter-btn" data-filter="education">Éducation, Sciences & Recherche</button>
+                        <button class="filter-btn" data-filter="sante">Santé & Bien-être</button>
+                        <button class="filter-btn" data-filter="ingenierie">Architecture, BTP & Ingénierie</button>
+                        <button class="filter-btn" data-filter="social">Leadership, Social & Environnement</button>
                     </div>
                 </div>
 
                 <!-- Grille dynamique connectée Supabase -->
                 <div class="talents-grid" id="talents-grid">
-                    <div class="talent-card-item">
-                        <a href="talent-djangoun.html" style="text-decoration:none; display:flex; flex-direction:column; height:100%;">
-                            <img loading="lazy" decoding="async" src="assets/images/portrait.webp" alt="Maître Artisan" class="tc-img" onerror="this.src='assets/images/portrait.webp'">
-                            <div class="tc-content">
-                                <span class="tc-cat">Artisanat & Métiers d'art</span>
-                                <h3 class="tc-title">Maître Artisan Tissage & Poterie</h3>
-                                <p class="tc-desc">Détenteur d'un savoir-faire artisanal séculaire, façonnant des pièces d'art textile et de céramique aux motifs kobourou.</p>
-                                <span class="link-arrow" style="color:var(--color-primary); font-weight:700; margin-top:auto;">Découvrir le profil</span>
-                            </div>
-                        </a>
-                    </div>
-                    <div class="talent-card-item">
-                        <a href="#proposer" style="text-decoration:none; display:flex; flex-direction:column; height:100%;">
-                            <img loading="lazy" decoding="async" src="assets/images/INVESTIR PARAKOU.webp" alt="Jeune Entrepreneure" class="tc-img" onerror="this.src='assets/images/portrait.webp'">
-                            <div class="tc-content">
-                                <span class="tc-cat">Entrepreneuriat & Tech</span>
-                                <h3 class="tc-title">Initiative Agro-Alimentaire Innovante</h3>
-                                <p class="tc-desc">Transformation et valorisation des récoltes du Borgou (soja, mangue séchée, karité bio) avec des procédés modernes.</p>
-                                <span class="link-arrow" style="color:var(--color-primary); font-weight:700; margin-top:auto;">Découvrir le profil</span>
-                            </div>
-                        </a>
-                    </div>
-                    <div class="talent-card-item">
-                        <a href="#proposer" style="text-decoration:none; display:flex; flex-direction:column; height:100%;">
-                            <img loading="lazy" decoding="async" src="assets/images/DANSE TRADITIONNELLE DU GRAND NORD BENIN.webp" alt="Artiste Musicien" class="tc-img" onerror="this.src='assets/images/portrait.webp'">
-                            <div class="tc-content">
-                                <span class="tc-cat">Arts & Culture</span>
-                                <h3 class="tc-title">Créateur Rythmes & Slam du Septentrion</h3>
-                                <p class="tc-desc">Puisant dans les percussions et chants baatonu pour faire vibrer la scène culturelle contemporaine de Parakou.</p>
-                                <span class="link-arrow" style="color:var(--color-primary); font-weight:700; margin-top:auto;">Découvrir le profil</span>
-                            </div>
-                        </a>
-                    </div>
-                    <div class="talent-card-item">
-                        <a href="#proposer" style="text-decoration:none; display:flex; flex-direction:column; height:100%;">
-                            <img loading="lazy" decoding="async" src="assets/images/PLACE_BIO_GUERA.webp" alt="Athlète & Encadreur" class="tc-img" onerror="this.src='assets/images/portrait.webp'">
-                            <div class="tc-content">
-                                <span class="tc-cat">Sports & Performance</span>
-                                <h3 class="tc-title">Athlétisme & Formation Sportive</h3>
-                                <p class="tc-desc">Défendant les couleurs de Parakou lors des compétitions nationales et formant la jeune relève athlétique de la cité.</p>
-                                <span class="link-arrow" style="color:var(--color-primary); font-weight:700; margin-top:auto;">Découvrir le profil</span>
-                            </div>
-                        </a>
-                    </div>
-
                     <div id="loading" style="display:none; grid-column: 1 / -1; text-align: center; padding: 20px; color: #334155;">
-                        Chargement des nouveaux profils...
+                        Chargement des profils...
                     </div>
-                    <div id="no-results" style="display:none; grid-column: 1 / -1; text-align: center; padding: 40px 20px;">
-                        <h3 style="font-size: 1.4rem; color: #1E293B;">Aucun talent trouvé dans cette catégorie.</h3>
-                        <p style="color: #475569;">De nouveaux profils seront ajoutés très bientôt depuis l'espace d'administration !</p>
+                    <div id="no-results" style="display:none; grid-column: 1 / -1; text-align: center; padding: 45px 20px; background:#fff; border-radius:18px; border:1px dashed #CBD5E1;">
+                        <h3 style="font-size: 1.4rem; color: #07220E; margin-bottom:8px;">Aucun talent trouvé dans cette catégorie</h3>
+                        <p style="color: #475569; max-width:520px; margin:0 auto 20px;">Vous connaissez un talent de Parakou dans ce domaine ? Proposez son profil pour enrichir le répertoire officiel.</p>
+                        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+                            <button type="button" onclick="openSubmitTalentModal()" class="btn btn-primary" style="background:#D4A017; color:#07220E; font-weight:700; border:none; cursor:pointer;">+ Proposer un talent</button>
+                            <button type="button" onclick="resetTalentFilters()" class="btn btn-outline" style="border-color:#07220E; color:#07220E; cursor:pointer;">Voir toutes les catégories</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -440,9 +668,9 @@
                         Partagez votre parcours et contribuez à faire découvrir les visages qui font briller Parakou.
                     </div>
                     <div class="talents-cta-buttons">
-                        <a href="contact.html?type=talent" class="btn btn-primary">
-                            Proposer un talent
-                        </a>
+                        <button type="button" onclick="openSubmitTalentModal()" class="btn btn-primary" style="cursor:pointer;">
+                            + Proposer un talent
+                        </button>
                         <a href="contact.html" class="btn btn-outline" style="border-color:var(--color-primary); color:var(--color-primary);">
                             Nous contacter
                         </a>
@@ -451,6 +679,91 @@
             </div>
         </section>
     </main>
+
+    <!-- Modal Proposer un Talent (En instance de validation Admin) -->
+    <div class="talent-modal-backdrop" id="submit-talent-modal" aria-hidden="true">
+        <div class="talent-modal-card">
+            <div class="talent-modal-header">
+                <button type="button" class="talent-modal-close" id="talent-modal-close-btn" aria-label="Fermer">&times;</button>
+                <span style="display:inline-block; font-size:0.72rem; font-weight:800; letter-spacing:1.4px; text-transform:uppercase; color:#E2B13C; margin-bottom:6px;">TALENTS & SAVOIR-FAIRE • EXPLORE PARAKOU</span>
+                <h3 style="margin:0 0 6px; font-size:1.5rem; font-weight:800; color:#fff; padding-right:36px;">Proposer un Talent de Parakou</h3>
+                <p style="margin:0; font-size:0.9rem; color:#CBD5E1; line-height:1.5;">Mettez en lumière un parcours d'exception, un savoir-faire local ou votre propre activité.</p>
+            </div>
+            <div class="talent-modal-body">
+                <div id="talent-submit-form-wrapper">
+                    <div class="talent-validation-banner">
+                        <strong>Validation éditoriale :</strong> Votre proposition sera placée <strong>en instance de validation</strong> dans l'espace administrateur et publiée dans l'annuaire officiel dès son approbation par l'équipe Explore Parakou.
+                    </div>
+                    <form id="public-talent-submit-form">
+                        <div class="talent-form-grid">
+                            <div class="talent-field">
+                                <label for="sub-t-name">Nom complet ou Nom d'artiste *</label>
+                                <input type="text" id="sub-t-name" required placeholder="Ex: Bio SIKA / Aminata K.">
+                            </div>
+                            <div class="talent-field">
+                                <label for="sub-t-cat">Catégorie *</label>
+                                <select id="sub-t-cat" required>
+                                    <option value="Artisanat & Métiers d'art">Artisanat & Métiers d'art</option>
+                                    <option value="Entrepreneuriat & Business">Entrepreneuriat & Business</option>
+                                    <option value="Tech, Numérique & Innovation">Tech, Numérique & Innovation</option>
+                                    <option value="Arts, Musique & Spectacle">Arts, Musique & Spectacle</option>
+                                    <option value="Mode, Stylisme & Beauté">Mode, Stylisme & Beauté</option>
+                                    <option value="Photographie, Vidéo & Médias">Photographie, Vidéo & Médias</option>
+                                    <option value="Gastronomie & Agro-alimentaire">Gastronomie & Agro-alimentaire</option>
+                                    <option value="Sport & Performance">Sport & Performance</option>
+                                    <option value="Éducation, Sciences & Recherche">Éducation, Sciences & Recherche</option>
+                                    <option value="Santé & Bien-être">Santé & Bien-être</option>
+                                    <option value="Architecture, BTP & Ingénierie">Architecture, BTP & Ingénierie</option>
+                                    <option value="Leadership, Social & Environnement">Leadership, Social & Environnement</option>
+                                </select>
+                            </div>
+                            <div class="talent-field">
+                                <label for="sub-t-role">Métier / Spécialité précise *</label>
+                                <input type="text" id="sub-t-role" required placeholder="Ex: Maître Tisserand, Développeur Web, Styliste...">
+                            </div>
+                            <div class="talent-field">
+                                <label for="sub-t-quarter">Quartier / Zone à Parakou *</label>
+                                <input type="text" id="sub-t-quarter" required placeholder="Ex: Albarika, Titirou, Zongo, Guéma...">
+                            </div>
+                            <div class="talent-field">
+                                <label for="sub-t-contact">Contact (Téléphone / WhatsApp ou Email) *</label>
+                                <input type="text" id="sub-t-contact" required placeholder="Ex: +229 01 XX XX XX XX ou email@domaine.bj">
+                            </div>
+                            <div class="talent-field">
+                                <label for="sub-t-link">Lien portfolio / Réseau social (optionnel)</label>
+                                <input type="url" id="sub-t-link" placeholder="https://...">
+                            </div>
+                            <div class="talent-field full">
+                                <label for="sub-t-desc">Présentation, parcours & réalisations *</label>
+                                <textarea id="sub-t-desc" rows="3" required placeholder="Présentez le savoir-faire, les réalisations marquantes et ce qui distingue ce talent à Parakou..."></textarea>
+                            </div>
+                            <div class="talent-field full">
+                                <label for="sub-t-img">Photo du talent (optionnel — convertie automatiquement en WebP)</label>
+                                <input type="file" id="sub-t-img" accept="image/*">
+                                <div class="talent-img-preview" id="sub-t-img-preview"></div>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:22px;">
+                            <button type="submit" id="btn-submit-public-talent" class="btn btn-primary" style="flex:1; background:#D4A017; color:#07220E; font-weight:800; border:none; cursor:pointer;">Soumettre pour validation</button>
+                            <button type="button" onclick="closeSubmitTalentModal()" class="btn btn-outline" style="border-color:#CBD5E1; color:#07220E; cursor:pointer;">Annuler</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="talent-submit-success" id="talent-submit-success">
+                    <span style="display:inline-block; background:#ECFDF5; color:#065F46; border:1px solid #A7F3D0; padding:6px 16px; border-radius:999px; font-size:0.8rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; margin-bottom:14px;">EN INSTANCE DE VALIDATION</span>
+                    <h4 style="font-size:1.45rem; font-weight:800; color:#07220E; margin:0 0 10px;">Proposition de talent bien reçue</h4>
+                    <p style="font-size:0.96rem; color:#475569; line-height:1.65; max-width:480px; margin:0 auto 24px;">
+                        Merci de contribuer à la valorisation des compétences de Parakou. Ce profil est désormais <strong>en attente de validation</strong> par les administrateurs avant publication dans l'annuaire officiel.
+                    </p>
+                    <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+                        <button type="button" onclick="closeSubmitTalentModal()" class="btn btn-primary" style="background:#07220E; color:#E2B13C; border:none; cursor:pointer;">Retour aux Talents</button>
+                        <button type="button" onclick="resetPublicTalentForm()" class="btn btn-outline" style="border-color:#CBD5E1; color:#07220E; cursor:pointer;">Proposer un autre talent</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Footer -->
         <!-- Premium Royal Green Footer -->
@@ -544,42 +857,114 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script defer src="assets/js/supabaseClient.js"></script>
 
-    <!-- Script de filtrage et rendu dynamique instantané -->
+    <!-- Script de filtrage multi-catégories, recherche et soumission publique pour validation Admin -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const grid = document.getElementById('talents-grid');
             const noResults = document.getElementById('no-results');
             const loading = document.getElementById('loading');
+            const countPill = document.getElementById('talents-count-pill');
+            const searchInput = document.getElementById('talent-search');
             const filterButtons = document.querySelectorAll('.filter-btn');
-            let allTalentsData = [];
+
+            const CATEGORY_KEYWORDS = {
+                artisanat: ['artisan', 'tissag', 'poteri', 'sculpt', 'forge', 'bijou', 'maroquin', 'menuis', 'métier'],
+                entrepreneuriat: ['entrepr', 'business', 'commerce', 'startup', 'pme', 'immobilier', 'fondateur', 'ceo', 'directeur'],
+                tech: ['tech', 'numérique', 'développ', 'informatiq', 'digital', 'innovat', 'ita', 'design', 'data', 'web', 'ia'],
+                arts: ['art', 'musi', 'chant', 'slam', 'danse', 'humour', 'humorist', 'théâtre', 'peintr', 'scène', 'culture', 'djangoun'],
+                mode: ['mode', 'stylis', 'coutur', 'beauté', 'mannequin', 'maquill', 'coiff', 'cosmét'],
+                medias: ['photo', 'vidéo', 'média', 'réalisat', 'cinéma', 'journalist', 'podcast', 'contenu', 'graphis'],
+                gastronomie: ['gastronom', 'cuisin', 'chef', 'pâtiss', 'traiteur', 'agro', 'aliment', 'terroir', 'karité', 'soja'],
+                sport: ['sport', 'athlèt', 'foot', 'basket', 'martial', 'équit', 'cavalier', 'coach', 'encadreur', 'performance'],
+                education: ['éducat', 'enseign', 'science', 'recherch', 'format', 'conférenc', 'auteur', 'écrivain', 'professeur', 'universit'],
+                sante: ['santé', 'médec', 'infirm', 'nutrit', 'bien-être', 'pharma', 'phytothér'],
+                ingenierie: ['architect', 'btp', 'ingénier', 'urbanis', 'décorat', 'construct', 'électric'],
+                social: ['leader', 'social', 'environn', 'écolog', 'associat', 'ong', 'mentor', 'jeunesse', 'citoyen']
+            };
+
+            const defaultShowcaseTalents = [
+                {
+                    id: 'def-1',
+                    name: 'Bio SIKA',
+                    role: "Artisanat & Métiers d'art • Maître Tisserand & Sculpteur",
+                    category: 'artisanat',
+                    description: "Détenteur d'un savoir-faire artisanal séculaire à Titirou, façonnant des pièces d'art textile et de sculpture aux motifs kobourou.",
+                    image_url: 'assets/images/market.webp',
+                    page_link: '#portraits'
+                },
+                {
+                    id: 'def-2',
+                    name: 'Arafath IMOROU',
+                    role: 'Tech, Numérique & Innovation • Fondateur ITA INNOVATE',
+                    category: 'tech',
+                    description: "Entrepreneur technologique basé à Albarika, développant des plateformes numériques et des solutions d'impact pour moderniser le Borgou.",
+                    image_url: 'assets/images/arafath_imorou.webp',
+                    page_link: 'index.html'
+                },
+                {
+                    id: 'def-3',
+                    name: 'Président DJANGOUN',
+                    role: 'Arts, Musique & Spectacle • Artiste & Humoriste',
+                    category: 'arts',
+                    description: "Figure emblématique de la scène contemporaine parakoise, faisant rayonner l'humour, les rythmes et les réalités culturelles du Nord-Bénin.",
+                    image_url: 'assets/images/PRESIDENT_DJANGOUN.webp',
+                    page_link: 'talent-djangoun.html'
+                },
+                {
+                    id: 'def-4',
+                    name: 'Chams-Deen KOROKO',
+                    role: 'Sport & Performance • Athlète & Encadreur Sportif',
+                    category: 'sport',
+                    description: "Défendant avec fierté les couleurs de Parakou sur les circuits nationaux et formant la jeune relève athlétique au Stade Municipal.",
+                    image_url: 'assets/images/PLACE_BIO_GUERRA.webp',
+                    page_link: '#portraits'
+                }
+            ];
+
+            let allTalentsData = [...defaultShowcaseTalents];
             let activeFilter = 'all';
+
+            function matchesCategory(talent, filterKey) {
+                if (filterKey === 'all') return true;
+                const combined = `${talent.category || ''} ${talent.role || ''} ${talent.description || ''}`.toLowerCase();
+                if (combined.includes(filterKey.toLowerCase())) return true;
+                const kws = CATEGORY_KEYWORDS[filterKey] || [];
+                return kws.some(kw => combined.includes(kw));
+            }
 
             function renderFilteredTalents() {
                 if (!grid) return;
-                const existingCards = grid.querySelectorAll('.talent-card-item');
-                existingCards.forEach(card => card.remove());
+                grid.querySelectorAll('.talent-card-item').forEach(card => card.remove());
 
-                let filtered = allTalentsData;
-                if (activeFilter !== 'all') {
-                    filtered = allTalentsData.filter(t => {
-                        const cat = (t.role || t.category || '').toLowerCase();
-                        return cat.includes(activeFilter.toLowerCase());
-                    });
+                const q = (searchInput ? searchInput.value : '').toLowerCase().trim();
+                const filtered = allTalentsData.filter(t => {
+                    const catOk = matchesCategory(t, activeFilter);
+                    const text = `${t.name || ''} ${t.role || ''} ${t.category || ''} ${t.description || ''}`.toLowerCase();
+                    const searchOk = !q || text.includes(q);
+                    return catOk && searchOk;
+                });
+
+                if (countPill) {
+                    countPill.innerText = filtered.length <= 1
+                        ? `${filtered.length} talent affiché`
+                        : `${filtered.length} talents affichés`;
                 }
 
-                if (filtered && filtered.length > 0) {
+                if (filtered.length > 0) {
                     if (noResults) noResults.style.display = 'none';
                     filtered.forEach(t => {
                         const div = document.createElement('div');
                         div.className = 'talent-card-item';
+                        const targetLink = t.page_link && t.page_link !== '#' ? t.page_link : '#proposer';
+                        const isExternal = targetLink.startsWith('http');
                         div.innerHTML = `
-                            <a href="${t.page_link || '#'}" style="text-decoration:none; display:flex; flex-direction:column; height:100%;">
-                                <img loading="lazy" decoding="async" src="${t.image_url}" alt="${t.name}" class="tc-img" onerror="this.src='assets/images/portrait.webp'">
+                            <a href="${targetLink}" ${isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''} style="text-decoration:none; display:flex; flex-direction:column; height:100%;">
+                                <img loading="lazy" decoding="async" src="${t.image_url || 'assets/images/portrait.webp'}" alt="${t.name}" class="tc-img" onerror="this.src='assets/images/portrait.webp'">
                                 <div class="tc-content">
-                                    <span class="tc-cat">${t.role}</span>
+                                    <span class="tc-cat">${t.role || t.category || 'Talent de Parakou'}</span>
                                     <h3 class="tc-title">${t.name}</h3>
-                                    <p class="tc-desc">${t.description}</p>
-                                    <span class="link-arrow" style="color:var(--color-primary, #E85D04); font-weight:600; margin-top:auto;">Découvrir le profil </span>
+                                    <p class="tc-desc">${t.description || ''}</p>
+                                    <span class="link-arrow" style="color:var(--color-primary); font-weight:700; margin-top:auto;">Découvrir le profil</span>
                                 </div>
                             </a>
                         `;
@@ -590,7 +975,13 @@
                 }
             }
 
-            // Gestion des filtres
+            window.resetTalentFilters = function() {
+                if (searchInput) searchInput.value = '';
+                activeFilter = 'all';
+                filterButtons.forEach(b => b.classList.toggle('active', b.getAttribute('data-filter') === 'all'));
+                renderFilteredTalents();
+            };
+
             filterButtons.forEach(btn => {
                 btn.addEventListener('click', () => {
                     filterButtons.forEach(b => b.classList.remove('active'));
@@ -600,14 +991,19 @@
                 });
             });
 
-            // Fast fetch Supabase (0ms cache + refresh discret)
+            if (searchInput) {
+                searchInput.addEventListener('input', renderFilteredTalents);
+            }
+
+            // Rendu immédiat
+            renderFilteredTalents();
+
+            // Chargement dynamique depuis Supabase (0ms cache + refresh discret)
             function onTalentsLoaded(talents) {
                 if (loading) loading.style.display = 'none';
-                if (talents && Array.isArray(talents)) {
+                if (talents && Array.isArray(talents) && talents.length > 0) {
                     allTalentsData = talents;
                     renderFilteredTalents();
-                } else {
-                    if (noResults) noResults.style.display = 'block';
                 }
             }
 
@@ -618,6 +1014,208 @@
             } else if (window.supabase) {
                 window.supabase.from('talents').select('*').order('created_at', { ascending: false }).then(({ data, error }) => {
                     if (!error && data) onTalentsLoaded(data);
+                });
+            }
+
+            // =========================================================
+            // MODAL DE PROPOSITION DE TALENT (INSTANCE DE VALIDATION)
+            // =========================================================
+            const talentModal = document.getElementById('submit-talent-modal');
+            const talentModalClose = document.getElementById('talent-modal-close-btn');
+            const talentForm = document.getElementById('public-talent-submit-form');
+            const talentFormWrapper = document.getElementById('talent-submit-form-wrapper');
+            const talentSuccessBox = document.getElementById('talent-submit-success');
+            const subTImgInput = document.getElementById('sub-t-img');
+            const subTImgPreview = document.getElementById('sub-t-img-preview');
+
+            window.openSubmitTalentModal = function() {
+                if (!talentModal) return;
+                if (talentFormWrapper) talentFormWrapper.style.display = 'block';
+                if (talentSuccessBox) talentSuccessBox.style.display = 'none';
+                talentModal.classList.add('open');
+                talentModal.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+            };
+
+            window.closeSubmitTalentModal = function() {
+                if (!talentModal) return;
+                talentModal.classList.remove('open');
+                talentModal.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+            };
+
+            window.resetPublicTalentForm = function() {
+                if (talentForm) talentForm.reset();
+                if (subTImgPreview) {
+                    subTImgPreview.style.display = 'none';
+                    subTImgPreview.innerHTML = '';
+                }
+                if (talentFormWrapper) talentFormWrapper.style.display = 'block';
+                if (talentSuccessBox) talentSuccessBox.style.display = 'none';
+            };
+
+            if (talentModalClose) talentModalClose.addEventListener('click', closeSubmitTalentModal);
+            if (talentModal) {
+                talentModal.addEventListener('click', (e) => {
+                    if (e.target === talentModal) closeSubmitTalentModal();
+                });
+            }
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && talentModal && talentModal.classList.contains('open')) {
+                    closeSubmitTalentModal();
+                }
+            });
+
+            function convertTalentPhotoToWebP(file, maxDim = 1200, quality = 0.84) {
+                if (!file || !file.type.startsWith('image/')) return Promise.resolve(file);
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            let w = img.width, h = img.height;
+                            if (w > maxDim || h > maxDim) {
+                                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w; canvas.height = h;
+                            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                            canvas.toBlob((blob) => {
+                                if (!blob) { resolve(file); return; }
+                                const webpName = (file.name || 'talent').replace(/\.[^/.]+$/, '') + '.webp';
+                                resolve(new File([blob], webpName, { type: 'image/webp' }));
+                            }, 'image/webp', quality);
+                        };
+                        img.onerror = () => resolve(file);
+                        img.src = ev.target.result;
+                    };
+                    reader.onerror = () => resolve(file);
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            if (subTImgInput && subTImgPreview) {
+                subTImgInput.addEventListener('change', async function() {
+                    if (this.files && this.files[0]) {
+                        const webpFile = await convertTalentPhotoToWebP(this.files[0]);
+                        const reader = new FileReader();
+                        reader.onload = (evt) => {
+                            const kb = Math.round(webpFile.size / 1024);
+                            subTImgPreview.style.display = 'flex';
+                            subTImgPreview.innerHTML = `
+                                <img src="${evt.target.result}" alt="Aperçu photo talent">
+                                <div>
+                                    <div style="font-size:0.86rem; font-weight:700; color:#07220E;">Photo prête (Format WebP)</div>
+                                    <div style="font-size:0.78rem; color:#475569;">Optimisée automatiquement (~${kb} Ko)</div>
+                                </div>
+                            `;
+                        };
+                        reader.readAsDataURL(webpFile);
+                    } else {
+                        subTImgPreview.style.display = 'none';
+                        subTImgPreview.innerHTML = '';
+                    }
+                });
+            }
+
+            if (talentForm) {
+                talentForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const btn = document.getElementById('btn-submit-public-talent');
+                    const origText = btn ? btn.innerText : 'Soumettre pour validation';
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.innerText = 'Envoi en cours...';
+                    }
+
+                    const name = document.getElementById('sub-t-name').value.trim();
+                    const category = document.getElementById('sub-t-cat').value;
+                    const specialty = document.getElementById('sub-t-role').value.trim();
+                    const quarter = document.getElementById('sub-t-quarter').value.trim();
+                    const contact = document.getElementById('sub-t-contact').value.trim();
+                    const page_link = document.getElementById('sub-t-link').value.trim();
+                    const description = document.getElementById('sub-t-desc').value.trim();
+                    const role = `${category} • ${specialty}`;
+
+                    let image_url = 'assets/images/portrait.webp';
+                    if (subTImgInput && subTImgInput.files && subTImgInput.files[0]) {
+                        try {
+                            const webpFile = await convertTalentPhotoToWebP(subTImgInput.files[0]);
+                            let uploaded = false;
+                            if (window.supabase && window.supabase.storage) {
+                                const filePath = `photos/pending_talent_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.webp`;
+                                const { error: upErr } = await window.supabase.storage.from('talents').upload(filePath, webpFile, {
+                                    contentType: 'image/webp',
+                                    upsert: true
+                                });
+                                if (!upErr) {
+                                    const { data: pub } = window.supabase.storage.from('talents').getPublicUrl(filePath);
+                                    if (pub && pub.publicUrl) {
+                                        image_url = pub.publicUrl;
+                                        uploaded = true;
+                                    }
+                                }
+                            }
+                            if (!uploaded) {
+                                image_url = await new Promise((resolve) => {
+                                    const r = new FileReader();
+                                    r.onload = (ev) => resolve(ev.target.result);
+                                    r.readAsDataURL(webpFile);
+                                });
+                            }
+                        } catch (err) {
+                            console.warn('[Talent Submit] Image fallback:', err);
+                        }
+                    }
+
+                    const pendingId = 'pend_tal_' + Date.now();
+                    const submissionPayload = {
+                        pending_id: pendingId,
+                        status: 'pending',
+                        name,
+                        category,
+                        specialty,
+                        role,
+                        quarter,
+                        contact,
+                        page_link,
+                        description,
+                        image_url,
+                        submitted_at: new Date().toISOString()
+                    };
+
+                    // 1. Enregistrement Supabase (table messages, type = 'talent_pending')
+                    try {
+                        if (window.supabase) {
+                            await window.supabase.from('messages').insert([{
+                                type: 'talent_pending',
+                                contact_email: contact,
+                                payload: submissionPayload
+                            }]);
+                        }
+                    } catch (supErr) {
+                        console.warn('[Talent Submit] Supabase notice:', supErr);
+                    }
+
+                    // 2. Miroir localStorage (ep_pending_talents) pour affichage immédiat dans Admin
+                    try {
+                        const existing = JSON.parse(localStorage.getItem('ep_pending_talents') || '[]');
+                        existing.unshift(submissionPayload);
+                        localStorage.setItem('ep_pending_talents', JSON.stringify(existing));
+                    } catch (lsErr) {}
+
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerText = origText;
+                    }
+                    talentForm.reset();
+                    if (subTImgPreview) {
+                        subTImgPreview.style.display = 'none';
+                        subTImgPreview.innerHTML = '';
+                    }
+                    if (talentFormWrapper) talentFormWrapper.style.display = 'none';
+                    if (talentSuccessBox) talentSuccessBox.style.display = 'block';
                 });
             }
         });

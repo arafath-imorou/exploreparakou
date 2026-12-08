@@ -1625,8 +1625,8 @@
             </div>
         </section>
 
-        <!-- 3. Section À la Une (Headliner Magazine) -->
-        <section class="agenda-section" style="padding-bottom: 30px;">
+        <!-- 3. Section À la Une (affichée dynamiquement lorsqu'un événement officiel est publié) -->
+        <section id="headliner-section" class="agenda-section" style="padding-bottom: 30px; display: none;">
             <div class="container">
                 <div class="section-lead-header">
                     <div>
@@ -1635,83 +1635,7 @@
                         <p class="section-lead-desc">Les grandes rencontres qui rassemblent la Cité et font vibrer le Septentrion béninois.</p>
                     </div>
                 </div>
-
-                <div class="headliner-grid">
-                    <!-- Grand Headliner Principal -->
-                    <article class="headliner-main-card">
-                        <div class="headliner-img-box">
-                            <img loading="lazy" decoding="async" src="assets/images/culture-hero-final.webp" alt="Grand Festival des Danses Tèkè et Cavalerie Bariba">
-                            <div class="date-badge-architectural">
-                                <span class="date-badge-num">14</span>
-                                <span class="date-badge-mth">Fév</span>
-                            </div>
-                            <span class="vip-headliner-badge">ÉVÉNEMENT MAJEUR</span>
-                        </div>
-                        <div class="headliner-body">
-                            <span class="card-category-tag">Festivals & Célébrations</span>
-                            <h3 class="headliner-title">Grand Festival des Danses Tèkè & de la Cavalerie Bariba</h3>
-                            <p class="headliner-desc">
-                                La plus prestigieuse célébration vivante du Baruwuu à Parakou. Défilé majestueux des cavaliers en parures impériales, résonance solennelle des tambours sacrés et démonstrations équestres spectaculaires au pied de la statue du héros Bio Guéra.
-                            </p>
-                            <div class="headliner-chips-row">
-                                <span class="info-chip">Place Bio Guéra, Parakou</span>
-                                <span class="info-chip">16h00 • Cérémonie Officielle</span>
-                                <span class="info-chip gold-chip">Entrée Libre & Tout Public</span>
-                            </div>
-                            <div class="headliner-actions">
-                                <button class="btn-royal-primary" onclick="openEventQuickView('Grand Festival des Danses Tèkè & de la Cavalerie Bariba', 'Festivals & Célébrations', '14', 'Fév', '16h00', 'Place Bio Guéra, Parakou', 'La plus prestigieuse célébration vivante du Baruwuu à Parakou. Défilé majestueux des cavaliers en parures impériales, résonance solennelle des tambours sacrés et démonstrations équestres spectaculaires au pied de la statue du héros Bio Guéra.', 'assets/images/culture-hero-final.webp')">Détails & Programme</button>
-                                <a href="carte.html" class="btn-card-link" style="width: auto; padding: 14px 22px;">Localiser sur le plan</a>
-                            </div>
-                        </div>
-                    </article>
-
-                    <!-- Colonne Deux Événements Complémentaires -->
-                    <div class="headliner-side-stack">
-                        <!-- Événement 2 -->
-                        <article class="event-card-compact">
-                            <div class="event-card-compact-img">
-                                <img loading="lazy" decoding="async" src="assets/images/experience-market.webp" alt="Foire Commerciale et Agro-Pastorale d'Arzeké">
-                                <div class="date-badge-architectural" style="top: 12px; left: 12px; padding: 6px 14px;">
-                                    <span class="date-badge-num" style="font-size: 1.35rem;">20</span>
-                                    <span class="date-badge-mth" style="font-size: 0.7rem;">Fév</span>
-                                </div>
-                            </div>
-                            <div class="event-card-compact-body">
-                                <span class="card-category-tag">Foires & Business</span>
-                                <h3 class="event-card-compact-title">Foire Commerciale & Agro-Pastorale d'Arzeké</h3>
-                                <div class="event-meta-row">
-                                    <span>Lieu : <strong>Marché International Arzeké</strong></span>
-                                    <span>Horaires : <strong>09h00 - 18h00</strong></span>
-                                </div>
-                                <div class="card-footer-action">
-                                    <button class="btn-card-link" onclick="openEventQuickView('Foire Commerciale & Agro-Pastorale d\'Arzeké', 'Foires & Business', '20', 'Fév', '09h00 - 18h00', 'Marché International Arzeké', 'Grande vitrine des producteurs locaux, artisans et commerçants du Grand Nord. Dégustations de spécialités régionales, networking entrepreneurial et expositions de produits transformés.', 'assets/images/experience-market.webp')">Consulter la fiche</button>
-                                </div>
-                            </div>
-                        </article>
-
-                        <!-- Événement 3 -->
-                        <article class="event-card-compact">
-                            <div class="event-card-compact-img">
-                                <img loading="lazy" decoding="async" src="assets/images/PALAIS_ROYAL_DE_PARAKOU.webp" alt="Nuit des Contes et Veillée Royale des Kobourou">
-                                <div class="date-badge-architectural" style="top: 12px; left: 12px; padding: 6px 14px;">
-                                    <span class="date-badge-num" style="font-size: 1.35rem;">28</span>
-                                    <span class="date-badge-mth" style="font-size: 0.7rem;">Fév</span>
-                                </div>
-                            </div>
-                            <div class="event-card-compact-body">
-                                <span class="card-category-tag">Traditions Royales</span>
-                                <h3 class="event-card-compact-title">Nuit des Contes & Veillée Royale des Kobourou</h3>
-                                <div class="event-meta-row">
-                                    <span>Lieu : <strong>Cour d'Honneur du Palais Royal</strong></span>
-                                    <span>Horaires : <strong>20h00 - 23h30</strong></span>
-                                </div>
-                                <div class="card-footer-action">
-                                    <button class="btn-card-link" onclick="openEventQuickView('Nuit des Contes & Veillée Royale des Kobourou', 'Traditions Royales', '28', 'Fév', '20h00 - 23h30', 'Cour d\'Honneur du Palais Royal', 'Soirée contée sous les étoiles avec les sages et griots de Parakou. Récits de la genèse d\'Akpaki Dagbara, chants traditionnels baatonu et transmission intergénérationnelle du patrimoine immatériel.', 'assets/images/PALAIS_ROYAL_DE_PARAKOU.webp')">Consulter la fiche</button>
-                                </div>
-                            </div>
-                        </article>
-                    </div>
-                </div>
+                <div class="headliner-grid" id="headliner-grid"></div>
             </div>
         </section>
 
@@ -1728,167 +1652,11 @@
                 </div>
 
                 <div class="agenda-events-grid" id="main-events-grid">
-                    <!-- Carte 1 -->
-                    <article class="event-card-standard" data-category="Festivals & Célébrations" data-title="Grand Festival des Danses Tèkè & de la Cavalerie Bariba" data-date="14 Fév">
-                        <div class="event-card-img-wrap">
-                            <img loading="lazy" decoding="async" src="assets/images/culture-hero-final.webp" alt="Grand Festival des Danses Tèkè">
-                            <div class="date-badge-architectural">
-                                <span class="date-badge-num">14</span>
-                                <span class="date-badge-mth">Fév</span>
-                            </div>
-                        </div>
-                        <div class="event-card-body">
-                            <span class="card-category-tag">Festivals & Célébrations</span>
-                            <h3 class="event-card-title">Grand Festival des Danses Tèkè</h3>
-                            <p class="event-card-desc">Célébration des rythmes guerriers et des cavaliers émérites de la tradition bariba. Immersion totale dans l'identité kobourou.</p>
-                            <div class="event-card-meta-list">
-                                <div class="meta-line">
-                                    <span class="meta-line-left">Place Bio Guéra</span>
-                                    <span class="meta-line-badge">16h00</span>
-                                </div>
-                                <div class="meta-line">
-                                    <span class="meta-line-left">Accès Tout Public</span>
-                                    <span class="meta-line-badge" style="color: var(--brand-green-deep); font-weight:700;">Gratuit</span>
-                                </div>
-                            </div>
-                            <button class="btn-card-details" onclick="openEventQuickView('Grand Festival des Danses Tèkè', 'Festivals & Célébrations', '14', 'Fév', '16h00', 'Place Bio Guéra', 'Célébration des rythmes guerriers et des cavaliers émérites de la tradition bariba. Immersion totale dans l\'identité kobourou.', 'assets/images/culture-hero-final.webp')">Détails & Programme</button>
-                        </div>
-                    </article>
-
-                    <!-- Carte 2 -->
-                    <article class="event-card-standard" data-category="Foires & Business" data-title="Foire Commerciale & Agro-Pastorale d'Arzeké" data-date="20 Fév">
-                        <div class="event-card-img-wrap">
-                            <img loading="lazy" decoding="async" src="assets/images/experience-market.webp" alt="Foire Commerciale d'Arzeké">
-                            <div class="date-badge-architectural">
-                                <span class="date-badge-num">20</span>
-                                <span class="date-badge-mth">Fév</span>
-                            </div>
-                        </div>
-                        <div class="event-card-body">
-                            <span class="card-category-tag">Foires & Business</span>
-                            <h3 class="event-card-title">Foire Commerciale d'Arzeké</h3>
-                            <p class="event-card-desc">Carrefour d'opportunités économiques avec plus de 100 exposants agroalimentaires, tisserands et artisans du Septentrion.</p>
-                            <div class="event-card-meta-list">
-                                <div class="meta-line">
-                                    <span class="meta-line-left">Grand Marché Arzeké</span>
-                                    <span class="meta-line-badge">09h00 - 18h00</span>
-                                </div>
-                                <div class="meta-line">
-                                    <span class="meta-line-left">Stands & Expos</span>
-                                    <span class="meta-line-badge">Entrée Libre</span>
-                                </div>
-                            </div>
-                            <button class="btn-card-details" onclick="openEventQuickView('Foire Commerciale d\'Arzeké', 'Foires & Business', '20', 'Fév', '09h00 - 18h00', 'Grand Marché Arzeké', 'Carrefour d\'opportunités économiques avec plus de 100 exposants agroalimentaires, tisserands et artisans du Septentrion.', 'assets/images/experience-market.webp')">Détails & Programme</button>
-                        </div>
-                    </article>
-
-                    <!-- Carte 3 -->
-                    <article class="event-card-standard" data-category="Traditions Royales" data-title="Nuit des Contes & Veillée Royale" data-date="28 Fév">
-                        <div class="event-card-img-wrap">
-                            <img loading="lazy" decoding="async" src="assets/images/PALAIS_ROYAL_DE_PARAKOU.webp" alt="Nuit des Contes Royaux">
-                            <div class="date-badge-architectural">
-                                <span class="date-badge-num">28</span>
-                                <span class="date-badge-mth">Fév</span>
-                            </div>
-                        </div>
-                        <div class="event-card-body">
-                            <span class="card-category-tag">Traditions Royales</span>
-                            <h3 class="event-card-title">Nuit des Contes & Veillée Royale</h3>
-                            <p class="event-card-desc">Veillée nocturne à la Cour Royale de Parakou avec récits des anciens, poésies épiques et chants des griots dépositaires de l'histoire.</p>
-                            <div class="event-card-meta-list">
-                                <div class="meta-line">
-                                    <span class="meta-line-left">Cour Royale de Parakou</span>
-                                    <span class="meta-line-badge">20h00</span>
-                                </div>
-                                <div class="meta-line">
-                                    <span class="meta-line-left">Patrimoine Immatériel</span>
-                                    <span class="meta-line-badge">Tradition</span>
-                                </div>
-                            </div>
-                            <button class="btn-card-details" onclick="openEventQuickView('Nuit des Contes & Veillée Royale', 'Traditions Royales', '28', 'Fév', '20h00', 'Cour Royale de Parakou', 'Veillée nocturne à la Cour Royale de Parakou avec récits des anciens, poésies épiques et chants des griots dépositaires de l\'histoire.', 'assets/images/PALAIS_ROYAL_DE_PARAKOU.webp')">Détails & Programme</button>
-                        </div>
-                    </article>
-
-                    <!-- Carte 4 -->
-                    <article class="event-card-standard" data-category="Arts & Musique Live" data-title="Kobourou Music Live & Rythmes Urbains" data-date="07 Mar">
-                        <div class="event-card-img-wrap">
-                            <img loading="lazy" decoding="async" src="assets/images/agenda-hero.webp" alt="Kobourou Music Live">
-                            <div class="date-badge-architectural">
-                                <span class="date-badge-num">07</span>
-                                <span class="date-badge-mth">Mar</span>
-                            </div>
-                        </div>
-                        <div class="event-card-body">
-                            <span class="card-category-tag">Arts & Musique Live</span>
-                            <h3 class="event-card-title">Kobourou Music Live</h3>
-                            <p class="event-card-desc">Concert géant réunissant la nouvelle vague d'artistes urbains du Borgou et les virtuoses des percussions traditionnelles.</p>
-                            <div class="event-card-meta-list">
-                                <div class="meta-line">
-                                    <span class="meta-line-left">Espace Culturel Wémè</span>
-                                    <span class="meta-line-badge">19h30</span>
-                                </div>
-                                <div class="meta-line">
-                                    <span class="meta-line-left">Concert & Scène Ouverte</span>
-                                    <span class="meta-line-badge">Vibes Live</span>
-                                </div>
-                            </div>
-                            <button class="btn-card-details" onclick="openEventQuickView('Kobourou Music Live', 'Arts & Musique Live', '07', 'Mar', '19h30', 'Espace Culturel Wémè', 'Concert géant réunissant la nouvelle vague d\'artistes urbains du Borgou et les virtuoses des percussions traditionnelles.', 'assets/images/agenda-hero.webp')">Détails & Programme</button>
-                        </div>
-                    </article>
-
-                    <!-- Carte 5 -->
-                    <article class="event-card-standard" data-category="Sports & Cavalcades" data-title="Grande Cavalcade Équestre & Tournoi Gaani" data-date="14 Mar">
-                        <div class="event-card-img-wrap">
-                            <img loading="lazy" decoding="async" src="assets/images/PLACE_BIO_GUERRA.webp" alt="Grande Cavalcade Équestre">
-                            <div class="date-badge-architectural">
-                                <span class="date-badge-num">14</span>
-                                <span class="date-badge-mth">Mar</span>
-                            </div>
-                        </div>
-                        <div class="event-card-body">
-                            <span class="card-category-tag">Sports & Cavalcades</span>
-                            <h3 class="event-card-title">Tournoi Équestre des Cavaliers</h3>
-                            <p class="event-card-desc">Démonstrations de dressage, courses d'honneur et défilé des écuries réputées du Baruwuu dans une ambiance populaire vibrante.</p>
-                            <div class="event-card-meta-list">
-                                <div class="meta-line">
-                                    <span class="meta-line-left">Arènes Hippiques de Titirou</span>
-                                    <span class="meta-line-badge">15h30</span>
-                                </div>
-                                <div class="meta-line">
-                                    <span class="meta-line-left">Équitation Royale</span>
-                                    <span class="meta-line-badge">Compétition</span>
-                                </div>
-                            </div>
-                            <button class="btn-card-details" onclick="openEventQuickView('Tournoi Équestre des Cavaliers', 'Sports & Cavalcades', '14', 'Mar', '15h30', 'Arènes Hippiques de Titirou', 'Démonstrations de dressage, courses d\'honneur et défilé des écuries réputées du Baruwuu dans une ambiance populaire vibrante.', 'assets/images/PLACE_BIO_GUERRA.webp')">Détails & Programme</button>
-                        </div>
-                    </article>
-
-                    <!-- Carte 6 -->
-                    <article class="event-card-standard" data-category="Foires & Business" data-title="Salon de l'Innovation & Tech du Borgou" data-date="21 Mar">
-                        <div class="event-card-img-wrap">
-                            <img loading="lazy" decoding="async" src="assets/images/Musee_plein_air.webp" alt="Salon de l'Innovation & Tech">
-                            <div class="date-badge-architectural">
-                                <span class="date-badge-num">21</span>
-                                <span class="date-badge-mth">Mar</span>
-                            </div>
-                        </div>
-                        <div class="event-card-body">
-                            <span class="card-category-tag">Foires & Business</span>
-                            <h3 class="event-card-title">Salon Innovation & Tech Borgou</h3>
-                            <p class="event-card-desc">Rencontre annuelle des startups, chercheurs universitaires et investisseurs. Hackathon, pitchs de solutions durables et networking.</p>
-                            <div class="event-card-meta-list">
-                                <div class="meta-line">
-                                    <span class="meta-line-left">Université de Parakou</span>
-                                    <span class="meta-line-badge">10h00 - 18h00</span>
-                                </div>
-                                <div class="meta-line">
-                                    <span class="meta-line-left">Propulsé par ITA</span>
-                                    <span class="meta-line-badge">Innovation</span>
-                                </div>
-                            </div>
-                            <button class="btn-card-details" onclick="openEventQuickView('Salon Innovation & Tech Borgou', 'Foires & Business', '21', 'Mar', '10h00 - 18h00', 'Université de Parakou', 'Rencontre annuelle des startups, chercheurs universitaires et investisseurs. Hackathon, pitchs de solutions durables et networking.', 'assets/images/Musee_plein_air.webp')">Détails & Programme</button>
-                        </div>
-                    </article>
+                    <div class="no-events-state" id="agenda-empty-initial">
+                        <h3>Aucun événement programmé pour le moment</h3>
+                        <p>L'agenda officiel est prêt à accueillir vos prochains festivals, concerts, foires et rencontres à Parakou. Soumettez votre événement pour validation.</p>
+                        <button type="button" class="btn-royal-primary" onclick="openSubmitEventModal()" style="cursor:pointer;">+ Soumettre un Événement</button>
+                    </div>
                 </div>
             </div>
         </section>
@@ -2184,98 +1952,14 @@
     <!-- Moteur Premium Agenda : Recherche, Filtres, Calendrier & Modal -->
     <script>
     (function() {
-        // Base de données par défaut riche et authentique
-        const defaultEvents = [
-            {
-                id: 'evt-1',
-                title: "Grand Festival des Danses Tèkè & de la Cavalerie Bariba",
-                category: "Festivals & Célébrations",
-                date_number: "14",
-                date_month: "Fév",
-                time: "16h00",
-                location: "Place Bio Guéra, Parakou",
-                description: "La plus prestigieuse célébration vivante du Baruwuu à Parakou. Défilé majestueux des cavaliers en parures impériales, résonance solennelle des tambours sacrés et démonstrations équestres spectaculaires au pied de la statue du héros Bio Guéra.",
-                image_url: "assets/images/culture-hero-final.webp",
-                year: 2026,
-                monthIndex: 1, // 0 = Jan, 1 = Fév
-                day: 14
-            },
-            {
-                id: 'evt-2',
-                title: "Foire Commerciale & Agro-Pastorale d'Arzeké",
-                category: "Foires & Business",
-                date_number: "20",
-                date_month: "Fév",
-                time: "09h00 - 18h00",
-                location: "Grand Marché Arzeké",
-                description: "Carrefour d'opportunités économiques avec plus de 100 exposants agroalimentaires, tisserands et artisans du Septentrion. Rencontres B2B et démonstrations culinaires.",
-                image_url: "assets/images/experience-market.webp",
-                year: 2026,
-                monthIndex: 1,
-                day: 20
-            },
-            {
-                id: 'evt-3',
-                title: "Nuit des Contes & Veillée Royale des Kobourou",
-                category: "Traditions Royales",
-                date_number: "28",
-                date_month: "Fév",
-                time: "20h00 - 23h30",
-                location: "Cour d'Honneur du Palais Royal",
-                description: "Veillée nocturne à la Cour Royale de Parakou avec récits des anciens, poésies épiques et chants des griots dépositaires de l'histoire séculaire d'Akpaki Dagbara.",
-                image_url: "assets/images/PALAIS_ROYAL_DE_PARAKOU.webp",
-                year: 2026,
-                monthIndex: 1,
-                day: 28
-            },
-            {
-                id: 'evt-4',
-                title: "Kobourou Music Live & Rythmes Urbains",
-                category: "Arts & Musique Live",
-                date_number: "07",
-                date_month: "Mar",
-                time: "19h30",
-                location: "Espace Culturel Wémè & Tabéra",
-                description: "Concert géant réunissant la nouvelle vague d'artistes urbains du Borgou et les virtuoses des percussions traditionnelles pour une fusion scénique exceptionnelle.",
-                image_url: "assets/images/agenda-hero.webp",
-                year: 2026,
-                monthIndex: 2, // 2 = Mars
-                day: 7
-            },
-            {
-                id: 'evt-5',
-                title: "Tournoi Équestre des Cavaliers Bariba",
-                category: "Sports & Cavalcades",
-                date_number: "14",
-                date_month: "Mar",
-                time: "15h30",
-                location: "Arènes Hippiques de Titirou",
-                description: "Démonstrations d'acrobatie, dressage traditionnel et courses d'honneur des plus grandes écuries du Grand Nord dans une atmosphère festive et populaire.",
-                image_url: "assets/images/PLACE_BIO_GUERRA.webp",
-                year: 2026,
-                monthIndex: 2,
-                day: 14
-            },
-            {
-                id: 'evt-6',
-                title: "Salon Innovation & Tech du Borgou",
-                category: "Foires & Business",
-                date_number: "21",
-                date_month: "Mar",
-                time: "10h00 - 18h00",
-                location: "Campus de l'Université de Parakou",
-                description: "Rencontre annuelle des créateurs de solutions numériques, startups et chercheurs du Nord Bénin. Conférences inspirantes et village des exposants.",
-                image_url: "assets/images/Musee_plein_air.webp",
-                year: 2026,
-                monthIndex: 2,
-                day: 21
-            }
-        ];
+        // Liste initialement vide : seuls les événements officiels validés par l'Admin s'affichent
+        const defaultEvents = [];
 
+        const todayNow = new Date();
         let allEvents = [...defaultEvents];
-        let currentMonth = 1; // Février (0-indexé)
-        let currentYear = 2026;
-        let selectedDate = { year: 2026, month: 1, day: 14 };
+        let currentMonth = todayNow.getMonth();
+        let currentYear = todayNow.getFullYear();
+        let selectedDate = { year: currentYear, month: currentMonth, day: todayNow.getDate() };
 
         const monthNames = [
             "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
@@ -2561,10 +2245,10 @@ END:VCALENDAR`;
                 }
             });
 
-            // Affichage de l'état vide si nécessaire
+            // Affichage de l'état vide si nécessaire (uniquement quand il existe des cartes filtrées)
             let emptyState = document.getElementById('agenda-no-results');
             const grid = document.getElementById('main-events-grid');
-            if (visibleCount === 0) {
+            if (cards.length > 0 && visibleCount === 0) {
                 if (!emptyState && grid) {
                     emptyState = document.createElement('div');
                     emptyState.id = 'agenda-no-results';

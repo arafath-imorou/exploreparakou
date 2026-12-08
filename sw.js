@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v10-agenda-square-blur';
+const CACHE_NAME = 'explore-parakou-v11-talents-categories-agenda-clean';
 
 const PRECACHE_ASSETS = [
     './',
