@@ -190,11 +190,72 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     /**
+     * Convertit une affiche en format Carré 1:1 WebP.
+     * Si l'image n'est pas carrée, un fond flouté de l'image remplit le carré
+     * pendant que le visuel original reste centré et net sans rognage.
+     */
+    async function convertToSquareWebP(file, maxDimension = 1000, quality = 0.85) {
+        if (!file || !file.type.startsWith('image/')) return file;
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const w = img.width;
+                    const h = img.height;
+                    const side = Math.min(Math.max(w, h), maxDimension);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = side;
+                    canvas.height = side;
+                    const ctx = canvas.getContext('2d');
+                    const isNonSquare = Math.abs(w - h) > 2;
+
+                    if (isNonSquare) {
+                        ctx.save();
+                        ctx.filter = 'blur(24px) brightness(0.74)';
+                        const coverScale = Math.max(side / w, side / h) * 1.15;
+                        const cw = w * coverScale;
+                        const ch = h * coverScale;
+                        ctx.drawImage(img, (side - cw) / 2, (side - ch) / 2, cw, ch);
+                        ctx.restore();
+
+                        const containScale = Math.min(side / w, side / h);
+                        const fw = w * containScale;
+                        const fh = h * containScale;
+                        ctx.save();
+                        ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+                        ctx.shadowBlur = 18;
+                        ctx.drawImage(img, (side - fw) / 2, (side - fh) / 2, fw, fh);
+                        ctx.restore();
+                    } else {
+                        ctx.drawImage(img, 0, 0, side, side);
+                    }
+
+                    canvas.toBlob((blob) => {
+                        if (!blob) {
+                            resolve(file);
+                            return;
+                        }
+                        const cleanName = (file.name || 'affiche').replace(/\.[^/.]+$/, "") + ".webp";
+                        const webpFile = new File([blob], cleanName, { type: 'image/webp' });
+                        webpFile._wasBlurredSquare = isNonSquare;
+                        resolve(webpFile);
+                    }, 'image/webp', quality);
+                };
+                img.onerror = () => resolve(file);
+                img.src = e.target.result;
+            };
+            reader.onerror = () => resolve(file);
+            reader.readAsDataURL(file);
+        });
+    }
+
+    /**
      * Téléversement sécurisé de l'image en WebP vers Supabase Storage,
      * avec fallback optimisé WebP Data URL en cas de stockage local/déconnecté.
      */
-    async function uploadImage(file, bucket = 'talents') {
-        const webpFile = await convertToWebP(file);
+    async function uploadImage(file, bucket = 'talents', forceSquare = false) {
+        const webpFile = forceSquare ? await convertToSquareWebP(file) : await convertToWebP(file);
         const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.webp`;
         const filePath = `photos/${fileName}`;
 
@@ -224,7 +285,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     /**
      * Prévisualisation instantanée avec badge de validation WebP
      */
-    function setupFilePreview(inputId, previewId) {
+    function setupFilePreview(inputId, previewId, forceSquare = false) {
         const input = document.getElementById(inputId);
         const preview = document.getElementById(previewId);
         if (!input || !preview) return;
@@ -232,15 +293,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         input.addEventListener('change', async function () {
             if (this.files && this.files[0]) {
                 const file = this.files[0];
-                const webpFile = await convertToWebP(file);
+                const webpFile = forceSquare ? await convertToSquareWebP(file) : await convertToWebP(file);
                 const reader = new FileReader();
                 reader.onload = function (evt) {
                     const sizeKb = Math.round(webpFile.size / 1024);
+                    const badgeLabel = forceSquare
+                        ? (webpFile._wasBlurredSquare ? `Carré 1:1 WebP • Fond flouté (~${sizeKb} Ko)` : `Carré 1:1 WebP (~${sizeKb} Ko)`)
+                        : `Format WebP (~${sizeKb} Ko)`;
+                    const imgStyle = forceSquare
+                        ? 'width:100px; height:100px; aspect-ratio:1/1; object-fit:cover; border-radius:8px; display:block; margin-bottom:4px; box-shadow:0 2px 8px rgba(0,0,0,0.1);'
+                        : 'width:100%; border-radius:8px; display:block; margin-bottom:4px; box-shadow:0 2px 8px rgba(0,0,0,0.1);';
                     preview.style.display = 'block';
                     preview.innerHTML = `
-                        <img src="${evt.target.result}" style="width:100%; border-radius:8px; display:block; margin-bottom:4px; box-shadow:0 2px 8px rgba(0,0,0,0.1);">
+                        <img src="${evt.target.result}" style="${imgStyle}">
                         <div style="font-size:0.75rem; color:#0E813F; font-weight:700;">
-                            Format WebP (~${sizeKb} Ko)
+                            ${badgeLabel}
                         </div>
                     `;
                 };
@@ -254,7 +321,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupFilePreview('t-img-upload', 't-img-preview');
     setupFilePreview('tour-img-upload', 'tour-img-preview');
     setupFilePreview('cult-img-upload', 'cult-img-preview');
-    setupFilePreview('ag-img-upload', 'ag-img-preview');
+    setupFilePreview('ag-img-upload', 'ag-img-preview', true);
     setupFilePreview('med-img-upload', 'med-img-preview');
 
     // =========================================================================
@@ -1034,7 +1101,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (fileInput && fileInput.files && fileInput.files.length > 0) {
             try { 
-                image_url = await uploadImage(fileInput.files[0]); 
+                image_url = await uploadImage(fileInput.files[0], 'talents', table === 'agenda'); 
             } catch (err) { 
                 alert("Erreur traitement photo: " + err.message); 
                 if (btn) btn.innerText = "Enregistrer"; 

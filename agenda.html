@@ -399,9 +399,10 @@
 
         .headliner-img-box {
             position: relative;
-            height: 380px;
+            width: 100%;
+            aspect-ratio: 1 / 1;
             overflow: hidden;
-            background: #000;
+            background: var(--brand-green-deep);
         }
 
         .headliner-img-box img {
@@ -409,6 +410,8 @@
             height: 100%;
             object-fit: cover;
             transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            z-index: 1;
         }
 
         .headliner-main-card:hover .headliner-img-box img {
@@ -554,9 +557,10 @@
 
         .event-card-compact-img {
             position: relative;
-            height: 175px;
+            width: 100%;
+            aspect-ratio: 1 / 1;
             overflow: hidden;
-            background: #000;
+            background: var(--brand-green-deep);
         }
 
         .event-card-compact-img img {
@@ -564,6 +568,8 @@
             height: 100%;
             object-fit: cover;
             transition: transform 0.5s ease;
+            position: relative;
+            z-index: 1;
         }
 
         .event-card-compact:hover .event-card-compact-img img {
@@ -654,9 +660,10 @@
 
         .event-card-img-wrap {
             position: relative;
-            height: 230px;
+            width: 100%;
+            aspect-ratio: 1 / 1;
             overflow: hidden;
-            background: #111;
+            background: var(--brand-green-deep);
         }
 
         .event-card-img-wrap img {
@@ -664,6 +671,26 @@
             height: 100%;
             object-fit: cover;
             transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Effet fond flouté automatique pour les visuels non carrés dans un cadre 1:1 */
+        .is-non-square::before {
+            content: '';
+            position: absolute;
+            inset: -14px;
+            background-image: var(--blur-bg);
+            background-size: cover;
+            background-position: center;
+            filter: blur(22px) brightness(0.68);
+            transform: scale(1.12);
+            z-index: 0;
+        }
+
+        .is-non-square img {
+            object-fit: contain !important;
+            filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.4));
         }
 
         .event-card-standard:hover .event-card-img-wrap img {
@@ -1182,14 +1209,19 @@
 
         .agenda-modal-banner {
             position: relative;
-            height: 260px;
-            background: #000;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-height: 460px;
+            overflow: hidden;
+            background: var(--brand-green-deep);
         }
 
         .agenda-modal-banner img {
             width: 100%;
             height: 100%;
             object-fit: cover;
+            position: relative;
+            z-index: 1;
         }
 
         .agenda-modal-close-btn {
@@ -1288,10 +1320,6 @@
         @media (max-width: 960px) {
             .headliner-grid {
                 grid-template-columns: 1fr;
-            }
-
-            .headliner-img-box {
-                height: 280px;
             }
 
             .calendar-split-container {
@@ -1449,10 +1477,12 @@
         }
 
         .submit-img-preview-box img {
-            width: 72px;
-            height: 54px;
+            width: 80px;
+            height: 80px;
+            aspect-ratio: 1 / 1;
             object-fit: cover;
-            border-radius: 8px;
+            border-radius: 10px;
+            border: 1px solid #CBD5E1;
         }
 
         .submit-success-state {
@@ -2031,7 +2061,7 @@
                                 <textarea id="sub-ev-desc" rows="3" required placeholder="Décrivez votre événement, les moments forts, l'accès (gratuit/payant)..."></textarea>
                             </div>
                             <div class="submit-field full">
-                                <label for="sub-ev-img">Affiche ou Photo (optionnel — convertie automatiquement en WebP)</label>
+                                <label for="sub-ev-img">Affiche ou Photo (optionnel — format carré 1:1 WebP, fond flouté automatique si non carré)</label>
                                 <input type="file" id="sub-ev-img" accept="image/*">
                                 <div class="submit-img-preview-box" id="sub-ev-img-preview"></div>
                             </div>
@@ -2252,6 +2282,32 @@
             "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"
         ];
 
+        // 0. FORMAT CARRÉ 1:1 AVEC FOND FLOUTÉ AUTOMATIQUE POUR VISUELS NON CARRÉS
+        function applySquareBlurToContainer(container) {
+            if (!container) return;
+            const img = container.querySelector('img');
+            if (!img) return;
+            const checkRatio = () => {
+                if (!img.naturalWidth || !img.naturalHeight) return;
+                if (Math.abs(img.naturalWidth - img.naturalHeight) > 4) {
+                    container.style.setProperty('--blur-bg', `url("${img.currentSrc || img.src}")`);
+                    container.classList.add('is-non-square');
+                } else {
+                    container.classList.remove('is-non-square');
+                    container.style.removeProperty('--blur-bg');
+                }
+            };
+            if (img.complete && img.naturalWidth > 0) {
+                checkRatio();
+            } else {
+                img.addEventListener('load', checkRatio, { once: true });
+            }
+        }
+
+        function refreshAllSquareVisuals(root = document) {
+            root.querySelectorAll('.headliner-img-box, .event-card-compact-img, .event-card-img-wrap, .agenda-modal-banner').forEach(applySquareBlurToContainer);
+        }
+
         // 1. GESTION DU MODAL RAPIDE (QUICK-VIEW)
         const modal = document.getElementById('agenda-modal');
         const modalCloseBtn = document.getElementById('modal-close-btn');
@@ -2265,8 +2321,10 @@
             document.getElementById('modal-location').innerText = location;
             document.getElementById('modal-time').innerText = time;
             document.getElementById('modal-desc').innerText = description;
-            document.getElementById('modal-img').src = imgUrl || 'assets/images/culture-hero-final.webp';
-            document.getElementById('modal-img').alt = title;
+            const modalImg = document.getElementById('modal-img');
+            modalImg.src = imgUrl || 'assets/images/culture-hero-final.webp';
+            modalImg.alt = title;
+            applySquareBlurToContainer(modalImg.parentElement);
 
             modal.classList.add('open');
             document.body.style.overflow = 'hidden';
@@ -2615,12 +2673,14 @@ END:VCALENDAR`;
 
             renderCalendar(currentYear, currentMonth);
             updatePreviewPanel(selectedDate.year, selectedDate.month, selectedDate.day);
+            refreshAllSquareVisuals();
             filterEvents();
         };
 
-        // Chargement initial du calendrier et du volet d'aperçu
+        // Chargement initial du calendrier, du volet d'aperçu et des cadres carrés
         renderCalendar(currentYear, currentMonth);
         updatePreviewPanel(selectedDate.year, selectedDate.month, selectedDate.day);
+        refreshAllSquareVisuals();
 
         // Appel asynchrone non-bloquant vers Supabase (après chargement des scripts defer)
         function syncAgendaFromSupabase() {
@@ -2692,26 +2752,51 @@ END:VCALENDAR`;
             }
         });
 
-        // Conversion WebP côté client (légère et rapide)
-        function convertPublicFileToWebP(file, maxDim = 1400, quality = 0.8) {
+        // Conversion automatique en format Carré 1:1 WebP (avec fond flouté si image non carrée)
+        function convertPublicFileToWebP(file, maxDim = 1000, quality = 0.85) {
             if (!file || !file.type.startsWith('image/')) return Promise.resolve(file);
             return new Promise((resolve) => {
                 const reader = new FileReader();
                 reader.onload = (ev) => {
                     const img = new Image();
                     img.onload = () => {
-                        let w = img.width, h = img.height;
-                        if (w > maxDim || h > maxDim) {
-                            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-                            else { w = Math.round((w * maxDim) / h); h = maxDim; }
-                        }
+                        const w = img.width, h = img.height;
+                        const side = Math.min(Math.max(w, h), maxDim);
                         const canvas = document.createElement('canvas');
-                        canvas.width = w; canvas.height = h;
-                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        canvas.width = side;
+                        canvas.height = side;
+                        const ctx = canvas.getContext('2d');
+                        const isNonSquare = Math.abs(w - h) > 2;
+
+                        if (isNonSquare) {
+                            // 1. Arrière-plan flouté couvrant tout le carré
+                            ctx.save();
+                            ctx.filter = 'blur(24px) brightness(0.74)';
+                            const coverScale = Math.max(side / w, side / h) * 1.15;
+                            const cw = w * coverScale;
+                            const ch = h * coverScale;
+                            ctx.drawImage(img, (side - cw) / 2, (side - ch) / 2, cw, ch);
+                            ctx.restore();
+
+                            // 2. Visuel original centré et net sans rognage
+                            const containScale = Math.min(side / w, side / h);
+                            const fw = w * containScale;
+                            const fh = h * containScale;
+                            ctx.save();
+                            ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+                            ctx.shadowBlur = 18;
+                            ctx.drawImage(img, (side - fw) / 2, (side - fh) / 2, fw, fh);
+                            ctx.restore();
+                        } else {
+                            ctx.drawImage(img, 0, 0, side, side);
+                        }
+
                         canvas.toBlob((blob) => {
                             if (!blob) { resolve(file); return; }
                             const webpName = (file.name || 'affiche').replace(/\.[^/.]+$/, '') + '.webp';
-                            resolve(new File([blob], webpName, { type: 'image/webp' }));
+                            const webpFile = new File([blob], webpName, { type: 'image/webp' });
+                            webpFile._wasBlurredSquare = isNonSquare;
+                            resolve(webpFile);
                         }, 'image/webp', quality);
                     };
                     img.onerror = () => resolve(file);
@@ -2729,11 +2814,14 @@ END:VCALENDAR`;
                     const reader = new FileReader();
                     reader.onload = (evt) => {
                         const kb = Math.round(webpFile.size / 1024);
+                        const formatNote = webpFile._wasBlurredSquare
+                            ? 'Format Carré 1:1 WebP • Fond flouté appliqué'
+                            : 'Format Carré 1:1 WebP';
                         subImgPreview.style.display = 'flex';
                         subImgPreview.innerHTML = `
-                            <img src="${evt.target.result}" alt="Aperçu affiche">
+                            <img src="${evt.target.result}" alt="Aperçu affiche carrée">
                             <div>
-                                <div style="font-size:0.86rem; font-weight:700; color:var(--brand-green-deep);">Affiche prête (Format WebP)</div>
+                                <div style="font-size:0.86rem; font-weight:700; color:var(--brand-green-deep);">${formatNote}</div>
                                 <div style="font-size:0.78rem; color:var(--brand-slate-muted);">Optimisée automatiquement (~${kb} Ko)</div>
                             </div>
                         `;
