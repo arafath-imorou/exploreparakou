@@ -13,6 +13,294 @@
         <link rel="preload" href="assets/fonts/Aptos.woff" as="font" type="font/woff" crossorigin>
     <link rel="preload" href="assets/fonts/Aptos-Bold.woff" as="font" type="font/woff" crossorigin>
     <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        /* Grille & Cartes Uniformes : Espaces Culturels (zéro débordement multi-écrans) */
+        .lieux-grid-uniform {
+            display: grid !important;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)) !important;
+            gap: 24px !important;
+            align-items: stretch !important;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .lieu-card-uniform {
+            background: #ffffff;
+            border: 1px solid #E2E8F0;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 6px 20px rgba(7, 34, 14, 0.05);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-width: 0;
+            transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+        }
+
+        .lieu-card-uniform:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 16px 32px rgba(7, 34, 14, 0.1);
+            border-color: rgba(212, 160, 23, 0.55);
+        }
+
+        .lieu-card-uniform-img {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            overflow: hidden;
+            background: #07220E;
+            flex-shrink: 0;
+        }
+
+        .lieu-card-uniform-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.5s ease;
+        }
+
+        .lieu-card-uniform:hover .lieu-card-uniform-img img {
+            transform: scale(1.05);
+        }
+
+        .lieu-card-uniform-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(7, 34, 14, 0.85);
+            color: #E2B13C;
+            border: 1px solid rgba(212, 160, 23, 0.45);
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            backdrop-filter: blur(4px);
+            max-width: calc(100% - 24px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .lieu-card-uniform-body {
+            padding: 20px 22px 22px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            min-width: 0;
+        }
+
+        .lieu-card-uniform-title {
+            font-size: 1.18rem;
+            font-weight: 800;
+            color: #07220E;
+            margin: 0 0 10px;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .lieu-card-uniform-desc {
+            font-size: 0.93rem;
+            color: #475569;
+            line-height: 1.55;
+            margin: 0 0 20px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .lieu-voir-plus-btn {
+            margin-top: auto;
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: #F1F5F9;
+            color: #07220E;
+            border: 1px solid #E2E8F0;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.22s ease;
+        }
+
+        .lieu-voir-plus-btn:hover {
+            background: #07220E;
+            color: #E2B13C;
+            border-color: #07220E;
+        }
+
+        /* Modal Fiche Espace Culturel & Galerie 4 Photos */
+        .lieu-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(7, 34, 14, 0.78);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .lieu-modal-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .lieu-modal-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 740px;
+            max-height: 92vh;
+            border-radius: 22px;
+            overflow-y: auto;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.32);
+            border: 1px solid #E2E8F0;
+            position: relative;
+            transform: scale(0.95);
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .lieu-modal-backdrop.open .lieu-modal-card {
+            transform: scale(1);
+        }
+
+        .lieu-modal-close {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(7, 34, 14, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            color: #ffffff;
+            font-size: 1.25rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+        }
+
+        .lieu-modal-close:hover {
+            background: #D4A017;
+            color: #07220E;
+            border-color: #D4A017;
+        }
+
+        .lieu-modal-hero-img {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            max-height: 340px;
+            overflow: hidden;
+            background: #07220E;
+        }
+
+        .lieu-modal-hero-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .lieu-modal-body {
+            padding: 26px 28px 28px;
+        }
+
+        .lieu-modal-gallery-label {
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748B;
+            margin: 0 0 10px;
+            display: block;
+        }
+
+        .lieu-modal-gallery {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+
+        .lieu-modal-thumb {
+            aspect-ratio: 4 / 3;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid transparent;
+            cursor: pointer;
+            background: #07220E;
+            padding: 0;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .lieu-modal-thumb.active,
+        .lieu-modal-thumb:hover {
+            border-color: #D4A017;
+            transform: translateY(-2px);
+        }
+
+        .lieu-modal-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .lieu-modal-info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 22px;
+        }
+
+        .lieu-modal-info-item span {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #64748B;
+            margin-bottom: 3px;
+        }
+
+        .lieu-modal-info-item strong {
+            font-size: 0.93rem;
+            color: #07220E;
+            line-height: 1.4;
+            display: block;
+        }
+
+        @media (max-width: 640px) {
+            .lieu-modal-body {
+                padding: 20px 18px 22px;
+            }
+            .lieu-modal-gallery {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .lieu-modal-info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 
     <!-- Icons -->
     <!-- Performance & Instant Navigation -->
@@ -305,87 +593,81 @@
                     </p>
                 </div>
 
-                <div class="lieux-grid" id="culture-lieux-grid">
+                <div class="lieux-grid-uniform" id="culture-lieux-grid">
                     <!-- Lieu 1 : Musée de Plein Air -->
-                    <div class="lieu-card">
-                        <div class="lieu-card-img-wrap">
+                    <article class="lieu-card-uniform">
+                        <div class="lieu-card-uniform-img">
                             <img loading="lazy" decoding="async" src="assets/images/Musee_plein_air.webp" alt="Musée de plein air et ethnographique de Parakou">
-                            <div class="lieu-badge">Route de Malanville</div>
+                            <span class="lieu-card-uniform-badge">Route de Malanville</span>
                         </div>
-                        <div class="lieu-card-body">
-                            <h3>Musée de plein air et ethnographique</h3>
-                            <span class="lieu-subtitle-tag">Un lieu pour remonter le fil des savoir-faire et des modes de vie</span>
-                            <p>
-                                Le Musée de plein air et ethnographique de Parakou présente des éléments du patrimoine matériel et des architectures traditionnelles du Borgou. Ses collections comprennent notamment des poteries, des textiles, des calebasses gravées, des instruments de musique, des sculptures en bois ainsi que des objets liés à la vie domestique, à l’agriculture, à la forge et au tissage.
-                                À travers ces objets et ces collections, le musée permet de découvrir les techniques, les usages et les connaissances qui ont marqué la vie des communautés.
-                            </p>
-                            <a href="tourisme-musee.html" class="lieu-link">Explorer la fiche du musée </a>
+                        <div class="lieu-card-uniform-body">
+                            <h3 class="lieu-card-uniform-title">Musée de plein air et ethnographique</h3>
+                            <p class="lieu-card-uniform-desc">Patrimoine matériel et architectures traditionnelles du Borgou : poteries, textiles, calebasses gravées, instruments et savoir-faire anciens.</p>
+                            <button type="button" class="lieu-voir-plus-btn" onclick="openLieuModal('musee')">
+                                <span>Voir plus</span><span>&rarr;</span>
+                            </button>
                         </div>
-                    </div>
+                    </article>
 
                     <!-- Lieu 2 : Musée de la musique - IRSBAC-COM -->
-                    <div class="lieu-card">
-                        <div class="lieu-card-img-wrap" style="background: linear-gradient(135deg, #112240 0%, #1e3a5f 100%); display:flex; align-items:center; justify-content:center;">
-                            <div style="font-size: 1.25rem; font-weight: 800; color: var(--color-accent); letter-spacing: 1.5px; text-transform: uppercase; text-align: center; padding: 20px;">PATRIMOINE MUSICAL</div>
-                            <div class="lieu-badge">IRSBAC-COM • Parakou</div>
+                    <article class="lieu-card-uniform">
+                        <div class="lieu-card-uniform-img">
+                            <img loading="lazy" decoding="async" src="assets/images/culture-hero-final.webp" alt="Musée de la musique – IRSBAC-COM">
+                            <span class="lieu-card-uniform-badge">IRSBAC-COM • Parakou</span>
                         </div>
-                        <div class="lieu-card-body">
-                            <h3>Musée de la musique – IRSBAC-COM</h3>
-                            <span class="lieu-subtitle-tag">La mémoire culturelle possède aussi ses propres sonorités</span>
-                            <p>
-                                Associé à l’Institut régional supérieur des beaux-arts, de la culture et de la communication (IRSBAC-COM), cet espace unique est consacré à la conservation des instruments et des rythmes traditionnels du Bénin. Il permet d’approcher la richesse des expressions musicales et de rappeler le rôle fondamental des instruments dans la transmission du patrimoine immatériel.
-                            </p>
-                            <span class="lieu-link" style="color: #475569;">Conservation & Rythmes traditionnels</span>
+                        <div class="lieu-card-uniform-body">
+                            <h3 class="lieu-card-uniform-title">Musée de la musique – IRSBAC-COM</h3>
+                            <p class="lieu-card-uniform-desc">Espace consacré à la conservation des instruments et des rythmes traditionnels du Bénin, mémoire vivante du patrimoine musical.</p>
+                            <button type="button" class="lieu-voir-plus-btn" onclick="openLieuModal('irsbac')">
+                                <span>Voir plus</span><span>&rarr;</span>
+                            </button>
                         </div>
-                    </div>
+                    </article>
 
                     <!-- Lieu 3 : Espace culturel Windekpe -->
-                    <div class="lieu-card">
-                        <div class="lieu-card-img-wrap" style="background: linear-gradient(135deg, #0A192F 0%, #173b32 100%); display:flex; align-items:center; justify-content:center;">
-                            <div style="font-size: 1.25rem; font-weight: 800; color: #38bdf8; letter-spacing: 1.5px; text-transform: uppercase; text-align: center; padding: 20px;">CRÉATION & SPECTACLES</div>
-                            <div class="lieu-badge">Quartier Nima</div>
+                    <article class="lieu-card-uniform">
+                        <div class="lieu-card-uniform-img">
+                            <img loading="lazy" decoding="async" src="assets/images/culture-hero.webp" alt="Espace culturel Windekpe">
+                            <span class="lieu-card-uniform-badge">Quartier Nima</span>
                         </div>
-                        <div class="lieu-card-body">
-                            <h3>Espace culturel Windekpe</h3>
-                            <span class="lieu-subtitle-tag">Un espace dédié à la formation et à la création artistique</span>
-                            <p>
-                                Situé dans le quartier Nima, l’espace culturel et artistique Windekpe est un centre de formation et de diffusion artistique majeur dans le septentrion béninois. Il favorise les rencontres, les échanges, la formation de la jeunesse, la création de spectacles et leur diffusion. Il accueille également des initiatives consacrées à la valorisation du patrimoine vestimentaire et textile.
-                            </p>
-                            <span class="lieu-link" style="color: #475569;">Formation & Spectacles vivants</span>
+                        <div class="lieu-card-uniform-body">
+                            <h3 class="lieu-card-uniform-title">Espace culturel Windekpe</h3>
+                            <p class="lieu-card-uniform-desc">Centre majeur de formation artistique, de création de spectacles vivants et de valorisation du patrimoine vestimentaire et textile.</p>
+                            <button type="button" class="lieu-voir-plus-btn" onclick="openLieuModal('windekpe')">
+                                <span>Voir plus</span><span>&rarr;</span>
+                            </button>
                         </div>
-                    </div>
+                    </article>
 
                     <!-- Lieu 4 : Centre socio-culturel Okouabo -->
-                    <div class="lieu-card">
-                        <div class="lieu-card-img-wrap" style="background: linear-gradient(135deg, #1b263b 0%, #415a77 100%); display:flex; align-items:center; justify-content:center;">
-                            <div style="font-size: 1.25rem; font-weight: 800; color: #f59e0b; letter-spacing: 1.5px; text-transform: uppercase; text-align: center; padding: 20px;">SAVOIRS & LECTURE</div>
-                            <div class="lieu-badge">Quartier Albarika</div>
+                    <article class="lieu-card-uniform">
+                        <div class="lieu-card-uniform-img">
+                            <img loading="lazy" decoding="async" src="assets/images/quartier_albarika.webp" alt="Centre socio-culturel Okouabo">
+                            <span class="lieu-card-uniform-badge">Quartier Albarika</span>
                         </div>
-                        <div class="lieu-card-body">
-                            <h3>Centre socio-culturel Okouabo</h3>
-                            <span class="lieu-subtitle-tag">Faire de la lecture et de la créativité des outils d’ouverture</span>
-                            <p>
-                                Installé dans le quartier Albarika, le Centre socio-culturel Okouabo est un projet éducatif destiné notamment aux enfants et aux adolescents de Parakou. Son action s’articule autour de l’accès aux livres, de l’éveil intellectuel, de l’ouverture sur le monde et d’ateliers ludiques et créatifs. Il participe activement à la démocratisation culturelle locale.
-                            </p>
-                            <span class="lieu-link" style="color: #475569;">Lecture & Éveil créatif</span>
+                        <div class="lieu-card-uniform-body">
+                            <h3 class="lieu-card-uniform-title">Centre socio-culturel Okouabo</h3>
+                            <p class="lieu-card-uniform-desc">Espace éducatif dédié aux enfants et adolescents autour de la lecture, de l'éveil intellectuel et d'ateliers ludiques et créatifs.</p>
+                            <button type="button" class="lieu-voir-plus-btn" onclick="openLieuModal('okouabo')">
+                                <span>Voir plus</span><span>&rarr;</span>
+                            </button>
                         </div>
-                    </div>
+                    </article>
 
                     <!-- Lieu 5 : Espace culturel de Radio Deeman -->
-                    <div class="lieu-card">
-                        <div class="lieu-card-img-wrap" style="background: linear-gradient(135deg, #0d1b2a 0%, #1f4068 100%); display:flex; align-items:center; justify-content:center;">
-                            <div style="font-size: 1.25rem; font-weight: 800; color: #f87171; letter-spacing: 1.5px; text-transform: uppercase; text-align: center; padding: 20px;">MÉDIAS & DÉBATS</div>
-                            <div class="lieu-badge">Quartier Ganou</div>
+                    <article class="lieu-card-uniform">
+                        <div class="lieu-card-uniform-img">
+                            <img loading="lazy" decoding="async" src="assets/images/quartier_zongo.webp" alt="Espace culturel de Radio Deeman">
+                            <span class="lieu-card-uniform-badge">Quartier Ganou</span>
                         </div>
-                        <div class="lieu-card-body">
-                            <h3>Espace culturel de Radio Deeman</h3>
-                            <span class="lieu-subtitle-tag">La culture trouve aussi sa place dans les médias</span>
-                            <p>
-                                Situé dans le quartier Ganou, l’espace culturel associé à Radio Deeman participe activement à la diffusion des expressions culturelles, des débats citoyens et à la vie médiatique locale. La radio constitue un pont essentiel pour faire circuler les informations, partager les chants traditionnels et donner de la visibilité aux artistes locaux.
-                            </p>
-                            <span class="lieu-link" style="color: #475569;">Diffusion médiatique & Débats</span>
+                        <div class="lieu-card-uniform-body">
+                            <h3 class="lieu-card-uniform-title">Espace culturel de Radio Deeman</h3>
+                            <p class="lieu-card-uniform-desc">Pôle médiatique et citoyen dédié à la diffusion des expressions culturelles, des chants traditionnels et aux rencontres d'artistes locaux.</p>
+                            <button type="button" class="lieu-voir-plus-btn" onclick="openLieuModal('deeman')">
+                                <span>Voir plus</span><span>&rarr;</span>
+                            </button>
                         </div>
-                    </div>
+                    </article>
                 </div>
 
                 <div style="text-align:center; margin-top:40px;">
@@ -455,6 +737,49 @@
             </div>
         </section>
     </main>
+
+    <!-- Modal Fiche Détaillée Espace Culturel (Lieu, Adresse, Contacts & Galerie 4 Photos) -->
+    <div class="lieu-modal-backdrop" id="lieu-detail-modal" aria-hidden="true">
+        <div class="lieu-modal-card">
+            <button type="button" class="lieu-modal-close" id="lieu-modal-close-btn" aria-label="Fermer">&times;</button>
+            <div class="lieu-modal-hero-img">
+                <img id="lieu-modal-main-img" src="assets/images/Musee_plein_air.webp" alt="Photo de l'espace culturel">
+            </div>
+            <div class="lieu-modal-body">
+                <span class="lieu-modal-gallery-label">Galerie photos du lieu (cliquez pour agrandir)</span>
+                <div class="lieu-modal-gallery" id="lieu-modal-gallery"></div>
+
+                <span id="lieu-modal-tag" style="display:inline-block; font-size:0.76rem; font-weight:800; text-transform:uppercase; letter-spacing:1px; color:#B45309; margin-bottom:6px;">Espace Culturel</span>
+                <h3 id="lieu-modal-title" style="font-size:1.6rem; font-weight:800; color:#07220E; margin:0 0 12px; line-height:1.25;">Titre du lieu</h3>
+                <p id="lieu-modal-desc" style="font-size:0.98rem; line-height:1.7; color:#334155; margin:0 0 20px;"></p>
+
+                <div class="lieu-modal-info-grid">
+                    <div class="lieu-modal-info-item">
+                        <span>Adresse & Localisation</span>
+                        <strong id="lieu-modal-address">-</strong>
+                    </div>
+                    <div class="lieu-modal-info-item">
+                        <span>Contacts</span>
+                        <strong id="lieu-modal-contact">-</strong>
+                    </div>
+                    <div class="lieu-modal-info-item">
+                        <span>Horaires & Accès</span>
+                        <strong id="lieu-modal-hours">-</strong>
+                    </div>
+                    <div class="lieu-modal-info-item">
+                        <span>Activités & Spécialités</span>
+                        <strong id="lieu-modal-activities">-</strong>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                    <a id="lieu-modal-extra-link" href="#" class="btn btn-primary" style="display:none; background:#D4A017; color:#07220E; font-weight:800; border:none;">Fiche complète &rarr;</a>
+                    <a href="carte.html" class="btn btn-primary" style="background:#07220E; color:#E2B13C; border:none;">Localiser sur la carte</a>
+                    <button type="button" onclick="closeLieuModal()" class="btn btn-outline" style="border-color:#CBD5E1; color:#07220E; cursor:pointer;">Fermer</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Footer -->
         <!-- Premium Royal Green Footer -->
@@ -548,32 +873,201 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script defer src="assets/js/supabaseClient.js"></script>
 
-    <!-- Dynamisation Culture depuis Admin Supabase -->
+    <!-- Modal Espaces Culturels + Dynamisation Culture depuis Admin Supabase -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const grid = document.getElementById('culture-lieux-grid');
+            const modal = document.getElementById('lieu-detail-modal');
+            const closeBtn = document.getElementById('lieu-modal-close-btn');
+            const mainImg = document.getElementById('lieu-modal-main-img');
+            const galleryEl = document.getElementById('lieu-modal-gallery');
+
+            const LIEUX_CATALOG = {
+                musee: {
+                    title: 'Musée de plein air et ethnographique',
+                    tag: 'Patrimoine & Architecture • Route de Malanville',
+                    description: "Le Musée de plein air et ethnographique de Parakou présente les trésors du patrimoine matériel et les architectures traditionnelles du Borgou. Ses collections réunissent plus de 560 objets inventoriés : poteries, textiles, calebasses gravées, instruments de musique, sculptures sur bois et outils liés à la vie domestique, à l'agriculture, à la forge et au tissage.",
+                    address: 'Route de Malanville, à 1,5 km du centre-ville, Parakou',
+                    contact: '+229 01 23 61 00 00 • contact@exploreparakou.bj',
+                    hours: 'Mardi au Dimanche • 09h00 – 17h30',
+                    activities: 'Visites guidées, expositions ethnographiques, ateliers artisanaux',
+                    link: 'tourisme-musee.html',
+                    photos: [
+                        'assets/images/Musee_plein_air.webp',
+                        'assets/images/PALAIS_ROYAL_DE_PARAKOU.webp',
+                        'assets/images/culture-hero-final.webp',
+                        'assets/images/PLACE_BIO_GUERRA.webp'
+                    ]
+                },
+                irsbac: {
+                    title: 'Musée de la musique – IRSBAC-COM',
+                    tag: 'Patrimoine Musical • IRSBAC-COM Parakou',
+                    description: "Associé à l'Institut régional supérieur des beaux-arts, de la culture et de la communication (IRSBAC-COM), cet espace unique est consacré à la conservation des instruments et des rythmes traditionnels du Bénin. Il permet d'approcher la richesse des expressions sonores et de comprendre le rôle fondamental des instruments dans la transmission du patrimoine immatériel.",
+                    address: 'Campus IRSBAC-COM, Commune de Parakou, Borgou',
+                    contact: '+229 01 23 61 00 00 • culture@exploreparakou.bj',
+                    hours: 'Lundi au Vendredi • 08h30 – 17h00',
+                    activities: 'Conservation d\'instruments, découverte sonore, conférences musicales',
+                    link: '',
+                    photos: [
+                        'assets/images/culture-hero-final.webp',
+                        'assets/images/culture-hero.webp',
+                        'assets/images/agenda-hero.webp',
+                        'assets/images/Musee_plein_air.webp'
+                    ]
+                },
+                windekpe: {
+                    title: 'Espace culturel Windekpe',
+                    tag: 'Création & Spectacles • Quartier Nima',
+                    description: "Situé dans le quartier Nima, l'espace culturel et artistique Windekpe est un centre de formation et de diffusion artistique majeur du Septentrion béninois. Il favorise les rencontres, l'encadrement artistique de la jeunesse, la création de spectacles vivants et la valorisation du patrimoine vestimentaire et textile.",
+                    address: 'Quartier Nima, Parakou, Département du Borgou',
+                    contact: '+229 01 97 00 00 00 • windekpe@exploreparakou.bj',
+                    hours: 'Mardi au Samedi • 09h00 – 19h00',
+                    activities: 'Théâtre, danse, formation jeunesse, valorisation textile & spectacles',
+                    link: '',
+                    photos: [
+                        'assets/images/culture-hero.webp',
+                        'assets/images/culture-hero-final.webp',
+                        'assets/images/experience-market.webp',
+                        'assets/images/agenda-hero.webp'
+                    ]
+                },
+                okouabo: {
+                    title: 'Centre socio-culturel Okouabo',
+                    tag: 'Savoirs & Lecture • Quartier Albarika',
+                    description: "Installé dans le quartier Albarika, le Centre socio-culturel Okouabo est un espace éducatif et citoyen dédié aux enfants et adolescents de Parakou. Son action s'articule autour de l'accès aux livres, de l'éveil intellectuel, de l'ouverture culturelle et d'ateliers ludiques et créatifs qui participent activement à la démocratisation culturelle locale.",
+                    address: 'Quartier Albarika, Parakou, Bénin',
+                    contact: '+229 01 96 00 00 00 • okouabo@exploreparakou.bj',
+                    hours: 'Mardi au Samedi • 09h00 – 18h00',
+                    activities: 'Bibliothèque, clubs de lecture, ateliers d\'éveil & créativité jeunesse',
+                    link: '',
+                    photos: [
+                        'assets/images/quartier_albarika.webp',
+                        'assets/images/Musee_plein_air.webp',
+                        'assets/images/quartier_titirou.webp',
+                        'assets/images/culture-hero.webp'
+                    ]
+                },
+                deeman: {
+                    title: 'Espace culturel de Radio Deeman',
+                    tag: 'Médias & Débats • Quartier Ganou',
+                    description: "Situé dans le quartier Ganou, l'espace culturel associé à Radio Deeman participe activement à la diffusion des expressions culturelles, des débats citoyens et à la vie médiatique locale. La radio constitue un pont essentiel pour faire circuler l'information culturelle, valoriser les chants traditionnels et offrir une vitrine aux artistes du Borgou.",
+                    address: 'Quartier Ganou, Parakou, Bénin',
+                    contact: '+229 01 23 61 00 00 • deeman@exploreparakou.bj',
+                    hours: 'Lundi au Samedi • 08h00 – 18h00',
+                    activities: 'Émissions culturelles, débats citoyens, rencontres & promotion d\'artistes',
+                    link: '',
+                    photos: [
+                        'assets/images/quartier_zongo.webp',
+                        'assets/images/agenda-hero.webp',
+                        'assets/images/PLACE_BIO_GUERRA.webp',
+                        'assets/images/culture-hero-final.webp'
+                    ]
+                }
+            };
+
+            window.openLieuModal = function(key) {
+                const item = LIEUX_CATALOG[key];
+                if (!item || !modal) return;
+
+                const photos = (item.photos && item.photos.length > 0)
+                    ? item.photos
+                    : ['assets/images/culture-hero.webp', 'assets/images/Musee_plein_air.webp', 'assets/images/PALAIS_ROYAL_DE_PARAKOU.webp', 'assets/images/PLACE_BIO_GUERRA.webp'];
+
+                mainImg.src = photos[0];
+                mainImg.alt = item.title;
+
+                galleryEl.innerHTML = '';
+                photos.slice(0, 4).forEach((src, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'lieu-modal-thumb' + (idx === 0 ? ' active' : '');
+                    btn.innerHTML = `<img loading="lazy" decoding="async" src="${src}" alt="${item.title} - photo ${idx + 1}" onerror="this.src='assets/images/culture-hero.webp'">`;
+                    btn.addEventListener('click', () => {
+                        mainImg.src = src;
+                        galleryEl.querySelectorAll('.lieu-modal-thumb').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                    });
+                    galleryEl.appendChild(btn);
+                });
+
+                document.getElementById('lieu-modal-tag').innerText = item.tag || 'Espace Culturel • Parakou';
+                document.getElementById('lieu-modal-title').innerText = item.title;
+                document.getElementById('lieu-modal-desc').innerText = item.description;
+                document.getElementById('lieu-modal-address').innerText = item.address || 'Parakou, Borgou, Bénin';
+                document.getElementById('lieu-modal-contact').innerText = item.contact || 'contact@exploreparakou.bj';
+                document.getElementById('lieu-modal-hours').innerText = item.hours || 'Ouvert en semaine et week-end';
+                document.getElementById('lieu-modal-activities').innerText = item.activities || 'Découverte culturelle & ateliers';
+
+                const extraLink = document.getElementById('lieu-modal-extra-link');
+                if (item.link) {
+                    extraLink.href = item.link;
+                    extraLink.style.display = 'inline-flex';
+                } else {
+                    extraLink.style.display = 'none';
+                }
+
+                modal.classList.add('open');
+                modal.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+            };
+
+            window.closeLieuModal = function() {
+                if (!modal) return;
+                modal.classList.remove('open');
+                modal.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+            };
+
+            if (closeBtn) closeBtn.addEventListener('click', closeLieuModal);
+            if (modal) {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) closeLieuModal();
+                });
+            }
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && modal && modal.classList.contains('open')) closeLieuModal();
+            });
+
             if (!grid) return;
 
             window.renderCulture = function(data) {
                 if (!data || !Array.isArray(data) || data.length === 0) return;
-                const customCards = data.map(item => `
-                    <div class="lieu-card dynamic-lieu-card">
-                        <div class="lieu-card-img-wrap">
-                            <img loading="lazy" decoding="async" src="${item.image_url}" alt="${item.title}" onerror="this.src='assets/images/culture-hero.webp'">
-                            <div class="lieu-badge">${item.location || 'Parakou'}</div>
-                        </div>
-                        <div class="lieu-card-body">
-                            <h3>${item.title}</h3>
-                            <span class="lieu-subtitle-tag">${item.category || 'Culture & Patrimoine'}</span>
-                            <p>${item.description || ''}</p>
-                            ${item.link ? `<a href="${item.link}" class="lieu-link">En savoir plus </a>` : ''}
-                        </div>
-                    </div>
-                `).join('');
 
                 const existingCustom = grid.querySelectorAll('.dynamic-lieu-card');
                 existingCustom.forEach(e => e.remove());
-                grid.insertAdjacentHTML('afterbegin', customCards);
+
+                data.forEach((item, idx) => {
+                    const dynKey = 'dyn_' + (item.id || idx);
+                    const mainPic = item.image_url || 'assets/images/culture-hero.webp';
+                    LIEUX_CATALOG[dynKey] = {
+                        title: item.title || 'Espace culturel',
+                        tag: `${item.category || 'Culture & Patrimoine'} • ${item.location || 'Parakou'}`,
+                        description: item.description || '',
+                        address: item.location || 'Parakou, Bénin',
+                        contact: item.contact || 'contact@exploreparakou.bj',
+                        hours: item.hours || 'Ouvert au public',
+                        activities: item.category || 'Culture, apprentissage & création',
+                        link: item.link || '',
+                        photos: [mainPic, 'assets/images/culture-hero-final.webp', 'assets/images/Musee_plein_air.webp', 'assets/images/PALAIS_ROYAL_DE_PARAKOU.webp']
+                    };
+
+                    const article = document.createElement('article');
+                    article.className = 'lieu-card-uniform dynamic-lieu-card';
+                    article.innerHTML = `
+                        <div class="lieu-card-uniform-img">
+                            <img loading="lazy" decoding="async" src="${mainPic}" alt="${item.title}" onerror="this.src='assets/images/culture-hero.webp'">
+                            <span class="lieu-card-uniform-badge">${item.location || 'Parakou'}</span>
+                        </div>
+                        <div class="lieu-card-uniform-body">
+                            <h3 class="lieu-card-uniform-title">${item.title}</h3>
+                            <p class="lieu-card-uniform-desc">${item.description || ''}</p>
+                            <button type="button" class="lieu-voir-plus-btn" onclick="openLieuModal('${dynKey}')">
+                                <span>Voir plus</span><span>&rarr;</span>
+                            </button>
+                        </div>
+                    `;
+                    grid.insertBefore(article, grid.firstChild);
+                });
             };
 
             if (window.fastSupabaseFetch && window.supabase) {

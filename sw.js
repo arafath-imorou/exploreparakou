@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v13-talents-epure';
+const CACHE_NAME = 'explore-parakou-v14-culture-uniform-spaces';
 
 const PRECACHE_ASSETS = [
     './',
@@ -66,24 +66,17 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // 1. Navigation HTML : Cache-First + Stale-While-Revalidate (Temps de rendu = 0ms)
+    // 1. Navigation HTML : Network-First avec fallback Cache instantané (toujours à jour après push !)
     if (request.mode === 'navigate' || (request.headers.get('accept') && request.headers.get('accept').includes('text/html'))) {
         event.respondWith(
-            caches.match(request).then((cachedResponse) => {
-                // Mise à jour discrète en arrière-plan
-                const networkFetch = fetch(request).then((networkResponse) => {
-                    if (networkResponse && networkResponse.status === 200) {
-                        const copy = networkResponse.clone();
-                        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-                    }
-                    return networkResponse;
-                }).catch(() => {});
-
-                // Réponse immédiate depuis le cache local (1ms)
-                if (cachedResponse) {
-                    return cachedResponse;
+            fetch(request).then((networkResponse) => {
+                if (networkResponse && networkResponse.status === 200) {
+                    const copy = networkResponse.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
                 }
-                return networkFetch.then((res) => res || caches.match('index.html'));
+                return networkResponse;
+            }).catch(() => {
+                return caches.match(request).then((cached) => cached || caches.match('index.html'));
             })
         );
         return;
