@@ -335,10 +335,10 @@ section {
 
 /* Animations */
 @keyframes fadeInUp {
-    line-height: 1.75;
-    color: var(--color-text-muted);
-    font-size: 1.05rem;
-}
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
 
     to {
         opacity: 1;
@@ -5543,4 +5543,204 @@ body.menu-open .floating-social-dock {
 
 .action-btn:hover {
     filter: brightness(0.95);
+}
+
+/* ==========================================================================
+   SUITE MOBILE UNIVERSELLE V2 (320px - 900px)
+   Lisibilité maximale, zéro débordement, modals tactiles & anti-zoom iOS
+   ========================================================================== */
+
+/* Prévention anti-zoom automatique iOS Safari sur tous les champs de formulaire */
+@media (max-width: 900px) {
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    input[type="url"],
+    input[type="password"],
+    input[type="date"],
+    input[type="search"],
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+
+    /* Sécurité anti-débordement absolue sur tous les téléphones */
+    body,
+    main,
+    section,
+    article {
+        max-width: 100vw;
+    }
+
+    h1, h2, h3, h4, p, a, span, strong {
+        overflow-wrap: break-word;
+        word-wrap: break-word;
+    }
+
+    /* Barre flottante réseaux sociaux : positionnée en bas à droite sur mobile pour ne jamais masquer les titres ni la barre de recherche */
+    .floating-social-dock {
+        top: auto !important;
+        bottom: max(14px, env(safe-area-inset-bottom)) !important;
+        right: 12px !important;
+        padding: 6px 9px !important;
+        gap: 7px !important;
+        z-index: 940 !important;
+    }
+
+    .floating-social-link {
+        width: 38px !important;
+        height: 38px !important;
+    }
+
+    .floating-social-link svg {
+        width: 18px !important;
+        height: 18px !important;
+    }
+
+    /* Toutes les grilles de contenu en 1 colonne propre sans écrasement */
+    .pillars-grid,
+    .experiences-grid,
+    .lieux-grid-uniform,
+    .reportages-grid,
+    .talents-grid-clean,
+    .agenda-events-grid,
+    .contact-simple-grid,
+    .calendar-split-container,
+    .headliner-grid,
+    .promoter-royal-card,
+    .why-grid,
+    .opp-grid,
+    .footer-main-grid {
+        grid-template-columns: 1fr !important;
+        gap: 18px !important;
+    }
+
+    /* Cibles tactiles confortables (min 44px) sur tous les boutons & filtres */
+    .btn,
+    .btn-royal-primary,
+    .btn-royal-outline,
+    .btn-gold-royal,
+    .contact-submit-btn,
+    .talent-read-more-btn,
+    .lieu-voir-plus-btn,
+    .reportage-read-btn,
+    .btn-card-details,
+    .btn-card-link,
+    .contact-social-card {
+        min-height: 46px !important;
+        touch-action: manipulation;
+    }
+
+    /* Barres de filtres horizontales fluides au doigt sans écraser les pastilles */
+    .agenda-pills-row,
+    .agenda-time-tabs,
+    .talents-filters-wrap,
+    .medias-filters-wrap,
+    .filter-scroll {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: none !important;
+        gap: 8px !important;
+        padding-bottom: 6px !important;
+    }
+
+    .agenda-pills-row::-webkit-scrollbar,
+    .agenda-time-tabs::-webkit-scrollbar,
+    .talents-filters-wrap::-webkit-scrollbar,
+    .medias-filters-wrap::-webkit-scrollbar,
+    .filter-scroll::-webkit-scrollbar {
+        display: none;
+    }
+
+    .agenda-pills-row > *,
+    .agenda-time-tabs > *,
+    .talents-filters-wrap > *,
+    .medias-filters-wrap > *,
+    .filter-scroll > * {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+    }
+
+    /* Modals plein confort sur tous les téléphones (Agenda, Talents, Culture, Médias) */
+    .agenda-modal-backdrop,
+    .talent-modal-backdrop,
+    .lieu-modal-backdrop,
+    .reportage-modal-backdrop {
+        padding: 10px !important;
+        align-items: flex-end !important;
+    }
+
+    .agenda-modal-container,
+    .talent-modal-card,
+    .lieu-modal-card,
+    .reportage-modal-card {
+        max-height: 92dvh !important;
+        border-radius: 20px 20px 14px 14px !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+
+    .agenda-modal-actions,
+    .agenda-hero-actions,
+    .headliner-actions {
+        flex-direction: column !important;
+        width: 100% !important;
+    }
+
+    .agenda-modal-actions > *,
+    .agenda-hero-actions > *,
+    .headliner-actions > * {
+        width: 100% !important;
+        justify-content: center !important;
+    }
+
+    /* Boutons de fermeture modal bien visibles et faciles à toucher */
+    .agenda-modal-close-btn,
+    .talent-modal-close,
+    .lieu-modal-close,
+    .reportage-modal-close {
+        width: 42px !important;
+        height: 42px !important;
+        font-size: 1.35rem !important;
+    }
+
+    /* Footer propre et aéré sur mobile + espace bas pour le dock flottant */
+    .footer-premium {
+        padding-bottom: 84px !important;
+    }
+
+    .footer-bottom-bar {
+        flex-direction: column !important;
+        text-align: center !important;
+        gap: 12px !important;
+    }
+
+    .footer-bottom-right {
+        justify-content: center !important;
+        flex-wrap: wrap !important;
+    }
+}
+
+/* Ajustements spécifiques très petits écrans (320px - 400px : iPhone SE, petits Android) */
+@media (max-width: 400px) {
+    .container {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+    }
+
+    .cal-day-cell {
+        font-size: 0.8rem !important;
+        min-height: 36px !important;
+    }
+
+    .kpi-grid {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 12px !important;
+    }
+
+    .reportage-thumbs-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 6px !important;
+    }
 }
