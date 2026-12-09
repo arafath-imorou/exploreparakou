@@ -1211,71 +1211,156 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     // =========================================================================
-    // 9. MODULE MESSAGES DE CONTACT
+    // 9. MODULE MESSAGES DE CONTACT (BOÎTE DE RÉCEPTION -> table messages)
     // =========================================================================
-    async function loadMessages() {
+    let loadedInboxMessages = [];
+
+    window.loadMessages = async function () {
         const tbody = document.getElementById('messages-tbody');
         if (!tbody) return;
         tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Chargement...</td></tr>';
-        
+
+        const merged = [];
+        const seen = new Set();
+
+        // 1. Lecture depuis Supabase (table explore_parakou.messages, hors files de validation agenda/talents)
         try {
-            const { data, error } = await window.supabase.from('contact_messages').select('*').order('created_at', { ascending: false });
-            if (error) {
-                tbody.innerHTML = `<tr><td colspan="5">Erreur: ${error.message}</td></tr>`;
-                return;
-            }
-            if (!data || data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748B;">Aucun message reçu pour le moment.</td></tr>';
-                return;
-            }
+            if (window.supabase) {
+                const { data, error } = await window.supabase
+                    .from('messages')
+                    .select('*')
+                    .order('created_at', { ascending: false });
 
-            tbody.innerHTML = '';
-            data.forEach(m => {
-                const date = new Date(m.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-                const typeLabel = m.type === 'event' ? 'Événement' : (m.type === 'talent' ? 'Proposition Talent' : (m.type === 'signalement' ? 'Signalement' : 'Contact'));
-                const statusBadge = m.status === 'read' ? '<span style="color:#64748B; font-weight:600;">Lu</span>' : '<span style="color:#0E813F; font-weight:700;">Nouveau</span>';
-
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${statusBadge}</td>
-                        <td><small>${date}</small></td>
-                        <td><span style="background:#f1f5f9; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${typeLabel}</span></td>
-                        <td><strong>${m.name || 'Anonyme'}</strong><br><small style="color:#64748B;">${m.email || m.phone || '-'}</small></td>
-                        <td>
-                            <button class="btn btn-outline" style="padding:4px 10px; font-size:0.85rem;" onclick="openMsgModal('${m.id}')">Ouvrir</button>
-                            <button class="action-btn del" title="Supprimer" onclick="deleteRecord('contact_messages', '${m.id}', loadMessages)">Supprimer</button>
-                        </td>
-                    </tr>`;
-            });
-        } catch(e) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748B;">Boîte de réception vide.</td></tr>';
-        }
-    }
-
-    window.openMsgModal = async function (id) {
-        try {
-            const { data } = await window.supabase.from('contact_messages').select('*').eq('id', id).single();
-            if (!data) return;
-
-            await window.supabase.from('contact_messages').update({ status: 'read' }).eq('id', id);
-
-            document.getElementById('msg-modal-title').innerText = `Message de : ${data.name || 'Visiteur'}`;
-            document.getElementById('msg-modal-contact').innerText = `Email: ${data.email || 'N/A'} | Téléphone: ${data.phone || 'N/A'}`;
-
-            let htmlStr = '';
-            for (const [key, value] of Object.entries(data)) {
-                if (['id', 'created_at', 'status'].includes(key) || !value) continue;
-                if (key === 'photo_url' || (typeof value === 'string' && value.startsWith('http') && (value.includes('.webp') || value.includes('.jpg') || value.includes('.png')))) {
-                    htmlStr += `<div style="margin-bottom:15px;"><strong>${key}</strong> : <br><a href="${value}" target="_blank"><img src="${value}" style="max-width:260px; border-radius:8px; margin-top:5px; border:1px solid #ddd; object-fit:cover;"></a></div>`;
-                } else {
-                    htmlStr += `<div style="margin-bottom:8px;"><strong>${key}</strong> : ${value}</div>`;
+                if (!error && Array.isArray(data)) {
+                    data.forEach(m => {
+                        if (m.type === 'agenda_pending' || m.type === 'talent_pending') return;
+                        const p = m.payload || {};
+                        const key = p.msg_id || String(m.id);
+                        if (!seen.has(key)) {
+                            seen.add(key);
+                            merged.push({
+                                id: m.id,
+                                local_id: p.msg_id || null,
+                                is_supabase: true,
+                                type: m.type || 'Contact',
+                                contact_email: m.contact_email || p.Contact || '-',
+                                is_read: Boolean(m.is_read),
+                                created_at: m.created_at || p.submitted_at || new Date().toISOString(),
+                                payload: p
+                            });
+                        }
+                    });
                 }
             }
-            document.getElementById('msg-modal-content').innerHTML = htmlStr;
-            document.getElementById('msgModal').style.display = 'flex';
-        } catch(e) {
-            console.warn(e);
+        } catch (e) {
+            console.warn('[Messages] Supabase notice:', e);
         }
+
+        // 2. Fusion avec les messages stockés localement (secours)
+        try {
+            const localMsgs = JSON.parse(localStorage.getItem('ep_contact_messages') || '[]');
+            if (Array.isArray(localMsgs)) {
+                localMsgs.forEach(m => {
+                    const key = m.id || (m.payload && m.payload.msg_id);
+                    if (key && !seen.has(key)) {
+                        seen.add(key);
+                        merged.push({
+                            id: key,
+                            local_id: key,
+                            is_supabase: false,
+                            type: m.type || 'Contact',
+                            contact_email: m.contact_email || '-',
+                            is_read: Boolean(m.is_read),
+                            created_at: m.created_at || new Date().toISOString(),
+                            payload: m.payload || {}
+                        });
+                    }
+                });
+            }
+        } catch (e) {}
+
+        loadedInboxMessages = merged;
+
+        if (merged.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748B;">Aucun message reçu pour le moment.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = '';
+        merged.forEach((m, idx) => {
+            const date = new Date(m.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+            const p = m.payload || {};
+            const senderName = p['Nom Complet'] || p.name || 'Visiteur';
+            const subjectLine = p['Objet'] || p.Sujet || m.type || 'Contact';
+            const statusBadge = m.is_read
+                ? '<span style="color:#64748B; font-weight:600;">Lu</span>'
+                : '<span style="color:#0E813F; font-weight:700;">Nouveau</span>';
+
+            tbody.innerHTML += `
+                <tr>
+                    <td>${statusBadge}</td>
+                    <td><small>${date}</small></td>
+                    <td><span style="background:#f1f5f9; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${subjectLine}</span></td>
+                    <td><strong>${senderName}</strong><br><small style="color:#64748B;">${m.contact_email || '-'}</small></td>
+                    <td>
+                        <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:0.85rem;" onclick="openMsgModal(${idx})">Ouvrir</button>
+                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteInboxMessage(${idx})">Supprimer</button>
+                    </td>
+                </tr>`;
+        });
+    };
+
+    window.openMsgModal = async function (idx) {
+        const m = loadedInboxMessages[idx];
+        if (!m) return;
+
+        // Marquer comme lu
+        m.is_read = true;
+        try {
+            if (m.is_supabase && window.supabase) {
+                await window.supabase.from('messages').update({ is_read: true }).eq('id', m.id);
+            }
+        } catch (e) {}
+        try {
+            const localMsgs = JSON.parse(localStorage.getItem('ep_contact_messages') || '[]');
+            localMsgs.forEach(lm => {
+                if (lm.id === m.local_id || lm.id === m.id) lm.is_read = true;
+            });
+            localStorage.setItem('ep_contact_messages', JSON.stringify(localMsgs));
+        } catch (e) {}
+
+        const p = m.payload || {};
+        const senderName = p['Nom Complet'] || p.name || 'Visiteur';
+        document.getElementById('msg-modal-title').innerText = `Message de : ${senderName}`;
+        document.getElementById('msg-modal-contact').innerText = `Contact : ${m.contact_email || 'N/A'} | Type : ${m.type || 'Contact'}`;
+
+        let htmlStr = '';
+        for (const [key, value] of Object.entries(p)) {
+            if (['msg_id', 'submitted_at'].includes(key) || !value) continue;
+            htmlStr += `<div style="margin-bottom:10px;"><strong>${key}</strong> :<br>${String(value)}</div>`;
+        }
+        document.getElementById('msg-modal-content').innerHTML = htmlStr || 'Aucun contenu détaillé.';
+        document.getElementById('msgModal').style.display = 'flex';
+    };
+
+    window.deleteInboxMessage = async function (idx) {
+        const m = loadedInboxMessages[idx];
+        if (!m) return;
+        if (!confirm('Supprimer définitivement ce message ?')) return;
+
+        try {
+            if (m.is_supabase && window.supabase) {
+                await window.supabase.from('messages').delete().eq('id', m.id);
+            }
+        } catch (e) {}
+        try {
+            const localMsgs = JSON.parse(localStorage.getItem('ep_contact_messages') || '[]');
+            const filtered = localMsgs.filter(lm => lm.id !== m.local_id && lm.id !== m.id);
+            localStorage.setItem('ep_contact_messages', JSON.stringify(filtered));
+        } catch (e) {}
+
+        showToast('Message supprimé.');
+        loadMessages();
     };
 
     window.closeMsgModal = function () {

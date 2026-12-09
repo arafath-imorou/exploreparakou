@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v16-contact-whatsapp';
+const CACHE_NAME = 'explore-parakou-v17-contact-simple';
 
 const PRECACHE_ASSETS = [
     './',
