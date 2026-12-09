@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v21-mobile-ux-polish';
+const CACHE_NAME = 'explore-parakou-v22-secret-admin-trigger';
 
 const PRECACHE_ASSETS = [
     './',

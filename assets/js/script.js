@@ -264,4 +264,25 @@ document.addEventListener('DOMContentLoaded', () => {
             `<a href="${net.url}" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="${net.name}">${net.svg}<span>${net.name}</span></a>`
         ).join('');
     });
+
+    // Accès discret à l'Espace Admin via double-clic (PC) ou double-tap (Mobile) sur "2026" en bas de page
+    document.querySelectorAll('.secret-admin-trigger').forEach(el => {
+        el.style.userSelect = 'none';
+        el.style.webkitUserSelect = 'none';
+        let lastTap = 0;
+
+        el.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+            window.location.href = 'admin.html';
+        });
+
+        el.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTap > 0 && now - lastTap < 450) {
+                e.preventDefault();
+                window.location.href = 'admin.html';
+            }
+            lastTap = now;
+        }, { passive: false });
+    });
 });
