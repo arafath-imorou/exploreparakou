@@ -684,56 +684,80 @@
             </div>
 
         
-            <!-- PANEL MEDIAS (Photos & Vidéos) -->
+            <!-- PANEL MEDIAS (Reportages & Actualités - Max 12 photos par événement) -->
             <div class="admin-panel" id="panel-medias">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:1rem;">
                     <div>
-                        <h3 class="admin-title" style="margin-bottom:4px;">Gestion de la Galerie & Médias</h3>
-                        <p style="color:#475569; margin:0;">Ajoutez, modifiez ou supprimez les photos et visuels affichés sur la page Médias.</p>
+                        <h3 class="admin-title" style="margin-bottom:4px;">Reportages & Actualités (Médias)</h3>
+                        <p style="color:#475569; margin:0;">Publiez les reportages des événements et actualités de Parakou (article complet + jusqu'à 12 photos par événement).</p>
                     </div>
                     <span style="background:rgba(14,129,63,0.12); color:#0E813F; padding:6px 14px; border-radius:9999px; font-weight:700; font-size:0.85rem;">
-                        Format WebP garanti
+                        Max 12 photos WebP / reportage
                     </span>
                 </div>
 
                 <div style="background:#f9f9f9; padding: 22px; border-radius: 12px; margin-bottom: 2rem; border:1px solid #eee;">
-                    <h4 id="media-form-title">Ajouter un Média à la Galerie</h4>
+                    <h4 id="media-form-title">Publier un Reportage / Actualité</h4>
                     <form id="media-form" style="margin-top: 15px;">
                         <input type="hidden" id="med-id">
+                        <input type="hidden" id="med-storage-mode">
                         <div class="form-group">
-                            <label>Titre / Légende (Ex: Cavaliers de la Gaani au Palais Royal)</label>
-                            <input type="text" id="med-title" required placeholder="Légende du visuel">
+                            <label>Titre du reportage ou de l'actualité *</label>
+                            <input type="text" id="med-title" required placeholder="Ex: Retour en images sur la grande célébration culturelle à Parakou">
+                        </div>
+                        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
+                            <div class="form-group">
+                                <label>Rubrique *</label>
+                                <select id="med-cat" required style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:inherit;">
+                                    <option value="Événements & Festivals">Événements & Festivals</option>
+                                    <option value="Actualités de la Ville">Actualités de la Ville</option>
+                                    <option value="Culture & Traditions">Culture & Traditions</option>
+                                    <option value="Économie & Initiatives">Économie & Initiatives</option>
+                                    <option value="Sport & Jeunesse">Sport & Jeunesse</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Date de l'événement (Ex: 15 Mars 2026)</label>
+                                <input type="text" id="med-date" placeholder="Ex: 15 Mars 2026">
+                            </div>
                         </div>
                         <div class="form-group">
-                            <label>Catégorie dans la galerie</label>
-                            <select id="med-cat" required style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:inherit;">
-                                <option value="city">Ville & Paysages (city)</option>
-                                <option value="culture" selected>Culture & Traditions (culture)</option>
-                                <option value="people">Portraits & Habitants (people)</option>
-                            </select>
+                            <label>Petite description (résumé affiché sur la carte) *</label>
+                            <textarea id="med-summary" rows="2" required placeholder="Résumé accrocheur de 2 à 3 lignes..."></textarea>
                         </div>
                         <div class="form-group">
-                            <label>Photo du média <span style="color:#0E813F; font-size:0.85rem; font-weight:600;">(Convertie automatiquement en WebP)</span></label>
+                            <label>Article complet *</label>
+                            <textarea id="med-article" rows="6" required placeholder="Rédigez l'article complet du reportage..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Photo initiale de couverture * <span style="color:#0E813F; font-size:0.85rem; font-weight:600;">(Convertie automatiquement en WebP)</span></label>
                             <input type="hidden" id="med-img-old">
                             <input type="file" id="med-img-upload" accept="image/*">
-                            <div id="med-img-preview" style="margin-top: 10px; max-width: 160px; display: none;"></div>
+                            <div id="med-img-preview" style="margin-top: 10px; max-width: 180px; display: none;"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>Photos supplémentaires du reportage <span style="color:#B45309; font-size:0.85rem; font-weight:700;">(Jusqu'à 11 photos en plus — Maximum 12 photos au total avec la couverture)</span></label>
+                            <input type="hidden" id="med-gallery-old">
+                            <input type="file" id="med-gallery-upload" accept="image/*" multiple>
+                            <div id="med-gallery-preview" style="margin-top: 10px; display: none; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px;"></div>
+                            <small id="med-gallery-counter" style="display:block; margin-top:6px; color:#475569; font-weight:600;"></small>
                         </div>
                         <div style="display:flex; gap:10px; margin-top:20px;">
-                            <button type="submit" class="btn btn-primary" id="btn-save-med">Enregistrer</button>
+                            <button type="submit" class="btn btn-primary" id="btn-save-med">Publier le reportage</button>
                             <button type="button" class="btn btn-outline" id="btn-cancel-edit-med" style="display:none;"
                                 onclick="cancelEditing('medias')">Annuler</button>
                         </div>
                     </form>
                 </div>
 
-                <h4>Médias Présents dans la Galerie</h4>
+                <h4>Reportages & Actualités Publiés</h4>
                 <div style="overflow-x: auto;">
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>Photo (WebP)</th>
-                                <th>Titre / Légende</th>
-                                <th>Catégorie</th>
+                                <th>Couverture</th>
+                                <th>Titre & Date</th>
+                                <th>Rubrique & Photos</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>

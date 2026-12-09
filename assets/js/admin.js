@@ -1151,42 +1151,117 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     // =========================================================================
-    // 8. MODULE GALERIE & MÉDIAS (NOUVEAU)
+    // 8. MODULE REPORTAGES & ACTUALITÉS (MÉDIAS — MAX 12 PHOTOS PAR ÉVÉNEMENT)
     // =========================================================================
+    let adminReportagesList = [];
+
+    const medGalleryInput = document.getElementById('med-gallery-upload');
+    const medGalleryPreview = document.getElementById('med-gallery-preview');
+    const medGalleryCounter = document.getElementById('med-gallery-counter');
+
+    if (medGalleryInput && medGalleryPreview) {
+        medGalleryInput.addEventListener('change', async function () {
+            const files = Array.from(this.files || []);
+            if (files.length === 0) {
+                medGalleryPreview.style.display = 'none';
+                medGalleryPreview.innerHTML = '';
+                if (medGalleryCounter) medGalleryCounter.innerText = '';
+                return;
+            }
+            const capped = files.slice(0, 11);
+            if (files.length > 11 && medGalleryCounter) {
+                medGalleryCounter.innerText = `Limite atteinte : 11 photos supplémentaires retenues (12 photos max au total avec la couverture).`;
+                medGalleryCounter.style.color = '#B45309';
+            } else if (medGalleryCounter) {
+                medGalleryCounter.innerText = `${capped.length} photo(s) supplémentaire(s) sélectionnée(s) (max 12 au total).`;
+                medGalleryCounter.style.color = '#0E813F';
+            }
+
+            medGalleryPreview.style.display = 'grid';
+            medGalleryPreview.innerHTML = '';
+            capped.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = document.createElement('img');
+                    img.src = ev.target.result;
+                    img.style.cssText = 'width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:6px; border:1px solid #CBD5E1;';
+                    medGalleryPreview.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            });
+        });
+    }
+
+    function normalizeAdminReportage(row, sourceType) {
+        const p = row.payload && typeof row.payload === 'object' ? row.payload : row;
+        let gallery = [];
+        if (Array.isArray(p.gallery_urls)) gallery = p.gallery_urls;
+        else if (typeof p.gallery_urls === 'string' && p.gallery_urls.trim()) {
+            try { gallery = JSON.parse(p.gallery_urls); } catch (e) {}
+        }
+        return {
+            id: row.id || p.id,
+            source: sourceType,
+            title: p.title || 'Sans titre',
+            category: p.category || 'Actualités de la Ville',
+            event_date: p.event_date || '',
+            summary: p.summary || '',
+            article: p.article || '',
+            image_url: p.image_url || 'assets/images/tourisme-hero.webp',
+            gallery_urls: gallery.slice(0, 11)
+        };
+    }
+
     async function loadMedias() {
         const tbody = document.getElementById('medias-tbody');
         if (!tbody) return;
         tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Chargement...</td></tr>';
-        
-        let data = [];
-        try {
-            const res = await window.supabase.from('medias').select('*').order('created_at', { ascending: false });
-            if (!res.error && res.data && res.data.length > 0) data = res.data;
-        } catch(e) {}
 
-        if (data.length === 0) {
+        let list = [];
+        try {
+            if (window.supabase) {
+                const resMedias = await window.supabase.from('medias').select('*').order('created_at', { ascending: false });
+                if (!resMedias.error && Array.isArray(resMedias.data)) {
+                    list = resMedias.data.map(r => normalizeAdminReportage(r, 'medias'));
+                } else {
+                    const resMsg = await window.supabase.from('messages').select('*').eq('type', 'media_reportage').order('created_at', { ascending: false });
+                    if (!resMsg.error && Array.isArray(resMsg.data)) {
+                        list = resMsg.data.map(r => normalizeAdminReportage(r, 'messages'));
+                    }
+                }
+            }
+        } catch (e) {}
+
+        if (list.length === 0) {
             try {
                 const cached = JSON.parse(localStorage.getItem('ep_cache_medias') || '{}');
-                if (cached.data) data = cached.data;
-            } catch(e) {}
+                if (cached.data && Array.isArray(cached.data)) {
+                    list = cached.data.map(r => normalizeAdminReportage(r, 'local'));
+                }
+            } catch (e) {}
         }
 
-        if (data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#64748B;">Aucun visuel enregistré dans la galerie.</td></tr>';
+        adminReportagesList = list;
+
+        if (list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#64748B;">Aucun reportage publié pour le moment.</td></tr>';
             return;
         }
 
         tbody.innerHTML = '';
-        data.forEach(t => {
-            const catLabel = t.category === 'city' ? 'Ville & Paysages' : (t.category === 'people' ? 'Portraits' : 'Culture');
+        list.forEach((t, idx) => {
+            const totalPhotos = Math.min(12, 1 + (Array.isArray(t.gallery_urls) ? t.gallery_urls.length : 0));
             tbody.innerHTML += `
                 <tr>
-                    <td><img src="${t.image_url}" style="width: 55px; height: 42px; border-radius:6px; object-fit: cover;"></td>
-                    <td><strong>${t.title}</strong></td>
-                    <td><span style="background:rgba(14,129,63,0.12); color:#0E813F; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${catLabel}</span></td>
+                    <td><img src="${t.image_url}" style="width: 60px; height: 44px; border-radius:6px; object-fit: cover;"></td>
+                    <td><strong>${t.title}</strong><br><small style="color:#64748B;">${t.event_date || 'Parakou'}</small></td>
                     <td>
-                        <button class="action-btn edit" title="Modifier" onclick="editMedia('${t.id}', '${escapeQuotes(t.title)}', '${escapeQuotes(t.category)}', '${escapeQuotes(t.image_url)}')">Modifier</button>
-                        <button class="action-btn del" title="Supprimer" onclick="deleteRecord('medias', '${t.id}', loadMedias)">Supprimer</button>
+                        <span style="background:rgba(14,129,63,0.12); color:#0E813F; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${t.category}</span><br>
+                        <small style="color:#475569; font-weight:600;">${totalPhotos} / 12 photo(s)</small>
+                    </td>
+                    <td>
+                        <button type="button" class="action-btn edit" onclick="editMedia(${idx})">Modifier</button>
+                        <button type="button" class="action-btn del" onclick="deleteReportage(${idx})">Supprimer</button>
                     </td>
                 </tr>`;
         });
@@ -1196,18 +1271,161 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (mediaForm) {
         mediaForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            saveRecord('med', 'medias', {
-                title: document.getElementById('med-title').value,
-                category: document.getElementById('med-cat').value
-            }, 'med-img-upload', 'med-img-old', 'btn-save-med', loadMedias);
+            const btn = document.getElementById('btn-save-med');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = 'Traitement des photos WebP...';
+            }
+
+            const existingId = document.getElementById('med-id').value;
+            const storageMode = document.getElementById('med-storage-mode') ? document.getElementById('med-storage-mode').value : '';
+            const title = document.getElementById('med-title').value.trim();
+            const category = document.getElementById('med-cat').value;
+            const event_date = document.getElementById('med-date') ? document.getElementById('med-date').value.trim() : '';
+            const summary = document.getElementById('med-summary') ? document.getElementById('med-summary').value.trim() : '';
+            const article = document.getElementById('med-article') ? document.getElementById('med-article').value.trim() : '';
+
+            // 1. Photo initiale de couverture
+            const coverInput = document.getElementById('med-img-upload');
+            let image_url = document.getElementById('med-img-old') ? document.getElementById('med-img-old').value : '';
+            if (coverInput && coverInput.files && coverInput.files.length > 0) {
+                try {
+                    image_url = await uploadImage(coverInput.files[0]);
+                } catch (err) {
+                    alert('Erreur photo couverture : ' + err.message);
+                    if (btn) { btn.disabled = false; btn.innerText = 'Publier le reportage'; }
+                    return;
+                }
+            }
+            if (!image_url) {
+                alert('Veuillez sélectionner une photo initiale de couverture.');
+                if (btn) { btn.disabled = false; btn.innerText = 'Publier le reportage'; }
+                return;
+            }
+
+            // 2. Photos supplémentaires (max 11 -> 12 photos max au total)
+            let gallery_urls = [];
+            try {
+                const oldGal = document.getElementById('med-gallery-old') ? document.getElementById('med-gallery-old').value : '';
+                if (oldGal) gallery_urls = JSON.parse(oldGal);
+            } catch (e) {}
+
+            if (medGalleryInput && medGalleryInput.files && medGalleryInput.files.length > 0) {
+                const newFiles = Array.from(medGalleryInput.files).slice(0, 11);
+                const uploadedGal = [];
+                for (let i = 0; i < newFiles.length; i++) {
+                    if (btn) btn.innerText = `Upload photo ${i + 1} / ${newFiles.length}...`;
+                    try {
+                        const url = await uploadImage(newFiles[i]);
+                        if (url) uploadedGal.push(url);
+                    } catch (err) {
+                        console.warn('[Gallery Upload] Skip photo:', err);
+                    }
+                }
+                gallery_urls = uploadedGal.slice(0, 11);
+            }
+
+            const reportagePayload = {
+                id: existingId || ('rep_' + Date.now()),
+                title,
+                category,
+                event_date,
+                summary,
+                article,
+                image_url,
+                gallery_urls: gallery_urls.slice(0, 11),
+                updated_at: new Date().toISOString()
+            };
+
+            // 3. Sauvegarde Supabase (table medias si présente, sinon table messages type media_reportage)
+            try {
+                if (window.supabase) {
+                    let savedInMedias = false;
+                    if (storageMode !== 'messages') {
+                        const res = existingId && storageMode === 'medias'
+                            ? await window.supabase.from('medias').update(reportagePayload).eq('id', existingId)
+                            : await window.supabase.from('medias').insert([reportagePayload]);
+                        if (!res.error) savedInMedias = true;
+                    }
+                    if (!savedInMedias) {
+                        if (existingId && storageMode === 'messages') {
+                            await window.supabase.from('messages').update({
+                                type: 'media_reportage',
+                                contact_email: category,
+                                payload: reportagePayload
+                            }).eq('id', existingId);
+                        } else {
+                            await window.supabase.from('messages').insert([{
+                                type: 'media_reportage',
+                                contact_email: category,
+                                payload: reportagePayload
+                            }]);
+                        }
+                    }
+                }
+            } catch (supErr) {
+                console.warn('[Save Reportage] Supabase notice:', supErr);
+            }
+
+            // 4. Sync cache live
+            syncLiveWebsite('medias', reportagePayload, 'upsert');
+
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = 'Publier le reportage';
+            }
+            if (medGalleryPreview) { medGalleryPreview.style.display = 'none'; medGalleryPreview.innerHTML = ''; }
+            if (medGalleryCounter) medGalleryCounter.innerText = '';
+            const oldGalInput = document.getElementById('med-gallery-old');
+            if (oldGalInput) oldGalInput.value = '';
+            const modeInput = document.getElementById('med-storage-mode');
+            if (modeInput) modeInput.value = '';
+
+            window.cancelEditing('medias');
+            loadMedias();
         });
     }
 
-    window.editMedia = function (id, title, cat, img) {
-        document.getElementById('med-id').value = id;
-        document.getElementById('med-title').value = title;
-        document.getElementById('med-cat').value = cat;
-        setEditPreview('med', img);
+    window.editMedia = function (idx) {
+        const item = adminReportagesList[idx];
+        if (!item) return;
+
+        document.getElementById('med-id').value = item.id || '';
+        const modeInput = document.getElementById('med-storage-mode');
+        if (modeInput) modeInput.value = item.source || '';
+        document.getElementById('med-title').value = item.title || '';
+        document.getElementById('med-cat').value = item.category || 'Actualités de la Ville';
+        if (document.getElementById('med-date')) document.getElementById('med-date').value = item.event_date || '';
+        if (document.getElementById('med-summary')) document.getElementById('med-summary').value = item.summary || '';
+        if (document.getElementById('med-article')) document.getElementById('med-article').value = item.article || '';
+        if (document.getElementById('med-gallery-old')) document.getElementById('med-gallery-old').value = JSON.stringify(item.gallery_urls || []);
+        setEditPreview('med', item.image_url);
+
+        if (medGalleryPreview && Array.isArray(item.gallery_urls) && item.gallery_urls.length > 0) {
+            medGalleryPreview.style.display = 'grid';
+            medGalleryPreview.innerHTML = item.gallery_urls.map(u => `<img src="${u}" style="width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:6px; border:1px solid #CBD5E1;">`).join('');
+            if (medGalleryCounter) medGalleryCounter.innerText = `${item.gallery_urls.length} photo(s) supplémentaire(s) enregistrée(s).`;
+        }
+    };
+
+    window.deleteReportage = async function (idx) {
+        const item = adminReportagesList[idx];
+        if (!item) return;
+        if (!confirm(`Supprimer définitivement le reportage "${item.title}" ?`)) return;
+
+        try {
+            if (window.supabase) {
+                if (item.source === 'medias') {
+                    await window.supabase.from('medias').delete().eq('id', item.id);
+                } else if (item.source === 'messages') {
+                    await window.supabase.from('messages').delete().eq('id', item.id);
+                }
+            }
+        } catch (e) {}
+
+        syncLiveWebsite('medias', { id: item.id }, 'delete');
+        showToast('Reportage supprimé.');
+        loadMedias();
     };
 
     // =========================================================================
@@ -1233,7 +1451,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 if (!error && Array.isArray(data)) {
                     data.forEach(m => {
-                        if (m.type === 'agenda_pending' || m.type === 'talent_pending') return;
+                        if (m.type === 'agenda_pending' || m.type === 'talent_pending' || m.type === 'media_reportage') return;
                         const p = m.payload || {};
                         const key = p.msg_id || String(m.id);
                         if (!seen.has(key)) {
