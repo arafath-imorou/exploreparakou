@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v19-medias-submission';
+const CACHE_NAME = 'explore-parakou-v20-admin-uuid-fix';
 
 const PRECACHE_ASSETS = [
     './',

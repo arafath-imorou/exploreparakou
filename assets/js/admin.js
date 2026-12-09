@@ -525,24 +525,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!item) return;
 
         const newRecord = {
-            id: 'talent_' + Date.now(),
             name: item.name,
             role: item.role,
             description: item.description,
             page_link: item.page_link || '',
-            image_url: item.image_url || 'assets/images/portrait.webp',
-            updated_at: new Date().toISOString()
+            image_url: item.image_url || 'assets/images/portrait.webp'
         };
 
+        let savedRow = { id: 'talent_' + Date.now(), ...newRecord };
         try {
             if (window.supabase) {
-                await window.supabase.from('talents').insert([newRecord]);
+                const res = await window.supabase.from('talents').insert([newRecord]).select().single();
+                if (res.error) {
+                    alert("Erreur lors de la publication sur Supabase : " + res.error.message);
+                    return;
+                }
+                if (res.data) savedRow = res.data;
             }
         } catch (err) {
-            console.warn('[Approve Talent] Supabase notice:', err);
+            alert("Erreur réseau lors de la validation : " + err.message);
+            return;
         }
 
-        syncLiveWebsite('talents', newRecord, 'upsert');
+        syncLiveWebsite('talents', savedRow, 'upsert');
         await removePendingTalentSource(item);
 
         showToast("Talent validé et publié dans l'annuaire officiel !");
@@ -928,7 +933,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!item) return;
 
         const newRecord = {
-            id: 'ag_' + Date.now(),
             title: item.title,
             category: item.category,
             date_number: item.date_number,
@@ -936,20 +940,26 @@ document.addEventListener('DOMContentLoaded', async () => {
             time: item.time,
             location: item.location,
             description: item.description,
-            image_url: item.image_url || 'assets/images/culture-hero-final.webp',
-            updated_at: new Date().toISOString()
+            image_url: item.image_url || 'assets/images/culture-hero-final.webp'
         };
 
+        let savedRow = { id: 'ag_' + Date.now(), ...newRecord };
         try {
             if (window.supabase) {
-                await window.supabase.from('agenda').insert([newRecord]);
+                const res = await window.supabase.from('agenda').insert([newRecord]).select().single();
+                if (res.error) {
+                    alert("Erreur lors de la publication sur Supabase : " + res.error.message);
+                    return;
+                }
+                if (res.data) savedRow = res.data;
             }
         } catch (err) {
-            console.warn('[Approve Agenda] Supabase insert notice:', err);
+            alert("Erreur réseau lors de la validation : " + err.message);
+            return;
         }
 
         // Publication immédiate dans le cache live du site public
-        syncLiveWebsite('agenda', newRecord, 'upsert');
+        syncLiveWebsite('agenda', savedRow, 'upsert');
         await removePendingSource(item);
 
         showToast("Événement validé et publié sur l'Agenda officiel !");
@@ -1282,31 +1292,40 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!item) return;
 
         const reportagePayload = {
-            id: 'rep_' + Date.now(),
             title: item.title,
             category: item.category,
             event_date: item.event_date,
             summary: item.summary,
             article: item.article,
             image_url: item.image_url,
-            gallery_urls: (item.gallery_urls || []).slice(0, 11),
-            updated_at: new Date().toISOString()
+            gallery_urls: (item.gallery_urls || []).slice(0, 11)
         };
 
+        let savedRow = { id: 'rep_' + Date.now(), ...reportagePayload };
         try {
             if (window.supabase) {
-                const res = await window.supabase.from('medias').insert([reportagePayload]);
-                if (res.error) {
-                    await window.supabase.from('messages').insert([{
+                const res = await window.supabase.from('medias').insert([reportagePayload]).select().single();
+                if (!res.error && res.data) {
+                    savedRow = res.data;
+                } else {
+                    const resMsg = await window.supabase.from('messages').insert([{
                         type: 'media_reportage',
                         contact_email: item.category,
                         payload: reportagePayload
-                    }]);
+                    }]).select().single();
+                    if (resMsg.error) {
+                        alert("Erreur lors de la publication du reportage : " + resMsg.error.message);
+                        return;
+                    }
+                    if (resMsg.data) savedRow = { id: resMsg.data.id, ...reportagePayload };
                 }
             }
-        } catch (e) {}
+        } catch (e) {
+            alert("Erreur réseau lors de la validation : " + e.message);
+            return;
+        }
 
-        syncLiveWebsite('medias', reportagePayload, 'upsert');
+        syncLiveWebsite('medias', savedRow, 'upsert');
         await removePendingMediaSource(item);
 
         showToast("Reportage validé et publié sur la page Médias !");
@@ -1822,17 +1841,23 @@ document.addEventListener('DOMContentLoaded', async () => {
             payload.image_url = image_url;
         }
 
-        const generatedId = id || (prefix + '_' + Date.now());
-        payload.id = generatedId;
-        payload.updated_at = new Date().toISOString();
-
-        // 1. Mise à jour dans Supabase
+        // Ne jamais envoyer de faux id string ou updated_at inexistant sur les tables UUID Supabase
+        let savedRow = { id: id || (prefix + '_' + Date.now()), ...payload };
         try {
             if (window.supabase) {
+                let res;
                 if (id) {
-                    await window.supabase.from(table).update(payload).eq('id', id);
+                    res = await window.supabase.from(table).update(payload).eq('id', id).select().single();
                 } else {
-                    await window.supabase.from(table).insert([payload]);
+                    res = await window.supabase.from(table).insert([payload]).select().single();
+                }
+                if (res && res.error) {
+                    alert("Erreur Supabase (" + table + ") : " + res.error.message);
+                    if (btn) btn.innerText = "Enregistrer";
+                    return;
+                }
+                if (res && res.data) {
+                    savedRow = res.data;
                 }
             }
         } catch (err) {
@@ -1840,7 +1865,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         // 2. Synchronisation Live dans le cache local (rendu immédiat sur le site public !)
-        syncLiveWebsite(table, payload, 'upsert');
+        syncLiveWebsite(table, savedRow, 'upsert');
 
         if (btn) btn.innerText = "Enregistrer";
         window.cancelEditing(prefix === "tour" ? "tourisme" : (prefix === "cult" ? "culture" : (prefix === "med" ? "medias" : (prefix === "ag" ? "agenda" : (prefix === "hs" ? "histoire" : "talent")))));
