@@ -5744,3 +5744,81 @@ body.menu-open .floating-social-dock {
         gap: 6px !important;
     }
 }
+
+/* =========================================================
+   BOUTONS FERMER HAUTE VISIBILITÉ (TOUT LE SITE)
+   Garantit des boutons "× Fermer" immédiatement lisibles
+   sur fond clair, sombre ou photo, sur PC et Mobile.
+   ========================================================= */
+.agenda-modal-close-btn,
+.lieu-modal-close,
+.invest-modal-close,
+.reportage-modal-close,
+.talent-modal-close,
+.sheet-close,
+.universal-close-btn {
+    width: auto !important;
+    min-width: 44px !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 0 14px !important;
+    border-radius: 999px !important;
+    background: #07220E !important;
+    color: #FFFFFF !important;
+    border: 2px solid #E2B13C !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    font-size: 1.05rem !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    cursor: pointer !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    z-index: 80 !important;
+    touch-action: manipulation !important;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease !important;
+}
+
+.agenda-modal-close-btn::after,
+.lieu-modal-close::after,
+.invest-modal-close::after,
+.reportage-modal-close::after,
+.talent-modal-close::after,
+.sheet-close::after {
+    content: "Fermer";
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.agenda-modal-close-btn:hover,
+.lieu-modal-close:hover,
+.invest-modal-close:hover,
+.reportage-modal-close:hover,
+.talent-modal-close:hover,
+.sheet-close:hover,
+.universal-close-btn:hover,
+.agenda-modal-close-btn:active,
+.lieu-modal-close:active,
+.invest-modal-close:active,
+.reportage-modal-close:active,
+.talent-modal-close:active,
+.sheet-close:active,
+.universal-close-btn:active {
+    background: #E2B13C !important;
+    color: #07220E !important;
+    transform: scale(1.03);
+}
+
+/* Bouton Fermer du menu mobile ultra visible quand ouvert */
+body.menu-open .mobile-menu-toggle,
+.mobile-menu-toggle[aria-expanded="true"] {
+    background: #E2B13C !important;
+    color: #07220E !important;
+    border: 2px solid #FFFFFF !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+}

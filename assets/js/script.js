@@ -103,7 +103,7 @@ function openMobileMenu() {
         nav.classList.add('active');
         document.body.classList.add('menu-open');
         if (mobileMenuBtn) {
-            mobileMenuBtn.innerText = 'Fermer';
+            mobileMenuBtn.innerText = '✕ Fermer';
             mobileMenuBtn.setAttribute('aria-expanded', 'true');
         }
     }
@@ -284,5 +284,65 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             lastTap = now;
         }, { passive: false });
+    });
+
+    // Fermeture universelle des modales, tiroirs et fiches (touche Échap + clic sur l'arrière-plan)
+    function closeAnyOpenModal() {
+        // 1. Menu mobile ouvert
+        if (document.body.classList.contains('menu-open')) {
+            closeMobileMenu();
+            return true;
+        }
+        // 2. Boutons de fermeture de modales actives/ouvertes
+        const openSelectors = [
+            '.agenda-modal-backdrop.active .agenda-modal-close-btn',
+            '.agenda-modal-backdrop.open .agenda-modal-close-btn',
+            '.lieu-modal-overlay.active .lieu-modal-close',
+            '.lieu-modal-overlay.open .lieu-modal-close',
+            '.invest-modal-overlay.open .invest-modal-close',
+            '.reportage-modal-overlay.active .reportage-modal-close',
+            '.reportage-modal-overlay.open .reportage-modal-close',
+            '.talent-modal-overlay.active .talent-modal-close',
+            '.talent-modal-overlay.open .talent-modal-close',
+            '.place-sheet.active .sheet-close',
+            '#place-sheet.open .sheet-close'
+        ];
+        for (const sel of openSelectors) {
+            const btn = document.querySelector(sel);
+            if (btn) {
+                btn.click();
+                return true;
+            }
+        }
+        // 3. Modale Admin (#msgModal)
+        const msgModal = document.getElementById('msgModal');
+        if (msgModal && msgModal.style.display && msgModal.style.display !== 'none') {
+            if (typeof window.closeMsgModal === 'function') window.closeMsgModal();
+            else msgModal.style.display = 'none';
+            return true;
+        }
+        return false;
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeAnyOpenModal();
+        }
+    });
+
+    // Clic sur l'arrière-plan d'une modale pour fermer facilement
+    document.addEventListener('click', (e) => {
+        const t = e.target;
+        if (!t || !t.classList) return;
+        const isBackdrop =
+            t.classList.contains('agenda-modal-backdrop') ||
+            t.classList.contains('lieu-modal-overlay') ||
+            t.classList.contains('invest-modal-overlay') ||
+            t.classList.contains('reportage-modal-overlay') ||
+            t.classList.contains('talent-modal-overlay');
+        if (isBackdrop) {
+            const closeBtn = t.querySelector('.agenda-modal-close-btn, .lieu-modal-close, .invest-modal-close, .reportage-modal-close, .talent-modal-close');
+            if (closeBtn) closeBtn.click();
+        }
     });
 });

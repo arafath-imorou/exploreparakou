@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v23-investir-real-data';
+const CACHE_NAME = 'explore-parakou-v24-visible-close-buttons';
 
 const PRECACHE_ASSETS = [
     './',
