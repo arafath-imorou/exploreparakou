@@ -298,7 +298,7 @@
                 <li><a href="#" class="nav-link" data-target="panel-agenda" style="justify-content:space-between;"><span>Agenda</span><span id="sidebar-pending-agenda-badge" style="display:none; background:#D4A017; color:#07220E; font-size:0.74rem; font-weight:800; padding:2px 8px; border-radius:999px;">0</span></a>
                 </li>
                 <li><a href="#" class="nav-link" data-target="panel-histoire">Histoire</a></li>
-                <li><a href="#" class="nav-link" data-target="panel-medias">Galerie & Médias</a></li>
+                <li><a href="#" class="nav-link" data-target="panel-medias" style="justify-content:space-between;"><span>Galerie & Médias</span><span id="sidebar-pending-medias-badge" style="display:none; background:#D4A017; color:#07220E; font-size:0.74rem; font-weight:800; padding:2px 8px; border-radius:999px;">0</span></a></li>
                 <li><a href="#" class="nav-link" data-target="panel-messages">Boîte de
                         Réception</a></li>
                 <li><a href="index.html" style="margin-top:20px; border: 1px solid #ddd;">Retour au site</a></li>
@@ -696,11 +696,41 @@
                     </span>
                 </div>
 
+                <!-- File de validation des reportages soumis par les visiteurs -->
+                <div style="background:#FFFBEB; border:1px solid #FDE68A; border-left:5px solid #D4A017; padding: 20px; border-radius: 10px; margin-bottom: 2rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom: 14px;">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <h4 style="margin:0; color:#07220E;">Reportages en instance de validation</h4>
+                            <span id="pending-medias-count" style="background:#07220E; color:#E2B13C; font-size:0.78rem; font-weight:800; padding:3px 10px; border-radius:999px;">0 en attente</span>
+                        </div>
+                        <button type="button" class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="loadPendingMedias()">Actualiser</button>
+                    </div>
+                    <p style="font-size:0.88rem; color:#475569; margin:0 0 14px;">Les reportages soumis depuis la page Médias restent en attente jusqu'à votre validation.</p>
+                    <div style="overflow-x: auto;">
+                        <table class="data-table" style="background:#fff; border-radius:8px; overflow:hidden;">
+                            <thead>
+                                <tr>
+                                    <th>Couverture</th>
+                                    <th>Reportage & Date</th>
+                                    <th>Auteur & Photos</th>
+                                    <th>Validation</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pending-medias-tbody">
+                                <tr>
+                                    <td colspan="4" style="text-align:center; color:#64748B;">Vérification des reportages en attente...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <div style="background:#f9f9f9; padding: 22px; border-radius: 12px; margin-bottom: 2rem; border:1px solid #eee;">
                     <h4 id="media-form-title">Publier un Reportage / Actualité</h4>
                     <form id="media-form" style="margin-top: 15px;">
                         <input type="hidden" id="med-id">
                         <input type="hidden" id="med-storage-mode">
+                        <input type="hidden" id="med-pending-source-id">
                         <div class="form-group">
                             <label>Titre du reportage ou de l'actualité *</label>
                             <input type="text" id="med-title" required placeholder="Ex: Retour en images sur la grande célébration culturelle à Parakou">

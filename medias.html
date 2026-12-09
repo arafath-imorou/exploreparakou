@@ -528,6 +528,126 @@
                 grid-template-columns: repeat(3, 1fr);
             }
         }
+
+        /* 4. Bouton Royal & Formulaire Modal Soumettre un Reportage */
+        .btn-gold-royal {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 13px 26px;
+            border-radius: 12px;
+            background: #D4A017;
+            color: #07220E;
+            font-weight: 800;
+            font-size: 0.95rem;
+            border: 1px solid #E2B13C;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.25s ease;
+            box-shadow: 0 8px 20px rgba(212, 160, 23, 0.28);
+        }
+
+        .btn-gold-royal:hover {
+            background: #E2B13C;
+            transform: translateY(-2px);
+            color: #07220E;
+        }
+
+        .submit-rep-header {
+            background: linear-gradient(135deg, #07220E 0%, #0D3818 100%);
+            color: #ffffff;
+            padding: 24px 28px 20px;
+            position: relative;
+            border-bottom: 2px solid rgba(212, 160, 23, 0.45);
+        }
+
+        .submit-rep-notice {
+            background: #F9F5EB;
+            border: 1px solid rgba(212, 160, 23, 0.45);
+            border-left: 4px solid #D4A017;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 0.88rem;
+            color: #07220E;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .submit-rep-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .submit-rep-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .submit-rep-field.full {
+            grid-column: 1 / -1;
+        }
+
+        .submit-rep-field label {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #07220E;
+        }
+
+        .submit-rep-field input,
+        .submit-rep-field select,
+        .submit-rep-field textarea {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid #CBD5E1;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.94rem;
+            color: #0A192F;
+            background: #F8FAFC;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .submit-rep-field input:focus,
+        .submit-rep-field select:focus,
+        .submit-rep-field textarea:focus {
+            background: #ffffff;
+            border-color: #D4A017;
+            box-shadow: 0 0 0 3px rgba(212, 160, 23, 0.2);
+        }
+
+        .submit-rep-preview-grid {
+            margin-top: 8px;
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+            gap: 8px;
+        }
+
+        .submit-rep-preview-grid img {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid #CBD5E1;
+        }
+
+        .submit-rep-success {
+            display: none;
+            text-align: center;
+            padding: 20px 10px 8px;
+        }
+
+        @media (max-width: 640px) {
+            .submit-rep-grid {
+                grid-template-columns: 1fr;
+            }
+            .submit-rep-header {
+                padding: 20px 18px;
+            }
+        }
     </style>
 
     <link rel="dns-prefetch" href="https://ampktfwcpopkomrsckjm.supabase.co">
@@ -551,7 +671,7 @@
                 </ul>
             </nav>
             <div class="header-actions">
-                <a href="contact.html" class="btn btn-outline" style="color:white; border-color:rgba(255,255,255,0.55);">Contact Presse</a>
+                <button type="button" onclick="openSubmitReportageModal()" class="btn btn-outline" style="color:white; border-color:rgba(255,255,255,0.55); cursor:pointer;">+ Soumettre</button>
                 <button class="mobile-menu-toggle" aria-label="Menu">Menu</button>
             </div>
         </div>
@@ -563,7 +683,8 @@
             <div class="container">
                 <span class="medias-eyebrow">Médias • Reportages & Actualités</span>
                 <h1>Reportages & Actualités de Parakou</h1>
-                <p>Revivez en articles complets et en images les événements, cérémonies et actualités qui ont marqué la Cité des Kobourou.</p>
+                <p style="margin-bottom: 24px;">Revivez en articles complets et en images les événements, cérémonies et actualités qui ont marqué la Cité des Kobourou.</p>
+                <button type="button" onclick="openSubmitReportageModal()" class="btn-gold-royal">+ Soumettre un reportage</button>
             </div>
         </section>
 
@@ -588,7 +709,8 @@
                 <div class="reportages-grid" id="reportages-grid">
                     <div class="reportages-empty-box" id="reportages-empty-state">
                         <h3 style="font-size:1.35rem; color:#07220E; margin:0 0 8px;">Aucun reportage publié pour le moment</h3>
-                        <p style="color:#475569; max-width:500px; margin:0 auto;">Les prochains reportages d'événements et actualités de Parakou (avec articles complets et galeries jusqu'à 12 photos) seront publiés ici depuis l'Espace Admin.</p>
+                        <p style="color:#475569; max-width:500px; margin:0 auto 22px;">Les prochains reportages d'événements et actualités de Parakou (avec articles complets et galeries jusqu'à 12 photos) apparaîtront ici dès validation.</p>
+                        <button type="button" onclick="openSubmitReportageModal()" class="btn-gold-royal">+ Soumettre un reportage</button>
                     </div>
                 </div>
             </div>
@@ -618,6 +740,90 @@
 
                 <div style="display:flex; justify-content:flex-end;">
                     <button type="button" onclick="closeReportageModal()" class="btn btn-primary" style="background:#07220E; color:#E2B13C; border:none; cursor:pointer;">Fermer l'article</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Soumettre un Reportage / Actualité (Instance de Validation Admin) -->
+    <div class="reportage-modal-backdrop" id="submit-reportage-modal" aria-hidden="true">
+        <div class="reportage-modal-card" style="max-width: 740px;">
+            <div class="submit-rep-header">
+                <button type="button" class="reportage-modal-close" id="submit-rep-close-btn" aria-label="Fermer">&times;</button>
+                <span style="display:inline-block; font-size:0.72rem; font-weight:800; letter-spacing:1.4px; text-transform:uppercase; color:#E2B13C; margin-bottom:6px;">RÉDACTION PARTICIPATIVE • EXPLORE PARAKOU</span>
+                <h3 style="margin:0 0 6px; font-size:1.5rem; font-weight:800; color:#fff; padding-right:36px;">Soumettre un Reportage ou une Actualité</h3>
+                <p style="margin:0; font-size:0.9rem; color:#CBD5E1; line-height:1.5;">Partagez un retour en images et un article sur un événement qui s'est déroulé à Parakou (max 12 photos).</p>
+            </div>
+            <div class="reportage-modal-body">
+                <div id="submit-rep-form-wrapper">
+                    <div class="submit-rep-notice">
+                        <strong>Validation éditoriale :</strong> Votre reportage est envoyé <strong>en instance de validation</strong> dans l'espace administrateur et sera publié sur la page Médias après vérification.
+                    </div>
+                    <form id="public-reportage-form">
+                        <div class="submit-rep-grid">
+                            <div class="submit-rep-field full">
+                                <label for="sub-m-title">Titre du reportage ou de l'actualité *</label>
+                                <input type="text" id="sub-m-title" required placeholder="Ex: Retour en images sur le Festival Culturel de Parakou">
+                            </div>
+                            <div class="submit-rep-field">
+                                <label for="sub-m-cat">Rubrique *</label>
+                                <select id="sub-m-cat" required>
+                                    <option value="Événements & Festivals">Événements & Festivals</option>
+                                    <option value="Actualités de la Ville">Actualités de la Ville</option>
+                                    <option value="Culture & Traditions">Culture & Traditions</option>
+                                    <option value="Économie & Initiatives">Économie & Initiatives</option>
+                                    <option value="Sport & Jeunesse">Sport & Jeunesse</option>
+                                </select>
+                            </div>
+                            <div class="submit-rep-field">
+                                <label for="sub-m-date">Date de l'événement *</label>
+                                <input type="text" id="sub-m-date" required placeholder="Ex: 15 Mars 2026">
+                            </div>
+                            <div class="submit-rep-field">
+                                <label for="sub-m-author">Nom de l'auteur / Organisateur *</label>
+                                <input type="text" id="sub-m-author" required placeholder="Ex: Votre nom ou structure">
+                            </div>
+                            <div class="submit-rep-field">
+                                <label for="sub-m-contact">Contact (Téléphone / WhatsApp ou Email) *</label>
+                                <input type="text" id="sub-m-contact" required placeholder="Ex: +229 01 XX XX XX XX ou email@domaine.bj">
+                            </div>
+                            <div class="submit-rep-field full">
+                                <label for="sub-m-summary">Petite description (résumé affiché sur la carte) *</label>
+                                <textarea id="sub-m-summary" rows="2" required placeholder="Résumé court de 2 à 3 lignes..."></textarea>
+                            </div>
+                            <div class="submit-rep-field full">
+                                <label for="sub-m-article">Article complet *</label>
+                                <textarea id="sub-m-article" rows="5" required placeholder="Rédigez le récit complet de l'événement ou de l'actualité..."></textarea>
+                            </div>
+                            <div class="submit-rep-field full">
+                                <label for="sub-m-cover">Photo initiale de couverture * (convertie automatiquement en WebP)</label>
+                                <input type="file" id="sub-m-cover" accept="image/*" required>
+                                <div class="submit-rep-preview-grid" id="sub-m-cover-preview"></div>
+                            </div>
+                            <div class="submit-rep-field full">
+                                <label for="sub-m-gallery">Photos supplémentaires (jusqu'à 11 photos en plus — Max 12 photos au total)</label>
+                                <input type="file" id="sub-m-gallery" accept="image/*" multiple>
+                                <div class="submit-rep-preview-grid" id="sub-m-gallery-preview"></div>
+                                <small id="sub-m-gallery-counter" style="font-size:0.8rem; color:#475569; font-weight:600;"></small>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:22px;">
+                            <button type="submit" id="btn-submit-public-reportage" class="btn-gold-royal" style="flex:1;">Envoyer pour validation</button>
+                            <button type="button" onclick="closeSubmitReportageModal()" class="btn btn-outline" style="border-color:#CBD5E1; color:#07220E; cursor:pointer;">Annuler</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="submit-rep-success" id="submit-rep-success">
+                    <span style="display:inline-block; background:#ECFDF5; color:#065F46; border:1px solid #A7F3D0; padding:6px 16px; border-radius:999px; font-size:0.8rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; margin-bottom:14px;">EN INSTANCE DE VALIDATION</span>
+                    <h4 style="font-size:1.45rem; font-weight:800; color:#07220E; margin:0 0 10px;">Reportage bien transmis</h4>
+                    <p style="font-size:0.96rem; color:#475569; line-height:1.65; max-width:480px; margin:0 auto 24px;">
+                        Merci pour votre contribution. Votre article et vos photos sont désormais <strong>en attente de validation</strong> par les administrateurs avant publication sur la page Médias.
+                    </p>
+                    <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+                        <button type="button" onclick="closeSubmitReportageModal()" class="btn btn-primary" style="background:#07220E; color:#E2B13C; border:none; cursor:pointer;">Retour aux Médias</button>
+                        <button type="button" onclick="resetPublicReportageForm()" class="btn btn-outline" style="border-color:#CBD5E1; color:#07220E; cursor:pointer;">Soumettre un autre reportage</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -912,6 +1118,234 @@
             }
 
             loadAllReportages();
+
+            // =========================================================
+            // MODAL DE SOUMISSION PUBLIQUE DE REPORTAGE (VALIDATION ADMIN)
+            // =========================================================
+            const submitRepModal = document.getElementById('submit-reportage-modal');
+            const submitRepClose = document.getElementById('submit-rep-close-btn');
+            const submitRepForm = document.getElementById('public-reportage-form');
+            const submitRepWrapper = document.getElementById('submit-rep-form-wrapper');
+            const submitRepSuccess = document.getElementById('submit-rep-success');
+            const subCoverInput = document.getElementById('sub-m-cover');
+            const subCoverPreview = document.getElementById('sub-m-cover-preview');
+            const subGalInput = document.getElementById('sub-m-gallery');
+            const subGalPreview = document.getElementById('sub-m-gallery-preview');
+            const subGalCounter = document.getElementById('sub-m-gallery-counter');
+
+            window.openSubmitReportageModal = function() {
+                if (!submitRepModal) return;
+                if (submitRepWrapper) submitRepWrapper.style.display = 'block';
+                if (submitRepSuccess) submitRepSuccess.style.display = 'none';
+                submitRepModal.classList.add('open');
+                submitRepModal.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+            };
+
+            window.closeSubmitReportageModal = function() {
+                if (!submitRepModal) return;
+                submitRepModal.classList.remove('open');
+                submitRepModal.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+            };
+
+            window.resetPublicReportageForm = function() {
+                if (submitRepForm) submitRepForm.reset();
+                if (subCoverPreview) { subCoverPreview.style.display = 'none'; subCoverPreview.innerHTML = ''; }
+                if (subGalPreview) { subGalPreview.style.display = 'none'; subGalPreview.innerHTML = ''; }
+                if (subGalCounter) subGalCounter.innerText = '';
+                if (submitRepWrapper) submitRepWrapper.style.display = 'block';
+                if (submitRepSuccess) submitRepSuccess.style.display = 'none';
+            };
+
+            if (submitRepClose) submitRepClose.addEventListener('click', closeSubmitReportageModal);
+            if (submitRepModal) {
+                submitRepModal.addEventListener('click', (e) => {
+                    if (e.target === submitRepModal) closeSubmitReportageModal();
+                });
+            }
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && submitRepModal && submitRepModal.classList.contains('open')) {
+                    closeSubmitReportageModal();
+                }
+            });
+
+            function convertMediaToWebP(file, maxDim = 1400, quality = 0.82) {
+                if (!file || !file.type.startsWith('image/')) return Promise.resolve(file);
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            let w = img.width, h = img.height;
+                            if (w > maxDim || h > maxDim) {
+                                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w; canvas.height = h;
+                            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                            canvas.toBlob((blob) => {
+                                if (!blob) { resolve(file); return; }
+                                const webpName = (file.name || 'reportage').replace(/\.[^/.]+$/, '') + '.webp';
+                                resolve(new File([blob], webpName, { type: 'image/webp' }));
+                            }, 'image/webp', quality);
+                        };
+                        img.onerror = () => resolve(file);
+                        img.src = ev.target.result;
+                    };
+                    reader.onerror = () => resolve(file);
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            async function uploadPublicMediaFile(file) {
+                const webpFile = await convertMediaToWebP(file);
+                try {
+                    if (window.supabase && window.supabase.storage) {
+                        const path = `photos/pending_media_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.webp`;
+                        const { error } = await window.supabase.storage.from('talents').upload(path, webpFile, {
+                            contentType: 'image/webp',
+                            upsert: true
+                        });
+                        if (!error) {
+                            const { data } = window.supabase.storage.from('talents').getPublicUrl(path);
+                            if (data && data.publicUrl) return data.publicUrl;
+                        }
+                    }
+                } catch (e) {}
+                return new Promise((resolve) => {
+                    const r = new FileReader();
+                    r.onload = (ev) => resolve(ev.target.result);
+                    r.readAsDataURL(webpFile);
+                });
+            }
+
+            if (subCoverInput && subCoverPreview) {
+                subCoverInput.addEventListener('change', function() {
+                    if (this.files && this.files[0]) {
+                        const r = new FileReader();
+                        r.onload = (ev) => {
+                            subCoverPreview.style.display = 'grid';
+                            subCoverPreview.innerHTML = `<img src="${ev.target.result}" alt="Couverture">`;
+                        };
+                        r.readAsDataURL(this.files[0]);
+                    } else {
+                        subCoverPreview.style.display = 'none';
+                        subCoverPreview.innerHTML = '';
+                    }
+                });
+            }
+
+            if (subGalInput && subGalPreview) {
+                subGalInput.addEventListener('change', function() {
+                    const files = Array.from(this.files || []);
+                    if (files.length === 0) {
+                        subGalPreview.style.display = 'none';
+                        subGalPreview.innerHTML = '';
+                        if (subGalCounter) subGalCounter.innerText = '';
+                        return;
+                    }
+                    const capped = files.slice(0, 11);
+                    if (subGalCounter) {
+                        subGalCounter.innerText = files.length > 11
+                            ? 'Limite atteinte : 11 photos supplémentaires retenues (max 12 photos avec la couverture).'
+                            : `${capped.length} photo(s) supplémentaire(s) prête(s) (max 12 au total).`;
+                        subGalCounter.style.color = files.length > 11 ? '#B45309' : '#0E813F';
+                    }
+                    subGalPreview.style.display = 'grid';
+                    subGalPreview.innerHTML = '';
+                    capped.forEach(f => {
+                        const r = new FileReader();
+                        r.onload = (ev) => {
+                            const img = document.createElement('img');
+                            img.src = ev.target.result;
+                            subGalPreview.appendChild(img);
+                        };
+                        r.readAsDataURL(f);
+                    });
+                });
+            }
+
+            if (submitRepForm) {
+                submitRepForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const btn = document.getElementById('btn-submit-public-reportage');
+                    const origLabel = btn ? btn.innerText : 'Envoyer pour validation';
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.innerText = 'Envoi des photos WebP...';
+                    }
+
+                    const title = document.getElementById('sub-m-title').value.trim();
+                    const category = document.getElementById('sub-m-cat').value;
+                    const event_date = document.getElementById('sub-m-date').value.trim();
+                    const author = document.getElementById('sub-m-author').value.trim();
+                    const contact = document.getElementById('sub-m-contact').value.trim();
+                    const summary = document.getElementById('sub-m-summary').value.trim();
+                    const article = document.getElementById('sub-m-article').value.trim();
+
+                    let image_url = 'assets/images/tourisme-hero.webp';
+                    if (subCoverInput && subCoverInput.files && subCoverInput.files[0]) {
+                        image_url = await uploadPublicMediaFile(subCoverInput.files[0]);
+                    }
+
+                    const gallery_urls = [];
+                    if (subGalInput && subGalInput.files && subGalInput.files.length > 0) {
+                        const files = Array.from(subGalInput.files).slice(0, 11);
+                        for (let i = 0; i < files.length; i++) {
+                            if (btn) btn.innerText = `Upload photo ${i + 1} / ${files.length}...`;
+                            const u = await uploadPublicMediaFile(files[i]);
+                            if (u) gallery_urls.push(u);
+                        }
+                    }
+
+                    const pendingId = 'pend_med_' + Date.now();
+                    const payload = {
+                        pending_id: pendingId,
+                        status: 'pending',
+                        title,
+                        category,
+                        event_date,
+                        author,
+                        contact,
+                        summary,
+                        article,
+                        image_url,
+                        gallery_urls: gallery_urls.slice(0, 11),
+                        submitted_at: new Date().toISOString()
+                    };
+
+                    try {
+                        if (window.supabase) {
+                            await window.supabase.from('messages').insert([{
+                                type: 'media_pending',
+                                contact_email: contact,
+                                payload: payload
+                            }]);
+                        }
+                    } catch (err) {
+                        console.warn('[Submit Reportage] Supabase notice:', err);
+                    }
+
+                    try {
+                        const existing = JSON.parse(localStorage.getItem('ep_pending_medias') || '[]');
+                        existing.unshift(payload);
+                        localStorage.setItem('ep_pending_medias', JSON.stringify(existing));
+                    } catch (e) {}
+
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerText = origLabel;
+                    }
+                    submitRepForm.reset();
+                    if (subCoverPreview) { subCoverPreview.style.display = 'none'; subCoverPreview.innerHTML = ''; }
+                    if (subGalPreview) { subGalPreview.style.display = 'none'; subGalPreview.innerHTML = ''; }
+                    if (subGalCounter) subGalCounter.innerText = '';
+                    if (submitRepWrapper) submitRepWrapper.style.display = 'none';
+                    if (submitRepSuccess) submitRepSuccess.style.display = 'block';
+                });
+            }
         });
     </script>
 </body>

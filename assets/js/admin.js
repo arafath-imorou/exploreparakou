@@ -128,6 +128,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         loadPendingAgenda();
         loadAgenda();
         loadHistoire();
+        loadPendingMedias();
         loadMedias();
         loadMessages();
     }
@@ -1154,6 +1155,199 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 8. MODULE REPORTAGES & ACTUALITÉS (MÉDIAS — MAX 12 PHOTOS PAR ÉVÉNEMENT)
     // =========================================================================
     let adminReportagesList = [];
+    let pendingMediasItems = [];
+
+    function updatePendingMediasBadges(count) {
+        const sideBadge = document.getElementById('sidebar-pending-medias-badge');
+        const panelBadge = document.getElementById('pending-medias-count');
+        if (sideBadge) {
+            sideBadge.innerText = count;
+            sideBadge.style.display = count > 0 ? 'inline-block' : 'none';
+        }
+        if (panelBadge) {
+            panelBadge.innerText = count === 0 ? '0 en attente' : `${count} en attente`;
+        }
+    }
+
+    async function removePendingMediaSource(item) {
+        if (!item) return;
+        try {
+            if (window.supabase && item.supabase_msg_id) {
+                await window.supabase.from('messages').delete().eq('id', item.supabase_msg_id);
+            }
+        } catch (e) {}
+        try {
+            const localList = JSON.parse(localStorage.getItem('ep_pending_medias') || '[]');
+            const filtered = localList.filter(p => {
+                if (item.pending_id && p.pending_id === item.pending_id) return false;
+                if (p.title === item.title && p.event_date === item.event_date) return false;
+                return true;
+            });
+            localStorage.setItem('ep_pending_medias', JSON.stringify(filtered));
+        } catch (e) {}
+    }
+
+    window.loadPendingMedias = async function () {
+        const tbody = document.getElementById('pending-medias-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Chargement...</td></tr>';
+
+        const merged = [];
+        const seen = new Set();
+
+        try {
+            if (window.supabase) {
+                const res = await window.supabase.from('messages').select('*').eq('type', 'media_pending').order('created_at', { ascending: false });
+                if (!res.error && Array.isArray(res.data)) {
+                    res.data.forEach(row => {
+                        const p = row.payload || {};
+                        const key = p.pending_id || `${p.title}_${p.event_date}`;
+                        if (!seen.has(key)) {
+                            seen.add(key);
+                            merged.push({
+                                supabase_msg_id: row.id,
+                                pending_id: p.pending_id || ('sup_med_' + row.id),
+                                title: p.title || 'Sans titre',
+                                category: p.category || 'Actualités de la Ville',
+                                event_date: p.event_date || '',
+                                author: p.author || 'Contributeur',
+                                contact: p.contact || row.contact_email || '-',
+                                summary: p.summary || '',
+                                article: p.article || '',
+                                image_url: p.image_url || 'assets/images/tourisme-hero.webp',
+                                gallery_urls: Array.isArray(p.gallery_urls) ? p.gallery_urls.slice(0, 11) : []
+                            });
+                        }
+                    });
+                }
+            }
+        } catch (e) {}
+
+        try {
+            const localList = JSON.parse(localStorage.getItem('ep_pending_medias') || '[]');
+            if (Array.isArray(localList)) {
+                localList.forEach(p => {
+                    const key = p.pending_id || `${p.title}_${p.event_date}`;
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        merged.push({
+                            supabase_msg_id: null,
+                            pending_id: p.pending_id || ('loc_med_' + Date.now()),
+                            title: p.title || 'Sans titre',
+                            category: p.category || 'Actualités de la Ville',
+                            event_date: p.event_date || '',
+                            author: p.author || 'Contributeur',
+                            contact: p.contact || '-',
+                            summary: p.summary || '',
+                            article: p.article || '',
+                            image_url: p.image_url || 'assets/images/tourisme-hero.webp',
+                            gallery_urls: Array.isArray(p.gallery_urls) ? p.gallery_urls.slice(0, 11) : []
+                        });
+                    }
+                });
+            }
+        } catch (e) {}
+
+        pendingMediasItems = merged;
+        updatePendingMediasBadges(merged.length);
+
+        if (merged.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#64748B;">Aucun reportage en attente de validation pour le moment.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = '';
+        merged.forEach((item, idx) => {
+            const totalPhotos = Math.min(12, 1 + (item.gallery_urls ? item.gallery_urls.length : 0));
+            tbody.innerHTML += `
+                <tr>
+                    <td><img src="${item.image_url}" style="width: 58px; height: 44px; border-radius:6px; object-fit: cover; border:1px solid #E2E8F0;"></td>
+                    <td><strong>${item.title}</strong><br><small style="color:#0E813F; font-weight:700;">${item.category}</small> • <small style="color:#64748B;">${item.event_date || 'Parakou'}</small></td>
+                    <td><strong>${item.author}</strong><br><small style="color:#475569;">${item.contact}</small><br><small style="color:#B45309; font-weight:700;">${totalPhotos} / 12 photo(s)</small></td>
+                    <td>
+                        <div style="display:flex; flex-direction:column; gap:6px; min-width:130px;">
+                            <button type="button" class="action-btn" style="background:#07220E; color:#E2B13C; border:1px solid #07220E; font-weight:700; padding:6px 10px; border-radius:6px; cursor:pointer;" onclick="approvePendingMedia(${idx})">Valider & Publier</button>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="action-btn edit" style="flex:1; margin:0;" onclick="editPendingMedia(${idx})">Éditer</button>
+                                <button type="button" class="action-btn del" style="flex:1;" onclick="rejectPendingMedia(${idx})">Refuser</button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>`;
+        });
+    };
+
+    window.approvePendingMedia = async function (idx) {
+        const item = pendingMediasItems[idx];
+        if (!item) return;
+
+        const reportagePayload = {
+            id: 'rep_' + Date.now(),
+            title: item.title,
+            category: item.category,
+            event_date: item.event_date,
+            summary: item.summary,
+            article: item.article,
+            image_url: item.image_url,
+            gallery_urls: (item.gallery_urls || []).slice(0, 11),
+            updated_at: new Date().toISOString()
+        };
+
+        try {
+            if (window.supabase) {
+                const res = await window.supabase.from('medias').insert([reportagePayload]);
+                if (res.error) {
+                    await window.supabase.from('messages').insert([{
+                        type: 'media_reportage',
+                        contact_email: item.category,
+                        payload: reportagePayload
+                    }]);
+                }
+            }
+        } catch (e) {}
+
+        syncLiveWebsite('medias', reportagePayload, 'upsert');
+        await removePendingMediaSource(item);
+
+        showToast("Reportage validé et publié sur la page Médias !");
+        loadPendingMedias();
+        loadMedias();
+    };
+
+    window.editPendingMedia = function (idx) {
+        const item = pendingMediasItems[idx];
+        if (!item) return;
+
+        document.getElementById('med-id').value = '';
+        const pendInput = document.getElementById('med-pending-source-id');
+        if (pendInput) pendInput.value = String(idx);
+        document.getElementById('med-title').value = item.title || '';
+        document.getElementById('med-cat').value = item.category || 'Actualités de la Ville';
+        if (document.getElementById('med-date')) document.getElementById('med-date').value = item.event_date || '';
+        if (document.getElementById('med-summary')) document.getElementById('med-summary').value = item.summary || '';
+        if (document.getElementById('med-article')) document.getElementById('med-article').value = item.article || '';
+        if (document.getElementById('med-gallery-old')) document.getElementById('med-gallery-old').value = JSON.stringify(item.gallery_urls || []);
+        setEditPreview('med', item.image_url);
+
+        if (medGalleryPreview && Array.isArray(item.gallery_urls) && item.gallery_urls.length > 0) {
+            medGalleryPreview.style.display = 'grid';
+            medGalleryPreview.innerHTML = item.gallery_urls.map(u => `<img src="${u}" style="width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:6px; border:1px solid #CBD5E1;">`).join('');
+            if (medGalleryCounter) medGalleryCounter.innerText = `${item.gallery_urls.length} photo(s) supplémentaire(s) chargée(s).`;
+        }
+        const formEl = document.getElementById('media-form');
+        if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast("Reportage chargé dans le formulaire. Publiez pour valider.");
+    };
+
+    window.rejectPendingMedia = async function (idx) {
+        const item = pendingMediasItems[idx];
+        if (!item) return;
+        if (!confirm(`Refuser et supprimer le reportage "${item.title}" ?`)) return;
+
+        await removePendingMediaSource(item);
+        showToast("Reportage refusé et retiré de la file d'attente.");
+        loadPendingMedias();
+    };
 
     const medGalleryInput = document.getElementById('med-gallery-upload');
     const medGalleryPreview = document.getElementById('med-gallery-preview');
@@ -1381,6 +1575,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             const modeInput = document.getElementById('med-storage-mode');
             if (modeInput) modeInput.value = '';
 
+            const pendMedInput = document.getElementById('med-pending-source-id');
+            const pendMedIdx = pendMedInput && pendMedInput.value !== '' ? parseInt(pendMedInput.value, 10) : -1;
+            if (pendMedIdx >= 0 && pendingMediasItems[pendMedIdx]) {
+                await removePendingMediaSource(pendingMediasItems[pendMedIdx]);
+                pendMedInput.value = '';
+                loadPendingMedias();
+            }
+
             window.cancelEditing('medias');
             loadMedias();
         });
@@ -1451,7 +1653,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 if (!error && Array.isArray(data)) {
                     data.forEach(m => {
-                        if (m.type === 'agenda_pending' || m.type === 'talent_pending' || m.type === 'media_reportage') return;
+                        if (m.type === 'agenda_pending' || m.type === 'talent_pending' || m.type === 'media_reportage' || m.type === 'media_pending') return;
                         const p = m.payload || {};
                         const key = p.msg_id || String(m.id);
                         if (!seen.has(key)) {

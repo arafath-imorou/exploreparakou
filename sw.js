@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v18-medias-reportages';
+const CACHE_NAME = 'explore-parakou-v19-medias-submission';
 
 const PRECACHE_ASSETS = [
     './',
