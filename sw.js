@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v14-culture-uniform-spaces';
+const CACHE_NAME = 'explore-parakou-v15-social-floating-dock';
 
 const PRECACHE_ASSETS = [
     './',

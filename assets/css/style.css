@@ -5369,16 +5369,17 @@ main {
 }
 
 .footer-social-btn {
-    padding: 7px 16px !important;
+    padding: 8px 16px !important;
     border-radius: 9999px !important;
-    background: rgba(255, 255, 255, 0.08) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid rgba(212, 160, 23, 0.4) !important;
     color: #ffffff !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
+    gap: 8px !important;
     font-size: 0.86rem !important;
-    font-weight: 600 !important;
+    font-weight: 700 !important;
     letter-spacing: 0.02em !important;
     transition: all 0.25s ease !important;
     text-decoration: none !important;
@@ -5386,12 +5387,94 @@ main {
     height: auto !important;
 }
 
+.footer-social-btn svg {
+    width: 17px;
+    height: 17px;
+    fill: currentColor;
+    flex-shrink: 0;
+}
+
 .footer-social-btn:hover {
     background: var(--color-accent) !important;
     color: #07220E !important;
     transform: translateY(-2px) !important;
-    box-shadow: 0 4px 12px rgba(212, 160, 23, 0.35) !important;
+    box-shadow: 0 4px 14px rgba(212, 160, 23, 0.4) !important;
     border-color: var(--color-accent) !important;
+}
+
+/* Barre Flottante Réseaux Sociaux (En haut à droite du site) */
+.floating-social-dock {
+    position: fixed;
+    top: 98px;
+    right: 18px;
+    z-index: 950;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 9999px;
+    background: rgba(7, 34, 14, 0.9);
+    border: 1px solid rgba(212, 160, 23, 0.55);
+    box-shadow: 0 8px 26px rgba(7, 34, 14, 0.32);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.floating-social-dock:hover {
+    box-shadow: 0 12px 32px rgba(7, 34, 14, 0.42);
+}
+
+.floating-social-link {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    text-decoration: none;
+    transition: all 0.22s ease;
+}
+
+.floating-social-link svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+    display: block;
+}
+
+.floating-social-link:hover {
+    background: #D4A017;
+    color: #07220E;
+    border-color: #E2B13C;
+    transform: translateY(-2px) scale(1.06);
+}
+
+@media (max-width: 900px) {
+    .floating-social-dock {
+        top: 66px;
+        right: 12px;
+        padding: 5px 8px;
+        gap: 6px;
+    }
+
+    .floating-social-link {
+        width: 32px;
+        height: 32px;
+    }
+
+    .floating-social-link svg {
+        width: 15px;
+        height: 15px;
+    }
+}
+
+body.menu-open .floating-social-dock {
+    opacity: 0;
+    pointer-events: none;
 }
 
 .mobile-menu-toggle {
