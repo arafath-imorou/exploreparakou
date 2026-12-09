@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v24-visible-close-buttons';
+const CACHE_NAME = 'explore-parakou-v25-modal-zindex-fix';
 
 const PRECACHE_ASSETS = [
     './',

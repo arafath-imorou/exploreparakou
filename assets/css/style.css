@@ -5746,10 +5746,31 @@ body.menu-open .floating-social-dock {
 }
 
 /* =========================================================
-   BOUTONS FERMER HAUTE VISIBILITÉ (TOUT LE SITE)
-   Garantit des boutons "× Fermer" immédiatement lisibles
-   sur fond clair, sombre ou photo, sur PC et Mobile.
+   BOUTONS FERMER HAUTE VISIBILITÉ & Z-INDEX MODALES (TOUT LE SITE)
+   Place TOUTES les modales AU-DESSUS du header (z-index: 10000)
+   et garantit des boutons "× Fermer" 100% visibles partout.
    ========================================================= */
+.agenda-modal-backdrop,
+.lieu-modal-overlay,
+.invest-modal-overlay,
+.reportage-modal-overlay,
+.talent-modal-overlay,
+#msgModal {
+    z-index: 99999 !important;
+    padding: 20px 16px !important;
+    box-sizing: border-box !important;
+}
+
+.agenda-modal-container,
+.lieu-modal-card,
+.invest-modal-box,
+.reportage-modal-card,
+.talent-modal-card {
+    max-height: 90dvh !important;
+    overflow-y: auto !important;
+    position: relative !important;
+}
+
 .agenda-modal-close-btn,
 .lieu-modal-close,
 .invest-modal-close,
@@ -5777,7 +5798,7 @@ body.menu-open .floating-social-dock {
     cursor: pointer !important;
     opacity: 1 !important;
     visibility: visible !important;
-    z-index: 80 !important;
+    z-index: 100000 !important;
     touch-action: manipulation !important;
     transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease !important;
 }
