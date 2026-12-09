@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v22-secret-admin-trigger';
+const CACHE_NAME = 'explore-parakou-v23-investir-real-data';
 
 const PRECACHE_ASSETS = [
     './',
