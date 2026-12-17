@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v25-modal-zindex-fix';
+const CACHE_NAME = 'explore-parakou-v26-slogan-benin';
 
 const PRECACHE_ASSETS = [
     './',
