@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v26-slogan-benin';
+const CACHE_NAME = 'explore-parakou-v27-proposer-talent-page';
 
 const PRECACHE_ASSETS = [
     './',

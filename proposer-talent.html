@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Inscription Talent | Explore Parakou</title>
+    <meta name="description" content="Formulaire officiel d'inscription à l'annuaire des Talents & Savoir-Faire d'Explore Parakou.">
+    <link rel="preload" href="assets/fonts/Aptos.woff" as="font" type="font/woff" crossorigin>
+    <link rel="preload" href="assets/fonts/Aptos-Bold.woff" as="font" type="font/woff" crossorigin>
+    <style>
+        @font-face {
+            font-family: 'Aptos';
+            src: url('assets/fonts/Aptos.woff') format('woff');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'Aptos';
+            src: url('assets/fonts/Aptos-Bold.woff') format('woff');
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Aptos', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(160deg, #07220E 0%, #0D3318 45%, #F4F7F4 45.2%, #F4F7F4 100%);
+            min-height: 100vh;
+            color: #1E293B;
+            padding: 28px 16px 48px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .standalone-wrap {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        .brand-top {
+            text-align: center;
+            margin-bottom: 24px;
+            color: #FFFFFF;
+        }
+
+        .brand-top img {
+            height: 58px;
+            width: auto;
+            display: inline-block;
+            margin-bottom: 12px;
+        }
+
+        .brand-pill {
+            display: inline-block;
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #E2B13C;
+            background: rgba(226, 177, 60, 0.14);
+            border: 1px solid rgba(226, 177, 60, 0.4);
+            padding: 5px 14px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+
+        .brand-top h1 {
+            margin: 0 0 8px;
+            font-size: clamp(1.55rem, 4vw, 2.15rem);
+            font-weight: 700;
+            line-height: 1.2;
+            color: #FFFFFF;
+        }
+
+        .brand-top p {
+            margin: 0 auto;
+            max-width: 560px;
+            font-size: 0.96rem;
+            color: rgba(255, 255, 255, 0.85);
+            line-height: 1.55;
+        }
+
+        .form-card {
+            background: #FFFFFF;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(7, 34, 14, 0.18);
+            overflow: hidden;
+            border: 1px solid rgba(7, 34, 14, 0.08);
+        }
+
+        .form-card-body {
+            padding: 30px 28px;
+        }
+
+        .info-banner {
+            background: #FEF9E7;
+            border: 1px solid rgba(212, 160, 23, 0.35);
+            border-left: 4px solid #D4A017;
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-size: 0.9rem;
+            color: #334155;
+            line-height: 1.55;
+            margin-bottom: 24px;
+        }
+
+        .info-banner strong {
+            color: #07220E;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field.full {
+            grid-column: 1 / -1;
+        }
+
+        .field label {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #07220E;
+        }
+
+        .field input[type="text"],
+        .field input[type="url"],
+        .field select,
+        .field textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid #CBD5E1;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 16px;
+            color: #0F172A;
+            background: #FFFFFF;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .field input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 1.5px dashed #94A3B8;
+            border-radius: 10px;
+            background: #F8FAFC;
+            font-family: inherit;
+            font-size: 0.92rem;
+            cursor: pointer;
+        }
+
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            outline: none;
+            border-color: #07220E;
+            box-shadow: 0 0 0 3px rgba(7, 34, 14, 0.12);
+        }
+
+        .field textarea {
+            resize: vertical;
+            min-height: 110px;
+        }
+
+        .img-preview {
+            display: none;
+            align-items: center;
+            gap: 14px;
+            margin-top: 10px;
+            padding: 10px 12px;
+            background: #F0FDF4;
+            border: 1px solid #BBF7D0;
+            border-radius: 12px;
+        }
+
+        .img-preview img {
+            width: 64px;
+            height: 64px;
+            border-radius: 10px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .submit-btn {
+            width: 100%;
+            margin-top: 24px;
+            padding: 15px 24px;
+            border: none;
+            border-radius: 12px;
+            background: #07220E;
+            color: #E2B13C;
+            font-family: inherit;
+            font-size: 1.02rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            min-height: 52px;
+            touch-action: manipulation;
+            transition: background 0.2s, transform 0.15s;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            background: #0E3A19;
+            transform: translateY(-1px);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .error-box {
+            display: none;
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+            color: #991B1B;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+
+        .success-box {
+            display: none;
+            text-align: center;
+            padding: 24px 12px;
+        }
+
+        .success-badge {
+            display: inline-block;
+            background: #ECFDF5;
+            color: #065F46;
+            border: 1px solid #A7F3D0;
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .success-box h2 {
+            margin: 0 0 10px;
+            font-size: 1.5rem;
+            color: #07220E;
+        }
+
+        .success-box p {
+            margin: 0 auto 24px;
+            max-width: 480px;
+            font-size: 0.96rem;
+            color: #475569;
+            line-height: 1.6;
+        }
+
+        .btn-secondary {
+            display: inline-block;
+            padding: 13px 22px;
+            border-radius: 10px;
+            border: 1.5px solid #07220E;
+            background: #FFFFFF;
+            color: #07220E;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            min-height: 46px;
+        }
+
+        .btn-secondary:hover {
+            background: #07220E;
+            color: #E2B13C;
+        }
+
+        .mini-footer {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 0.84rem;
+            color: #64748B;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 20px 12px 36px;
+            }
+            .form-card-body {
+                padding: 22px 16px;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+        }
+    </style>
+    <link rel="dns-prefetch" href="https://ampktfwcpopkomrsckjm.supabase.co">
+</head>
+
+<body>
+    <main class="standalone-wrap">
+        <div class="brand-top">
+            <img src="assets/images/logo.webp" alt="Explore Parakou">
+            <div><span class="brand-pill">Annuaire Officiel des Talents • Parakou</span></div>
+            <h1>Inscrire un Talent de Parakou</h1>
+            <p>Renseignez ce formulaire pour figurer dans l'annuaire officiel des talents, créateurs, entrepreneurs et savoir-faire de Parakou.</p>
+        </div>
+
+        <section class="form-card">
+            <div class="form-card-body">
+                <div id="talent-form-wrapper">
+                    <div class="info-banner">
+                        <strong>Validation éditoriale :</strong> Une fois soumis, votre profil est transmis à l'équipe éditoriale d'Explore Parakou pour vérification avant publication officielle.
+                    </div>
+
+                    <form id="standalone-talent-form">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="sub-t-name">Nom complet ou Nom d'artiste *</label>
+                                <input type="text" id="sub-t-name" required placeholder="Ex : Bio SIKA / Aminata K.">
+                            </div>
+
+                            <div class="field">
+                                <label for="sub-t-cat">Domaine de compétence *</label>
+                                <select id="sub-t-cat" required>
+                                    <option value="Artisanat & Métiers d'art">Artisanat & Métiers d'art</option>
+                                    <option value="Entrepreneuriat & Business">Entrepreneuriat & Business</option>
+                                    <option value="Tech, Numérique & Innovation">Tech, Numérique & Innovation</option>
+                                    <option value="Arts, Musique & Spectacle">Arts, Musique & Spectacle</option>
+                                    <option value="Mode, Stylisme & Beauté">Mode, Stylisme & Beauté</option>
+                                    <option value="Photographie, Vidéo & Médias">Photographie, Vidéo & Médias</option>
+                                    <option value="Gastronomie & Agro-alimentaire">Gastronomie & Agro-alimentaire</option>
+                                    <option value="Sport & Performance">Sport & Performance</option>
+                                    <option value="Éducation, Sciences & Recherche">Éducation, Sciences & Recherche</option>
+                                    <option value="Santé & Bien-être">Santé & Bien-être</option>
+                                    <option value="Architecture, BTP & Ingénierie">Architecture, BTP & Ingénierie</option>
+                                    <option value="Leadership, Social & Environnement">Leadership, Social & Environnement</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label for="sub-t-role">Métier / Spécialité précise *</label>
+                                <input type="text" id="sub-t-role" required placeholder="Ex : Maître Tisserand, Développeur Web, Styliste...">
+                            </div>
+
+                            <div class="field">
+                                <label for="sub-t-quarter">Quartier / Zone à Parakou *</label>
+                                <input type="text" id="sub-t-quarter" required placeholder="Ex : Albarika, Titirou, Zongo, Guéma...">
+                            </div>
+
+                            <div class="field">
+                                <label for="sub-t-contact">Contact (Téléphone / WhatsApp ou Email) *</label>
+                                <input type="text" id="sub-t-contact" required placeholder="Ex : +229 01 XX XX XX XX ou email@domaine.bj">
+                            </div>
+
+                            <div class="field">
+                                <label for="sub-t-link">Lien portfolio / Réseau social (optionnel)</label>
+                                <input type="url" id="sub-t-link" placeholder="https://...">
+                            </div>
+
+                            <div class="field full">
+                                <label for="sub-t-desc">Présentation, parcours & réalisations *</label>
+                                <textarea id="sub-t-desc" rows="4" required placeholder="Présentez votre savoir-faire, vos réalisations marquantes et ce qui vous distingue..."></textarea>
+                            </div>
+
+                            <div class="field full">
+                                <label for="sub-t-img">Photo de profil (recommandé — convertie automatiquement en WebP)</label>
+                                <input type="file" id="sub-t-img" accept="image/*">
+                                <div class="img-preview" id="sub-t-img-preview"></div>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btn-submit-talent" class="submit-btn">Envoyer ma candidature</button>
+                        <div id="talent-error-box" class="error-box"></div>
+                    </form>
+                </div>
+
+                <div id="talent-success-box" class="success-box">
+                    <span class="success-badge">Candidature enregistrée</span>
+                    <h2>Merci ! Votre profil a bien été transmis</h2>
+                    <p>
+                        Votre fiche talent est désormais <strong>en instance de validation</strong> auprès de l'équipe Explore Parakou. Vous serez informé dès sa mise en ligne officielle.
+                    </p>
+                    <button type="button" id="btn-new-talent" class="btn-secondary">Inscrire un autre talent</button>
+                </div>
+            </div>
+        </section>
+
+        <footer class="mini-footer">
+            &copy; 2026 <strong>Explore Parakou</strong> — Cœur Battant du Bénin • Propulsé par <strong>ITA INNOVATE</strong>
+        </footer>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="assets/js/supabaseClient.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('standalone-talent-form');
+            const formWrapper = document.getElementById('talent-form-wrapper');
+            const successBox = document.getElementById('talent-success-box');
+            const errorBox = document.getElementById('talent-error-box');
+            const imgInput = document.getElementById('sub-t-img');
+            const imgPreview = document.getElementById('sub-t-img-preview');
+            const submitBtn = document.getElementById('btn-submit-talent');
+            const newBtn = document.getElementById('btn-new-talent');
+
+            function convertTalentPhotoToWebP(file, maxDim = 1200, quality = 0.84) {
+                if (!file || !file.type.startsWith('image/')) return Promise.resolve(file);
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            let w = img.width, h = img.height;
+                            if (w > maxDim || h > maxDim) {
+                                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w;
+                            canvas.height = h;
+                            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                            canvas.toBlob((blob) => {
+                                if (!blob) { resolve(file); return; }
+                                const webpName = (file.name || 'talent').replace(/\.[^/.]+$/, '') + '.webp';
+                                resolve(new File([blob], webpName, { type: 'image/webp' }));
+                            }, 'image/webp', quality);
+                        };
+                        img.onerror = () => resolve(file);
+                        img.src = ev.target.result;
+                    };
+                    reader.onerror = () => resolve(file);
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            if (imgInput && imgPreview) {
+                imgInput.addEventListener('change', async function () {
+                    if (this.files && this.files[0]) {
+                        const webpFile = await convertTalentPhotoToWebP(this.files[0]);
+                        const reader = new FileReader();
+                        reader.onload = (evt) => {
+                            const kb = Math.round(webpFile.size / 1024);
+                            imgPreview.style.display = 'flex';
+                            imgPreview.innerHTML = `
+                                <img src="${evt.target.result}" alt="Aperçu photo">
+                                <div>
+                                    <div style="font-size:0.88rem; font-weight:700; color:#07220E;">Photo prête (Format WebP)</div>
+                                    <div style="font-size:0.8rem; color:#475569;">Optimisée automatiquement (~${kb} Ko)</div>
+                                </div>
+                            `;
+                        };
+                        reader.readAsDataURL(webpFile);
+                    } else {
+                        imgPreview.style.display = 'none';
+                        imgPreview.innerHTML = '';
+                    }
+                });
+            }
+
+            if (newBtn) {
+                newBtn.addEventListener('click', () => {
+                    form.reset();
+                    imgPreview.style.display = 'none';
+                    imgPreview.innerHTML = '';
+                    errorBox.style.display = 'none';
+                    successBox.style.display = 'none';
+                    formWrapper.style.display = 'block';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            }
+
+            if (form) {
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    errorBox.style.display = 'none';
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = 'Envoi en cours...';
+
+                    const name = document.getElementById('sub-t-name').value.trim();
+                    const category = document.getElementById('sub-t-cat').value;
+                    const specialty = document.getElementById('sub-t-role').value.trim();
+                    const quarter = document.getElementById('sub-t-quarter').value.trim();
+                    const contact = document.getElementById('sub-t-contact').value.trim();
+                    const page_link = document.getElementById('sub-t-link').value.trim();
+                    const description = document.getElementById('sub-t-desc').value.trim();
+                    const role = `${category} • ${specialty}`;
+
+                    const client = window.epSupabase || window.supabase;
+                    let image_url = 'assets/images/portrait.webp';
+
+                    if (imgInput && imgInput.files && imgInput.files[0]) {
+                        try {
+                            const webpFile = await convertTalentPhotoToWebP(imgInput.files[0]);
+                            let uploaded = false;
+                            if (client && client.storage) {
+                                const filePath = `photos/pending_talent_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.webp`;
+                                const { error: upErr } = await client.storage.from('talents').upload(filePath, webpFile, {
+                                    contentType: 'image/webp',
+                                    upsert: true
+                                });
+                                if (!upErr) {
+                                    const { data: pub } = client.storage.from('talents').getPublicUrl(filePath);
+                                    if (pub && pub.publicUrl) {
+                                        image_url = pub.publicUrl;
+                                        uploaded = true;
+                                    }
+                                }
+                            }
+                            if (!uploaded) {
+                                image_url = await new Promise((resolve) => {
+                                    const r = new FileReader();
+                                    r.onload = (ev) => resolve(ev.target.result);
+                                    r.readAsDataURL(webpFile);
+                                });
+                            }
+                        } catch (err) {
+                            console.warn('[Proposer Talent] Image fallback:', err);
+                        }
+                    }
+
+                    const pendingId = 'pend_tal_' + Date.now();
+                    const submissionPayload = {
+                        pending_id: pendingId,
+                        status: 'pending',
+                        name,
+                        category,
+                        specialty,
+                        role,
+                        quarter,
+                        contact,
+                        page_link,
+                        description,
+                        image_url,
+                        submitted_at: new Date().toISOString()
+                    };
+
+                    let sentToSupabase = false;
+                    try {
+                        if (client && typeof client.from === 'function') {
+                            const { error } = await client.from('messages').insert([{
+                                type: 'talent_pending',
+                                contact_email: contact,
+                                payload: submissionPayload
+                            }]);
+                            if (!error) sentToSupabase = true;
+                            else console.error('[Proposer Talent] Supabase error:', error);
+                        }
+                    } catch (supErr) {
+                        console.error('[Proposer Talent] Exception:', supErr);
+                    }
+
+                    try {
+                        const existing = JSON.parse(localStorage.getItem('ep_pending_talents') || '[]');
+                        existing.unshift(submissionPayload);
+                        localStorage.setItem('ep_pending_talents', JSON.stringify(existing));
+                    } catch (_) {}
+
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Envoyer ma candidature';
+
+                    if (sentToSupabase) {
+                        form.reset();
+                        imgPreview.style.display = 'none';
+                        imgPreview.innerHTML = '';
+                        formWrapper.style.display = 'none';
+                        successBox.style.display = 'block';
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    } else {
+                        errorBox.textContent = 'Impossible de joindre le serveur pour le moment. Vérifiez votre connexion internet et réessayez.';
+                        errorBox.style.display = 'block';
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>
