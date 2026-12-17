@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v28-admin-copy-talent-link';
+const CACHE_NAME = 'explore-parakou-v29-talent-contact-email-split';
 
 const PRECACHE_ASSETS = [
     './',

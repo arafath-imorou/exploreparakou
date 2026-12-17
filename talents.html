@@ -661,10 +661,14 @@
                                 <input type="text" id="sub-t-quarter" required placeholder="Ex: Albarika, Titirou, Zongo, Guéma...">
                             </div>
                             <div class="talent-field">
-                                <label for="sub-t-contact">Contact (Téléphone / WhatsApp ou Email) *</label>
-                                <input type="text" id="sub-t-contact" required placeholder="Ex: +229 01 XX XX XX XX ou email@domaine.bj">
+                                <label for="sub-t-contact">Contact / WhatsApp *</label>
+                                <input type="tel" id="sub-t-contact" required placeholder="Ex: +229 01 XX XX XX XX">
                             </div>
                             <div class="talent-field">
+                                <label for="sub-t-email">Email (optionnel)</label>
+                                <input type="email" id="sub-t-email" placeholder="Ex: nom@domaine.bj">
+                            </div>
+                            <div class="talent-field full">
                                 <label for="sub-t-link">Lien portfolio / Réseau social (optionnel)</label>
                                 <input type="url" id="sub-t-link" placeholder="https://...">
                             </div>
@@ -1055,9 +1059,11 @@
                     const specialty = document.getElementById('sub-t-role').value.trim();
                     const quarter = document.getElementById('sub-t-quarter').value.trim();
                     const contact = document.getElementById('sub-t-contact').value.trim();
+                    const email = (document.getElementById('sub-t-email')?.value || '').trim();
                     const page_link = document.getElementById('sub-t-link').value.trim();
                     const description = document.getElementById('sub-t-desc').value.trim();
                     const role = `${category} • ${specialty}`;
+                    const contactSummary = email ? `${contact} | ${email}` : contact;
 
                     let image_url = 'assets/images/portrait.webp';
                     if (subTImgInput && subTImgInput.files && subTImgInput.files[0]) {
@@ -1100,6 +1106,7 @@
                         role,
                         quarter,
                         contact,
+                        email,
                         page_link,
                         description,
                         image_url,
@@ -1110,7 +1117,7 @@
                         if (window.supabase) {
                             await window.supabase.from('messages').insert([{
                                 type: 'talent_pending',
-                                contact_email: contact,
+                                contact_email: contactSummary,
                                 payload: submissionPayload
                             }]);
                         }

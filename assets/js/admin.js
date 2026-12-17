@@ -453,6 +453,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 role: p.role || p.category || 'Talent',
                                 quarter: p.quarter || 'Parakou',
                                 contact: p.contact || row.contact_email || '-',
+                                email: p.email || '',
                                 page_link: p.page_link || '',
                                 description: p.description || '',
                                 image_url: p.image_url || 'assets/images/portrait.webp'
@@ -481,6 +482,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             role: p.role || p.category || 'Talent',
                             quarter: p.quarter || 'Parakou',
                             contact: p.contact || '-',
+                            email: p.email || '',
                             page_link: p.page_link || '',
                             description: p.description || '',
                             image_url: p.image_url || 'assets/images/portrait.webp'
@@ -506,7 +508,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <td><img src="${item.image_url}" style="width: 50px; height: 50px; border-radius:8px; object-fit: cover; border:1px solid #E2E8F0;"></td>
                     <td><strong>${item.name}</strong><br><small style="color:#0E813F; font-weight:700;">${item.category}</small></td>
                     <td><strong>${item.specialty || item.role}</strong><br><small style="color:#64748B;">${descShort}</small></td>
-                    <td><strong>${item.quarter}</strong><br><small style="color:#475569;">${item.contact}</small></td>
+                    <td><strong>${item.quarter}</strong><br><small style="color:#475569;">${item.contact}</small>${item.email ? `<br><small style="color:#64748B;">${item.email}</small>` : ''}</td>
                     <td>
                         <div style="display:flex; flex-direction:column; gap:6px; min-width:130px;">
                             <button type="button" class="action-btn" style="background:#07220E; color:#E2B13C; border:1px solid #07220E; font-weight:700; padding:6px 10px; border-radius:6px; cursor:pointer;" onclick="approvePendingTalent(${idx})">Valider & Publier</button>
