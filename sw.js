@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v29-talent-contact-email-split';
+const CACHE_NAME = 'explore-parakou-v30-admin-init-order-fix';
 
 const PRECACHE_ASSETS = [
     './',

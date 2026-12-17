@@ -31,28 +31,31 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // Gestion de Session Supabase
-    let currentSession = null;
-    try {
-        if (window.supabase && window.supabase.auth) {
-            const { data: { session } } = await window.supabase.auth.getSession();
-            currentSession = session;
+    // Fonction d'initialisation de session appelée en fin de script
+    // (après déclaration de toutes les fonctions window.loadPending* et formulaires)
+    async function initAdminSession() {
+        let currentSession = null;
+        try {
+            if (window.supabase && window.supabase.auth) {
+                const { data: { session } } = await window.supabase.auth.getSession();
+                currentSession = session;
+            }
+        } catch (e) {
+            console.warn("[Admin Auth] Notice session:", e);
         }
-    } catch (e) {
-        console.warn("[Admin Auth] Notice session:", e);
-    }
 
-    if (currentSession) { 
-        showDashboard(); 
-    } else { 
-        showLogin(); 
-    }
+        if (currentSession) {
+            showDashboard();
+        } else {
+            showLogin();
+        }
 
-    if (window.supabase && window.supabase.auth) {
-        window.supabase.auth.onAuthStateChange((event, session) => {
-            if (event === 'SIGNED_IN') showDashboard();
-            if (event === 'SIGNED_OUT') showLogin();
-        });
+        if (window.supabase && window.supabase.auth) {
+            window.supabase.auth.onAuthStateChange((event, session) => {
+                if (event === 'SIGNED_IN') showDashboard();
+                if (event === 'SIGNED_OUT') showLogin();
+            });
+        }
     }
 
     if (loginForm) {
@@ -121,16 +124,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     function loadAllData() {
-        loadPendingTalents();
-        loadTalents();
-        loadTourisme();
-        loadCulture();
-        loadPendingAgenda();
-        loadAgenda();
-        loadHistoire();
-        loadPendingMedias();
-        loadMedias();
-        loadMessages();
+        if (typeof window.loadPendingTalents === 'function') window.loadPendingTalents();
+        if (typeof loadTalents === 'function') loadTalents();
+        if (typeof loadTourisme === 'function') loadTourisme();
+        if (typeof loadCulture === 'function') loadCulture();
+        if (typeof window.loadPendingAgenda === 'function') window.loadPendingAgenda();
+        if (typeof loadAgenda === 'function') loadAgenda();
+        if (typeof loadHistoire === 'function') loadHistoire();
+        if (typeof window.loadPendingMedias === 'function') window.loadPendingMedias();
+        if (typeof loadMedias === 'function') loadMedias();
+        if (typeof window.loadMessages === 'function') window.loadMessages();
     }
 
     // =========================================================================
@@ -1954,4 +1957,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (cancelBtn) cancelBtn.style.display = "none";
     };
 
+    // Lancer la vérification de session et le chargement des données
+    // maintenant que TOUTES les fonctions et listeners sont initialisés
+    initAdminSession();
 });
