@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v27-proposer-talent-page';
+const CACHE_NAME = 'explore-parakou-v28-admin-copy-talent-link';
 
 const PRECACHE_ASSETS = [
     './',
