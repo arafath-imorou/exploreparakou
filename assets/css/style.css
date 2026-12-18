@@ -5755,6 +5755,7 @@ body.menu-open .floating-social-dock {
 .invest-modal-overlay,
 .reportage-modal-overlay,
 .talent-modal-overlay,
+.talent-modal-backdrop,
 #msgModal {
     z-index: 99999 !important;
     padding: 20px 16px !important;

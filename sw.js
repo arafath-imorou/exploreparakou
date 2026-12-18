@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v30-admin-init-order-fix';
+const CACHE_NAME = 'explore-parakou-v31-talents-photos-infos';
 
 const PRECACHE_ASSETS = [
     './',

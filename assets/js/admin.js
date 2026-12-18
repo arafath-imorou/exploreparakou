@@ -525,6 +525,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     };
 
+    function buildTalentFullDescription(item) {
+        let base = (item.description || '').trim();
+        if (base.includes('--- Infos utiles ---')) return base;
+        const extras = [];
+        if (item.quarter && item.quarter !== '-') extras.push(`Quartier : ${item.quarter}`);
+        if (item.contact && item.contact !== '-') extras.push(`Contact / WhatsApp : ${item.contact}`);
+        if (item.email && item.email !== '-') extras.push(`Email : ${item.email}`);
+        if (extras.length > 0) {
+            base += `\n\n--- Infos utiles ---\n` + extras.join('\n');
+        }
+        return base;
+    }
+
     window.approvePendingTalent = async function (idx) {
         const item = pendingTalentItems[idx];
         if (!item) return;
@@ -532,7 +545,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const newRecord = {
             name: item.name,
             role: item.role,
-            description: item.description,
+            description: buildTalentFullDescription(item),
             page_link: item.page_link || '',
             image_url: item.image_url || 'assets/images/portrait.webp'
         };
@@ -569,7 +582,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (pendSource) pendSource.value = String(idx);
         document.getElementById('t-name').value = item.name;
         document.getElementById('t-role').value = item.role;
-        document.getElementById('t-desc').value = item.description;
+        document.getElementById('t-desc').value = buildTalentFullDescription(item);
         document.getElementById('t-link').value = item.page_link || '';
         setEditPreview('t', item.image_url);
 

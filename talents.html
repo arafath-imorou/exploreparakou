@@ -218,21 +218,37 @@
         }
 
         .talent-card-img-wrap {
+            position: relative;
             width: 100%;
             aspect-ratio: 4 / 3;
             overflow: hidden;
             background: #07220E;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .talent-card-img-bg {
+            position: absolute;
+            inset: -12px;
+            background-size: cover;
+            background-position: center;
+            filter: blur(18px) brightness(0.62);
+            transform: scale(1.12);
+            z-index: 1;
         }
 
         .talent-card-img-wrap img {
+            position: relative;
+            z-index: 2;
             width: 100%;
             height: 100%;
-            object-fit: cover;
-            transition: transform 0.5s ease;
+            object-fit: contain;
+            transition: transform 0.45s ease;
         }
 
         .talent-card-clean:hover .talent-card-img-wrap img {
-            transform: scale(1.04);
+            transform: scale(1.03);
         }
 
         .talent-card-body {
@@ -308,8 +324,8 @@
         .talent-modal-backdrop {
             position: fixed;
             inset: 0;
-            z-index: 9999;
-            background: rgba(7, 34, 14, 0.78);
+            z-index: 99999;
+            background: rgba(7, 34, 14, 0.8);
             backdrop-filter: blur(8px);
             display: flex;
             align-items: center;
@@ -382,17 +398,74 @@
 
         .talent-detail-banner {
             width: 100%;
-            max-height: 340px;
+            height: 360px;
+            max-height: 52vh;
             overflow: hidden;
             background: #07220E;
             position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .talent-detail-banner-bg {
+            position: absolute;
+            inset: -14px;
+            background-size: cover;
+            background-position: center;
+            filter: blur(22px) brightness(0.55);
+            transform: scale(1.12);
+            z-index: 1;
         }
 
         .talent-detail-banner img {
+            position: relative;
+            z-index: 2;
             width: 100%;
             height: 100%;
-            max-height: 340px;
-            object-fit: cover;
+            object-fit: contain;
+        }
+
+        .talent-detail-infos {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            margin: 0 0 22px;
+            padding: 16px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+        }
+
+        .talent-info-chip {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-left: 4px solid #D4A017;
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        .talent-info-chip-label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #64748B;
+            margin-bottom: 4px;
+        }
+
+        .talent-info-chip-val {
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: #07220E;
+            word-break: break-word;
+        }
+
+        .talent-info-chip-val a {
+            color: #07220E;
+            text-decoration: underline;
+        }
             display: block;
         }
 
@@ -598,16 +671,19 @@
 
     <!-- Modal Lire plus sur le Talent -->
     <div class="talent-modal-backdrop" id="talent-detail-modal" aria-hidden="true">
-        <div class="talent-modal-card" style="max-width: 640px;">
+        <div class="talent-modal-card" style="max-width: 720px;">
             <button type="button" class="talent-modal-close" id="detail-modal-close-btn" aria-label="Fermer">&times;</button>
             <div class="talent-detail-banner">
+                <div class="talent-detail-banner-bg" id="detail-t-img-bg"></div>
                 <img id="detail-t-img" src="assets/images/portrait.webp" alt="Photo du talent">
             </div>
             <div class="talent-modal-body">
                 <span class="talent-card-cat" id="detail-t-cat">Domaine</span>
                 <h3 id="detail-t-name" style="font-size: 1.65rem; font-weight: 800; color: #07220E; margin: 0 0 14px;">Nom du talent</h3>
-                <p id="detail-t-desc" style="font-size: 1rem; line-height: 1.7; color: #334155; margin: 0 0 24px; white-space: pre-line;"></p>
-                <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                <p id="detail-t-desc" style="font-size: 1rem; line-height: 1.7; color: #334155; margin: 0 0 20px; white-space: pre-line;"></p>
+                <div id="detail-t-infos" class="talent-detail-infos" style="display:none;"></div>
+                <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+                    <a id="detail-t-whatsapp" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:none; background:#16A34A; color:#fff; border:none;">Contacter sur WhatsApp</a>
                     <a id="detail-t-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-gold-royal" style="display:none;">Accéder au portfolio &rarr;</a>
                     <button type="button" onclick="closeTalentDetailModal()" class="btn btn-outline" style="border-color:#CBD5E1; color:#07220E; cursor:pointer;">Fermer</button>
                 </div>
@@ -813,6 +889,36 @@
                 return kws.some(kw => combined.includes(kw));
             }
 
+            // Extraction propre de la présentation et des infos utiles (Quartier, Contact/WhatsApp, Email)
+            function parseTalentDetails(t) {
+                const rawDesc = (t.description || '').trim();
+                let bio = rawDesc;
+                let quarter = t.quarter || '';
+                let contact = t.contact || '';
+                let email = t.email || '';
+
+                const markerIdx = rawDesc.indexOf('--- Infos utiles ---');
+                if (markerIdx !== -1) {
+                    bio = rawDesc.slice(0, markerIdx).trim();
+                    const infoBlock = rawDesc.slice(markerIdx);
+                    const qMatch = infoBlock.match(/Quartier\s*:\s*(.+)/i);
+                    const cMatch = infoBlock.match(/Contact\s*(?:\/\s*WhatsApp)?\s*:\s*(.+)/i);
+                    const eMatch = infoBlock.match(/Email\s*:\s*(.+)/i);
+                    if (qMatch && !quarter) quarter = qMatch[1].trim();
+                    if (cMatch && !contact) contact = cMatch[1].trim();
+                    if (eMatch && !email) email = eMatch[1].trim();
+                }
+                return { bio, quarter, contact, email };
+            }
+
+            function formatWhatsAppUrl(phoneStr) {
+                if (!phoneStr) return '';
+                const digits = phoneStr.replace(/[^\d]/g, '');
+                if (digits.length < 8) return '';
+                const full = digits.startsWith('229') ? digits : ('229' + digits);
+                return 'https://wa.me/' + full;
+            }
+
             // Modal Lire plus sur un talent
             const detailModal = document.getElementById('talent-detail-modal');
             const detailModalClose = document.getElementById('detail-modal-close-btn');
@@ -820,11 +926,52 @@
             window.openTalentDetailModal = function(idx) {
                 const t = window._visibleTalents && window._visibleTalents[idx];
                 if (!t || !detailModal) return;
-                document.getElementById('detail-t-img').src = t.image_url || 'assets/images/portrait.webp';
+                const imgSrc = t.image_url || 'assets/images/portrait.webp';
+                document.getElementById('detail-t-img').src = imgSrc;
                 document.getElementById('detail-t-img').alt = t.name || 'Talent';
+                const imgBg = document.getElementById('detail-t-img-bg');
+                if (imgBg) imgBg.style.backgroundImage = `url('${imgSrc.replace(/'/g, "\\'")}')`;
+
                 document.getElementById('detail-t-cat').innerText = t.role || t.category || 'Talent de Parakou';
                 document.getElementById('detail-t-name').innerText = t.name || '';
-                document.getElementById('detail-t-desc').innerText = t.description || '';
+
+                const parsed = parseTalentDetails(t);
+                document.getElementById('detail-t-desc').innerText = parsed.bio || t.description || '';
+
+                // Affichage des informations utiles partagées
+                const infosBox = document.getElementById('detail-t-infos');
+                const chips = [];
+                if (parsed.quarter) {
+                    chips.push(`<div class="talent-info-chip"><span class="talent-info-chip-label">Quartier / Zone</span><span class="talent-info-chip-val">${parsed.quarter}, Parakou</span></div>`);
+                }
+                if (parsed.contact) {
+                    const telHref = 'tel:' + parsed.contact.replace(/[^\d+]/g, '');
+                    chips.push(`<div class="talent-info-chip"><span class="talent-info-chip-label">Contact / WhatsApp</span><span class="talent-info-chip-val"><a href="${telHref}">${parsed.contact}</a></span></div>`);
+                }
+                if (parsed.email) {
+                    chips.push(`<div class="talent-info-chip"><span class="talent-info-chip-label">Email</span><span class="talent-info-chip-val"><a href="mailto:${parsed.email}">${parsed.email}</a></span></div>`);
+                }
+                if (infosBox) {
+                    if (chips.length > 0) {
+                        infosBox.innerHTML = chips.join('');
+                        infosBox.style.display = 'grid';
+                    } else {
+                        infosBox.innerHTML = '';
+                        infosBox.style.display = 'none';
+                    }
+                }
+
+                // Bouton direct WhatsApp si un numéro est présent
+                const waBtn = document.getElementById('detail-t-whatsapp');
+                const waUrl = formatWhatsAppUrl(parsed.contact);
+                if (waBtn) {
+                    if (waUrl) {
+                        waBtn.href = waUrl;
+                        waBtn.style.display = 'inline-flex';
+                    } else {
+                        waBtn.style.display = 'none';
+                    }
+                }
 
                 const linkEl = document.getElementById('detail-t-link');
                 if (t.page_link && t.page_link.trim() && t.page_link.trim() !== '#') {
@@ -883,14 +1030,18 @@
                             ? `<a href="${t.page_link.trim()}" class="talent-read-more-btn"><span>Voir plus</span><span>&rarr;</span></a>`
                             : `<button type="button" onclick="openTalentDetailModal(${idx})" class="talent-read-more-btn"><span>Lire plus</span><span>&rarr;</span></button>`;
 
+                        const imgSrc = t.image_url || 'assets/images/portrait.webp';
+                        const safeBgUrl = imgSrc.replace(/'/g, "\\'");
+                        const parsed = parseTalentDetails(t);
                         article.innerHTML = `
                             <div class="talent-card-img-wrap">
-                                <img loading="lazy" decoding="async" src="${t.image_url || 'assets/images/portrait.webp'}" alt="${t.name}" onerror="this.src='assets/images/portrait.webp'">
+                                <div class="talent-card-img-bg" style="background-image:url('${safeBgUrl}');"></div>
+                                <img loading="lazy" decoding="async" src="${imgSrc}" alt="${t.name}" onerror="this.src='assets/images/portrait.webp'">
                             </div>
                             <div class="talent-card-body">
                                 <span class="talent-card-cat">${t.role || t.category || 'Talent de Parakou'}</span>
                                 <h3 class="talent-card-name">${t.name}</h3>
-                                <p class="talent-card-desc">${t.description || ''}</p>
+                                <p class="talent-card-desc">${parsed.bio || ''}</p>
                                 ${actionHtml}
                             </div>
                         `;
