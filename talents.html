@@ -333,12 +333,14 @@
             padding: 20px;
             opacity: 0;
             visibility: hidden;
+            pointer-events: none;
             transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .talent-modal-backdrop.open {
             opacity: 1;
             visibility: visible;
+            pointer-events: auto;
         }
 
         .talent-modal-card {
@@ -672,7 +674,7 @@
     <!-- Modal Lire plus sur le Talent -->
     <div class="talent-modal-backdrop" id="talent-detail-modal" aria-hidden="true">
         <div class="talent-modal-card" style="max-width: 720px;">
-            <button type="button" class="talent-modal-close" id="detail-modal-close-btn" aria-label="Fermer">&times;</button>
+            <button type="button" class="talent-modal-close" id="detail-modal-close-btn" onclick="closeTalentDetailModal()" aria-label="Fermer">&times;</button>
             <div class="talent-detail-banner">
                 <div class="talent-detail-banner-bg" id="detail-t-img-bg"></div>
                 <img id="detail-t-img" src="assets/images/portrait.webp" alt="Photo du talent">
@@ -695,7 +697,7 @@
     <div class="talent-modal-backdrop" id="submit-talent-modal" aria-hidden="true">
         <div class="talent-modal-card">
             <div class="talent-modal-header">
-                <button type="button" class="talent-modal-close" id="talent-modal-close-btn" aria-label="Fermer">&times;</button>
+                <button type="button" class="talent-modal-close" id="talent-modal-close-btn" onclick="closeSubmitTalentModal()" aria-label="Fermer">&times;</button>
                 <span style="display:inline-block; font-size:0.72rem; font-weight:800; letter-spacing:1.4px; text-transform:uppercase; color:#E2B13C; margin-bottom:6px;">TALENTS & SAVOIR-FAIRE • EXPLORE PARAKOU</span>
                 <h3 style="margin:0 0 6px; font-size:1.5rem; font-weight:800; color:#fff; padding-right:36px;">Proposer un Talent de Parakou</h3>
                 <p style="margin:0; font-size:0.9rem; color:#CBD5E1; line-height:1.5;">Mettez en lumière un parcours d'exception, un savoir-faire local ou votre propre activité.</p>

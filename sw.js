@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v31-talents-photos-infos';
+const CACHE_NAME = 'explore-parakou-v32-fix-close-btn-everywhere';
 
 const PRECACHE_ASSETS = [
     './',

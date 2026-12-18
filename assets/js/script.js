@@ -304,6 +304,8 @@ document.addEventListener('DOMContentLoaded', () => {
             '.reportage-modal-overlay.open .reportage-modal-close',
             '.talent-modal-overlay.active .talent-modal-close',
             '.talent-modal-overlay.open .talent-modal-close',
+            '.talent-modal-backdrop.active .talent-modal-close',
+            '.talent-modal-backdrop.open .talent-modal-close',
             '.place-sheet.active .sheet-close',
             '#place-sheet.open .sheet-close'
         ];
@@ -339,7 +341,8 @@ document.addEventListener('DOMContentLoaded', () => {
             t.classList.contains('lieu-modal-overlay') ||
             t.classList.contains('invest-modal-overlay') ||
             t.classList.contains('reportage-modal-overlay') ||
-            t.classList.contains('talent-modal-overlay');
+            t.classList.contains('talent-modal-overlay') ||
+            t.classList.contains('talent-modal-backdrop');
         if (isBackdrop) {
             const closeBtn = t.querySelector('.agenda-modal-close-btn, .lieu-modal-close, .invest-modal-close, .reportage-modal-close, .talent-modal-close');
             if (closeBtn) closeBtn.click();
