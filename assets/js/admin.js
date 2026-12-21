@@ -125,12 +125,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function loadAllData() {
         if (typeof window.loadPendingTalents === 'function') window.loadPendingTalents();
-        if (typeof loadTalents === 'function') loadTalents();
-        if (typeof loadTourisme === 'function') loadTourisme();
-        if (typeof loadCulture === 'function') loadCulture();
+        if (typeof window.loadTalents === 'function') window.loadTalents();
+        if (typeof window.loadTourisme === 'function') window.loadTourisme();
+        if (typeof window.loadCulture === 'function') window.loadCulture();
         if (typeof window.loadPendingAgenda === 'function') window.loadPendingAgenda();
-        if (typeof loadAgenda === 'function') loadAgenda();
-        if (typeof loadHistoire === 'function') loadHistoire();
+        if (typeof window.loadAgenda === 'function') window.loadAgenda();
+        if (typeof window.loadHistoire === 'function') window.loadHistoire();
         if (typeof window.loadPendingMedias === 'function') window.loadPendingMedias();
         if (typeof loadMedias === 'function') loadMedias();
         if (typeof window.loadMessages === 'function') window.loadMessages();
@@ -601,7 +601,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         loadPendingTalents();
     };
 
-    async function loadTalents() {
+    let loadedTalents = [];
+    window.loadTalents = async function () {
         const tbody = document.getElementById('talents-tbody');
         if (!tbody) return;
         tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Chargement...</td></tr>';
@@ -609,16 +610,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         let talents = [];
         try {
             const { data, error } = await window.supabase.from('talents').select('*').order('created_at', { ascending: false });
-            if (!error && data && data.length > 0) talents = data;
+            if (!error && data) talents = data;
         } catch(e) {}
 
         if (talents.length === 0) {
-            // Lecture cache de secours
             try {
                 const cached = JSON.parse(localStorage.getItem('ep_cache_talents') || '{}');
                 if (cached.data) talents = cached.data;
             } catch(e) {}
         }
+
+        loadedTalents = talents;
 
         if (talents.length === 0) {
             tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#64748B;">Aucun talent enregistré pour le moment.</td></tr>';
@@ -626,19 +628,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         tbody.innerHTML = '';
-        talents.forEach(t => {
+        talents.forEach((t, idx) => {
             tbody.innerHTML += `
                 <tr>
                     <td><img src="${t.image_url}" style="width: 48px; height: 48px; border-radius:8px; object-fit: cover;"></td>
                     <td><strong>${t.name}</strong></td>
                     <td><span style="background:rgba(212,160,23,0.15); color:#925C00; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${t.role}</span></td>
                     <td>
-                        <button class="action-btn edit" title="Modifier" onclick="editTalent('${t.id}', '${escapeQuotes(t.name)}', '${escapeQuotes(t.role)}', '${escapeQuotes(t.description)}', '${escapeQuotes(t.page_link)}', '${escapeQuotes(t.image_url)}')">Modifier</button>
-                        <button class="action-btn del" title="Supprimer" onclick="deleteRecord('talents', '${t.id}', loadTalents)">Supprimer</button>
+                        <button type="button" class="action-btn edit" title="Modifier" onclick="editTalentByIdx(${idx})">Modifier</button>
+                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('talents', '${t.id}', window.loadTalents)">Supprimer</button>
                     </td>
                 </tr>`;
         });
-    }
+    };
+    const loadTalents = window.loadTalents;
 
     const talentForm = document.getElementById('talent-form');
     if (talentForm) {
@@ -662,19 +665,28 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    window.editTalentByIdx = function (idx) {
+        const t = loadedTalents[idx];
+        if (!t) return;
+        window.editTalent(t.id || '', t.name || '', t.role || '', t.description || '', t.page_link || '', t.image_url || '');
+    };
+
     window.editTalent = function (id, name, role, desc, link, img) {
         document.getElementById('talent-id').value = id;
         document.getElementById('t-name').value = name;
         document.getElementById('t-role').value = role;
         document.getElementById('t-desc').value = desc;
         document.getElementById('t-link').value = link;
+        const saveBtn = document.getElementById('btn-save-talent');
+        if (saveBtn) saveBtn.innerText = 'Mettre à jour';
         setEditPreview('t', img);
     };
 
     // =========================================================================
     // 4. MODULE TOURISME & HÔTELS
     // =========================================================================
-    async function loadTourisme() {
+    let loadedTourisme = [];
+    window.loadTourisme = async function () {
         const tbody = document.getElementById('tourisme-tbody');
         if (!tbody) return;
         tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Chargement...</td></tr>';
@@ -682,7 +694,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         let data = [];
         try {
             const res = await window.supabase.from('tourisme').select('*').order('created_at', { ascending: false });
-            if (!res.error && res.data && res.data.length > 0) data = res.data;
+            if (!res.error && res.data) data = res.data;
         } catch(e) {}
 
         if (data.length === 0) {
@@ -692,25 +704,28 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch(e) {}
         }
 
+        loadedTourisme = data;
+
         if (data.length === 0) {
             tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#64748B;">Aucun site enregistré.</td></tr>';
             return;
         }
 
         tbody.innerHTML = '';
-        data.forEach(t => {
+        data.forEach((t, idx) => {
             tbody.innerHTML += `
                 <tr>
                     <td><img src="${t.image_url}" style="width: 48px; height: 48px; border-radius:8px; object-fit: cover;"></td>
                     <td><strong>${t.title}</strong></td>
                     <td><span style="background:rgba(14,129,63,0.12); color:#0E813F; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${t.category}</span></td>
                     <td>
-                        <button class="action-btn edit" title="Modifier" onclick="editTourisme('${t.id}', '${escapeQuotes(t.title)}', '${escapeQuotes(t.category)}', '${escapeQuotes(t.description)}', '${escapeQuotes(t.link_details)}', '${escapeQuotes(t.link_map)}', '${escapeQuotes(t.image_url)}')">Modifier</button>
-                        <button class="action-btn del" title="Supprimer" onclick="deleteRecord('tourisme', '${t.id}', loadTourisme)">Supprimer</button>
+                        <button type="button" class="action-btn edit" title="Modifier" onclick="editTourismeByIdx(${idx})">Modifier</button>
+                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('tourisme', '${t.id}', window.loadTourisme)">Supprimer</button>
                     </td>
                 </tr>`;
         });
-    }
+    };
+    const loadTourisme = window.loadTourisme;
 
     const tourForm = document.getElementById('tourisme-form');
     if (tourForm) {
@@ -726,6 +741,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    window.editTourismeByIdx = function (idx) {
+        const t = loadedTourisme[idx];
+        if (!t) return;
+        window.editTourisme(t.id || '', t.title || '', t.category || '', t.description || '', t.link_details || '', t.link_map || '', t.image_url || '');
+    };
+
     window.editTourisme = function (id, title, cat, desc, link, map, img) {
         document.getElementById('tour-id').value = id;
         document.getElementById('tour-title').value = title;
@@ -733,13 +754,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('tour-desc').value = desc;
         document.getElementById('tour-link').value = link;
         document.getElementById('tour-map').value = map;
+        const saveBtn = document.getElementById('btn-save-tour');
+        if (saveBtn) saveBtn.innerText = 'Mettre à jour';
         setEditPreview('tour', img);
     };
 
     // =========================================================================
     // 5. MODULE CULTURE & LIEUX CULTURELS
     // =========================================================================
-    async function loadCulture() {
+    let loadedCulture = [];
+    window.loadCulture = async function () {
         const tbody = document.getElementById('culture-tbody');
         if (!tbody) return;
         tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Chargement...</td></tr>';
@@ -747,7 +771,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         let data = [];
         try {
             const res = await window.supabase.from('culture').select('*').order('created_at', { ascending: false });
-            if (!res.error && res.data && res.data.length > 0) data = res.data;
+            if (!res.error && res.data) data = res.data;
         } catch(e) {}
 
         if (data.length === 0) {
@@ -757,25 +781,28 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch(e) {}
         }
 
+        loadedCulture = data;
+
         if (data.length === 0) {
             tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#64748B;">Aucun élément culturel enregistré.</td></tr>';
             return;
         }
 
         tbody.innerHTML = '';
-        data.forEach(t => {
+        data.forEach((t, idx) => {
             tbody.innerHTML += `
                 <tr>
                     <td><img src="${t.image_url}" style="width: 48px; height: 48px; border-radius:8px; object-fit: cover;"></td>
                     <td><strong>${t.title}</strong></td>
                     <td><small style="color:#475569;">${t.description ? t.description.substring(0, 70) + '...' : ''}</small></td>
                     <td>
-                        <button class="action-btn edit" title="Modifier" onclick="editCulture('${t.id}', '${escapeQuotes(t.title)}', '${escapeQuotes(t.description)}', '${escapeQuotes(t.image_url)}')">Modifier</button>
-                        <button class="action-btn del" title="Supprimer" onclick="deleteRecord('culture', '${t.id}', loadCulture)">Supprimer</button>
+                        <button type="button" class="action-btn edit" title="Modifier" onclick="editCultureByIdx(${idx})">Modifier</button>
+                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('culture', '${t.id}', window.loadCulture)">Supprimer</button>
                     </td>
                 </tr>`;
         });
-    }
+    };
+    const loadCulture = window.loadCulture;
 
     const cultureForm = document.getElementById('culture-form');
     if (cultureForm) {
@@ -788,10 +815,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    window.editCultureByIdx = function (idx) {
+        const t = loadedCulture[idx];
+        if (!t) return;
+        window.editCulture(t.id || '', t.title || '', t.description || '', t.image_url || '');
+    };
+
     window.editCulture = function (id, title, desc, img) {
         document.getElementById('cult-id').value = id;
         document.getElementById('cult-title').value = title;
         document.getElementById('cult-desc').value = desc;
+        const saveBtn = document.getElementById('btn-save-cult');
+        if (saveBtn) saveBtn.innerText = 'Mettre à jour';
         setEditPreview('cult', img);
     };
 
@@ -1016,7 +1051,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         loadPendingAgenda();
     };
 
-    async function loadAgenda() {
+    let loadedAgenda = [];
+    window.loadAgenda = async function () {
         const tbody = document.getElementById('agenda-tbody');
         if (!tbody) return;
         tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Chargement...</td></tr>';
@@ -1024,7 +1060,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         let data = [];
         try {
             const res = await window.supabase.from('agenda').select('*').order('created_at', { ascending: false });
-            if (!res.error && res.data && res.data.length > 0) data = res.data;
+            if (!res.error && res.data) data = res.data;
         } catch(e) {}
 
         if (data.length === 0) {
@@ -1034,13 +1070,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch(e) {}
         }
 
+        loadedAgenda = data;
+
         if (data.length === 0) {
             tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748B;">Aucun événement enregistré.</td></tr>';
             return;
         }
 
         tbody.innerHTML = '';
-        data.forEach(t => {
+        data.forEach((t, idx) => {
             tbody.innerHTML += `
                 <tr>
                     <td><img src="${t.image_url}" style="width: 48px; height: 48px; border-radius:8px; object-fit: cover;"></td>
@@ -1048,12 +1086,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <td><strong>${t.title}</strong><br><small style="color:#0E813F;">${t.category}</small></td>
                     <td>${t.location}</td>
                     <td>
-                        <button class="action-btn edit" title="Modifier" onclick="editAgenda('${t.id}', '${escapeQuotes(t.title)}', '${escapeQuotes(t.category)}', '${escapeQuotes(t.date_number)}', '${escapeQuotes(t.date_month)}', '${escapeQuotes(t.time)}', '${escapeQuotes(t.location)}', '${escapeQuotes(t.description)}', '${escapeQuotes(t.image_url)}')">Modifier</button>
-                        <button class="action-btn del" title="Supprimer" onclick="deleteRecord('agenda', '${t.id}', loadAgenda)">Supprimer</button>
+                        <button type="button" class="action-btn edit" title="Modifier" onclick="editAgendaByIdx(${idx})">Modifier</button>
+                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('agenda', '${t.id}', window.loadAgenda)">Supprimer</button>
                     </td>
                 </tr>`;
         });
-    }
+    };
+    const loadAgenda = window.loadAgenda;
 
     const agendaForm = document.getElementById('agenda-form');
     if (agendaForm) {
@@ -1080,6 +1119,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    window.editAgendaByIdx = function (idx) {
+        const t = loadedAgenda[idx];
+        if (!t) return;
+        window.editAgenda(t.id || '', t.title || '', t.category || '', t.date_number || '', t.date_month || '', t.time || '', t.location || '', t.description || '', t.image_url || '');
+    };
+
     window.editAgenda = function (id, title, cat, dnum, dmonth, time, loc, desc, img) {
         document.getElementById('ag-id').value = id;
         document.getElementById('ag-title').value = title;
@@ -1089,13 +1134,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('ag-time').value = time;
         document.getElementById('ag-loc').value = loc;
         document.getElementById('ag-desc').value = desc;
+        const saveBtn = document.getElementById('btn-save-ag');
+        if (saveBtn) saveBtn.innerText = 'Mettre à jour';
         setEditPreview('ag', img);
     };
 
     // =========================================================================
     // 7. MODULE HISTOIRE & CHRONOLOGIE
     // =========================================================================
-    async function loadHistoire() {
+    let loadedHistoire = [];
+    window.loadHistoire = async function () {
         const tbody = document.getElementById('histoire-tbody');
         if (!tbody) return;
         tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Chargement...</td></tr>';
@@ -1103,7 +1151,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         let data = [];
         try {
             const res = await window.supabase.from('histoire_timeline').select('*').order('created_at', { ascending: true });
-            if (!res.error && res.data && res.data.length > 0) data = res.data;
+            if (!res.error && res.data) data = res.data;
         } catch(e) {}
 
         if (data.length === 0) {
@@ -1113,24 +1161,27 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch(e) {}
         }
 
+        loadedHistoire = data;
+
         if (data.length === 0) {
             tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#64748B;">Aucune date personnalisée enregistrée.</td></tr>';
             return;
         }
 
         tbody.innerHTML = '';
-        data.forEach(t => {
+        data.forEach((t, idx) => {
             tbody.innerHTML += `
                 <tr>
                     <td><strong style="color:var(--color-accent);">${t.period}</strong></td>
                     <td><strong>${t.title}</strong><br><small style="color:#475569;">${t.description ? t.description.substring(0, 80) + '...' : ''}</small></td>
                     <td>
-                        <button class="action-btn edit" title="Modifier" onclick="editHistoire('${t.id}', '${escapeQuotes(t.period)}', '${escapeQuotes(t.title)}', '${escapeQuotes(t.description)}')">Modifier</button>
-                        <button class="action-btn del" title="Supprimer" onclick="deleteRecord('histoire_timeline', '${t.id}', loadHistoire)">Supprimer</button>
+                        <button type="button" class="action-btn edit" title="Modifier" onclick="editHistoireByIdx(${idx})">Modifier</button>
+                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('histoire_timeline', '${t.id}', window.loadHistoire)">Supprimer</button>
                     </td>
                 </tr>`;
         });
-    }
+    };
+    const loadHistoire = window.loadHistoire;
 
     const histoireForm = document.getElementById('histoire-form');
     if (histoireForm) {
@@ -1138,45 +1189,55 @@ document.addEventListener('DOMContentLoaded', async () => {
             e.preventDefault();
             const id = document.getElementById('hs-id').value;
             const btn = document.getElementById('btn-save-hs');
-            btn.innerText = "Traitement...";
+            if (btn) btn.innerText = "Traitement...";
 
             const payload = {
-                id: id || ('hist_' + Date.now()),
                 period: document.getElementById('hs-period').value,
                 title: document.getElementById('hs-title').value,
-                description: document.getElementById('hs-desc').value,
-                created_at: new Date().toISOString()
+                description: document.getElementById('hs-desc').value
             };
 
-            let resultError;
+            let savedRow = { id: id || ('hist_' + Date.now()), ...payload };
             try {
+                let res;
                 if (id) {
-                    const { error } = await window.supabase.from('histoire_timeline').update(payload).eq('id', id);
-                    resultError = error;
+                    res = await window.supabase.from('histoire_timeline').update(payload).eq('id', id).select().single();
                 } else {
-                    const { error } = await window.supabase.from('histoire_timeline').insert([payload]);
-                    resultError = error;
+                    res = await window.supabase.from('histoire_timeline').insert([payload]).select().single();
                 }
+                if (res && res.error) {
+                    alert("Erreur Supabase (histoire_timeline) : " + res.error.message);
+                    if (btn) btn.innerText = "Enregistrer";
+                    return;
+                }
+                if (res && res.data) savedRow = res.data;
             } catch(e) {
                 console.warn("[Histoire Save] Notice:", e);
             }
 
-            // Sync direct cache local pour affichage instantané sur le site
-            syncLiveWebsite('histoire_timeline', payload);
+            syncLiveWebsite('histoire_timeline', savedRow, 'upsert');
 
-            btn.innerText = "Enregistrer";
+            if (btn) btn.innerText = "Enregistrer";
             window.cancelEditing('histoire');
             loadHistoire();
         });
     }
+
+    window.editHistoireByIdx = function (idx) {
+        const t = loadedHistoire[idx];
+        if (!t) return;
+        window.editHistoire(t.id || '', t.period || '', t.title || '', t.description || '');
+    };
 
     window.editHistoire = function (id, period, title, desc) {
         document.getElementById('hs-id').value = id;
         document.getElementById('hs-period').value = period;
         document.getElementById('hs-title').value = title;
         document.getElementById('hs-desc').value = desc;
+        const saveBtn = document.getElementById('btn-save-hs');
+        if (saveBtn) saveBtn.innerText = 'Mettre à jour';
         document.getElementById('btn-cancel-edit-hs').style.display = "inline-block";
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     // =========================================================================
@@ -1912,17 +1973,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     window.deleteRecord = async function (table, id, callback) {
-        if (confirm('Voulez-vous vraiment supprimer cet élément ? Il sera retiré du site web.')) {
-            try {
-                if (window.supabase) {
-                    await window.supabase.from(table).delete().eq('id', id);
+        if (!confirm('Voulez-vous vraiment supprimer cet élément ? Il sera retiré du site web.')) return;
+        try {
+            if (window.supabase) {
+                const { error } = await window.supabase.from(table).delete().eq('id', id);
+                if (error) {
+                    alert("Erreur Supabase lors de la suppression (" + table + ") : " + error.message);
+                    return;
                 }
-            } catch (err) {
-                console.warn("[Delete Supabase] Notice:", err);
             }
+        } catch (err) {
+            alert("Erreur réseau lors de la suppression : " + err.message);
+            return;
+        }
 
-            // Mise à jour live du cache
-            syncLiveWebsite(table, { id: id }, 'delete');
+        // Mise à jour live du cache
+        syncLiveWebsite(table, { id: id }, 'delete');
+        showToast("Élément supprimé et retiré du site web !");
+        if (typeof callback === 'function') {
             callback();
         }
     };
@@ -1956,8 +2024,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         const form = document.getElementById(formId);
         if (form) form.reset();
 
-        const idField = document.getElementById(`${prefix}-id`);
+        const idField = document.getElementById(type === 'talent' ? 'talent-id' : `${prefix}-id`);
         if (idField) idField.value = '';
+
+        const saveBtnId = `btn-save-${type === 'talent' ? 'talent' : prefix}`;
+        const saveBtn = document.getElementById(saveBtnId);
+        if (saveBtn) saveBtn.innerText = type === 'medias' ? 'Publier le reportage' : 'Enregistrer';
 
         const oldImg = document.getElementById(`${prefix}-img-old`);
         if (oldImg) oldImg.value = '';

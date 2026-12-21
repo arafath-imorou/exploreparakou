@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v32-fix-close-btn-everywhere';
+const CACHE_NAME = 'explore-parakou-v33-admin-edit-delete-fix';
 
 const PRECACHE_ASSETS = [
     './',
