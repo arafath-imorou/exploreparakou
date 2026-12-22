@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v33-admin-edit-delete-fix';
+const CACHE_NAME = 'explore-parakou-v34-data-stability';
 
 const PRECACHE_ASSETS = [
     './',
@@ -61,8 +61,14 @@ self.addEventListener('fetch', (event) => {
     const request = event.request;
     const url = new URL(request.url);
 
-    // Ne pas intercepter l'authentification admin ou mutations Supabase
-    if (url.pathname.includes('admin.html') || url.pathname.includes('restaurer.html')) {
+    // Ne JAMAIS intercepter les requêtes non-GET, les appels API Supabase, ni l'espace Admin
+    if (
+        request.method !== 'GET' ||
+        url.hostname.includes('supabase.co') ||
+        url.pathname.includes('admin.html') ||
+        url.pathname.includes('admin.js') ||
+        url.pathname.includes('restaurer.html')
+    ) {
         return;
     }
 

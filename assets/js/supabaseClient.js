@@ -36,14 +36,25 @@ window.fastSupabaseFetch = async function (cacheKey, fetchPromiseFn, onDataReady
         console.warn("[FastCache] Lecture cache échouée:", e);
     }
 
-    // 2. Requête réseau asynchrone avec timeout de sécurité (3.5s max pour mobile)
-    try {
+    // 2. Requête réseau asynchrone fiable (timeout 12s + 1 retry automatique en cas de latence)
+    async function attemptFetch() {
         const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Supabase fetch timeout')), 3500)
+            setTimeout(() => reject(new Error('Supabase fetch timeout')), 12000)
         );
-        const result = await Promise.race([fetchPromiseFn(), timeoutPromise]);
+        return Promise.race([fetchPromiseFn(), timeoutPromise]);
+    }
 
-        if (result && !result.error && result.data) {
+    try {
+        let result;
+        try {
+            result = await attemptFetch();
+        } catch (firstErr) {
+            // Seconde tentative automatique après 800ms
+            await new Promise(r => setTimeout(r, 800));
+            result = await attemptFetch();
+        }
+
+        if (result && !result.error && Array.isArray(result.data)) {
             // Sauvegarder dans le cache local
             try {
                 localStorage.setItem(storageKey, JSON.stringify({
@@ -53,7 +64,7 @@ window.fastSupabaseFetch = async function (cacheKey, fetchPromiseFn, onDataReady
             } catch (e) {
                 console.warn("[FastCache] Sauvegarde cache échouée:", e);
             }
-            // Rendu avec les données à jour
+            // Rendu avec les données fraîches de Supabase
             onDataReady(result.data, false);
         } else if (result && result.error) {
             console.warn("[FastCache] Avertissement Supabase:", result.error);

@@ -1074,12 +1074,25 @@
                 searchInput.addEventListener('input', renderFilteredTalents);
             }
 
-            renderFilteredTalents();
+            let isInitialLoading = true;
+            let lastRenderedSignature = '';
 
-            function onTalentsLoaded(talents) {
-                if (loading) loading.style.display = 'none';
+            if (noResults) noResults.style.display = 'none';
+            if (loading) loading.style.display = 'block';
+
+            function onTalentsLoaded(talents, isFromCache) {
                 if (Array.isArray(talents)) {
-                    allTalentsData = talents;
+                    isInitialLoading = false;
+                    if (loading) loading.style.display = 'none';
+                    const sig = JSON.stringify(talents.map(t => `${t.id}|${t.name}|${t.role}|${t.image_url}|${(t.description || '').length}`));
+                    if (sig !== lastRenderedSignature || !isFromCache) {
+                        lastRenderedSignature = sig;
+                        allTalentsData = talents;
+                        renderFilteredTalents();
+                    }
+                } else if (!isFromCache && allTalentsData.length === 0) {
+                    isInitialLoading = false;
+                    if (loading) loading.style.display = 'none';
                     renderFilteredTalents();
                 }
             }

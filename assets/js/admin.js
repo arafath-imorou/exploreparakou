@@ -96,15 +96,46 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    let dashboardInitialized = false;
+
     function showDashboard() {
         if (loginUI) loginUI.style.display = 'none';
         if (dashboardUI) dashboardUI.style.display = 'flex';
-        loadAllData();
+        // Ne pas relancer 10 requêtes en boucle à chaque reprise d'onglet / refresh token
+        if (!dashboardInitialized) {
+            dashboardInitialized = true;
+            loadAllData();
+        }
     }
 
     function showLogin() {
+        dashboardInitialized = false;
         if (loginUI) loginUI.style.display = 'flex';
         if (dashboardUI) dashboardUI.style.display = 'none';
+    }
+
+    // Lecture fiable Supabase avec retry automatique + mise à jour propre du cache local
+    async function safeFetchTable(table, ascending = false) {
+        const fetchOnce = () => window.supabase.from(table).select('*').order('created_at', { ascending });
+        try {
+            let res = await fetchOnce();
+            if (res.error) {
+                await new Promise(r => setTimeout(r, 700));
+                res = await fetchOnce();
+            }
+            if (!res.error && Array.isArray(res.data)) {
+                try {
+                    localStorage.setItem('ep_cache_' + table, JSON.stringify({
+                        timestamp: Date.now(),
+                        data: res.data
+                    }));
+                } catch (_) {}
+                return { ok: true, data: res.data };
+            }
+        } catch (e) {
+            console.warn(`[Admin Fetch ${table}]`, e);
+        }
+        return { ok: false, data: null };
     }
 
     // Navigation des onglets (Sidebar)
@@ -605,18 +636,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.loadTalents = async function () {
         const tbody = document.getElementById('talents-tbody');
         if (!tbody) return;
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Chargement...</td></tr>';
+        if (loadedTalents.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Chargement...</td></tr>';
+        }
         
-        let talents = [];
-        try {
-            const { data, error } = await window.supabase.from('talents').select('*').order('created_at', { ascending: false });
-            if (!error && data) talents = data;
-        } catch(e) {}
+        const res = await safeFetchTable('talents', false);
+        let talents = res.ok ? res.data : loadedTalents;
 
-        if (talents.length === 0) {
+        if (!res.ok && talents.length === 0) {
             try {
                 const cached = JSON.parse(localStorage.getItem('ep_cache_talents') || '{}');
-                if (cached.data) talents = cached.data;
+                if (Array.isArray(cached.data)) talents = cached.data;
             } catch(e) {}
         }
 
@@ -689,18 +719,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.loadTourisme = async function () {
         const tbody = document.getElementById('tourisme-tbody');
         if (!tbody) return;
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Chargement...</td></tr>';
+        if (loadedTourisme.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Chargement...</td></tr>';
+        }
         
-        let data = [];
-        try {
-            const res = await window.supabase.from('tourisme').select('*').order('created_at', { ascending: false });
-            if (!res.error && res.data) data = res.data;
-        } catch(e) {}
+        const res = await safeFetchTable('tourisme', false);
+        let data = res.ok ? res.data : loadedTourisme;
 
-        if (data.length === 0) {
+        if (!res.ok && data.length === 0) {
             try {
                 const cached = JSON.parse(localStorage.getItem('ep_cache_tourisme') || '{}');
-                if (cached.data) data = cached.data;
+                if (Array.isArray(cached.data)) data = cached.data;
             } catch(e) {}
         }
 
@@ -766,18 +795,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.loadCulture = async function () {
         const tbody = document.getElementById('culture-tbody');
         if (!tbody) return;
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Chargement...</td></tr>';
+        if (loadedCulture.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Chargement...</td></tr>';
+        }
         
-        let data = [];
-        try {
-            const res = await window.supabase.from('culture').select('*').order('created_at', { ascending: false });
-            if (!res.error && res.data) data = res.data;
-        } catch(e) {}
+        const res = await safeFetchTable('culture', false);
+        let data = res.ok ? res.data : loadedCulture;
 
-        if (data.length === 0) {
+        if (!res.ok && data.length === 0) {
             try {
                 const cached = JSON.parse(localStorage.getItem('ep_cache_culture') || '{}');
-                if (cached.data) data = cached.data;
+                if (Array.isArray(cached.data)) data = cached.data;
             } catch(e) {}
         }
 
@@ -1055,18 +1083,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.loadAgenda = async function () {
         const tbody = document.getElementById('agenda-tbody');
         if (!tbody) return;
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Chargement...</td></tr>';
+        if (loadedAgenda.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Chargement...</td></tr>';
+        }
         
-        let data = [];
-        try {
-            const res = await window.supabase.from('agenda').select('*').order('created_at', { ascending: false });
-            if (!res.error && res.data) data = res.data;
-        } catch(e) {}
+        const res = await safeFetchTable('agenda', false);
+        let data = res.ok ? res.data : loadedAgenda;
 
-        if (data.length === 0) {
+        if (!res.ok && data.length === 0) {
             try {
                 const cached = JSON.parse(localStorage.getItem('ep_cache_agenda') || '{}');
-                if (cached.data) data = cached.data;
+                if (Array.isArray(cached.data)) data = cached.data;
             } catch(e) {}
         }
 
@@ -1146,18 +1173,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.loadHistoire = async function () {
         const tbody = document.getElementById('histoire-tbody');
         if (!tbody) return;
-        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Chargement...</td></tr>';
+        if (loadedHistoire.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Chargement...</td></tr>';
+        }
         
-        let data = [];
-        try {
-            const res = await window.supabase.from('histoire_timeline').select('*').order('created_at', { ascending: true });
-            if (!res.error && res.data) data = res.data;
-        } catch(e) {}
+        const res = await safeFetchTable('histoire_timeline', true);
+        let data = res.ok ? res.data : loadedHistoire;
 
-        if (data.length === 0) {
+        if (!res.ok && data.length === 0) {
             try {
                 const cached = JSON.parse(localStorage.getItem('ep_cache_histoire_timeline') || '{}');
-                if (cached.data) data = cached.data;
+                if (Array.isArray(cached.data)) data = cached.data;
             } catch(e) {}
         }
 
