@@ -152,45 +152,22 @@
         const avgR = sumR / n, avgG = sumG / n, avgB = sumB / n;
         const isStrongGreen = avgG > avgR * 1.18 && avgG > avgB * 1.18 && meanSat > 0.28;
 
-        // Règles de décision IA parmi les 3 vrais logos officiels (Couleur, Blanc, Noir) + badges si fond très chargé
-        if (stdDev > 62) {
-            // Arrière-plan très chargé/contrasté (foule, feuillage fort, texte en fond)
-            if (meanLum < 125) {
-                return {
-                    choice: 'badge_light',
-                    reason: `Fond sombre & chargé (Lum. ${Math.round(meanLum)}) → Logo Couleur sur badge clair`
-                };
-            }
-            return {
-                choice: 'badge_dark',
-                reason: `Fond lumineux & chargé (Lum. ${Math.round(meanLum)}) → Logo Blanc sur badge Vert Royal`
-            };
-        }
-
-        if (meanLum < 120) {
-            // Zone sombre (nuit, scène, costume foncé, ombre) -> Vrai LOGO BLANC officiel
+        // Règles de décision IA pures : uniquement parmi les 3 vrais logos officiels (sans aucun cadre ni arrière-plan)
+        if (meanLum < 140) {
             return {
                 choice: 'white',
                 reason: `Fond sombre (Lum. ${Math.round(meanLum)}) → Logo Blanc Officiel`
             };
         }
 
-        if (meanLum >= 120 && meanLum < 168) {
-            // Zone moyenne ou saturée (ex: feuillage vert, murs colorés)
-            if (isStrongGreen || meanSat > 0.34) {
-                return {
-                    choice: 'white',
-                    reason: `Fond coloré / moyen (Lum. ${Math.round(meanLum)}) → Logo Blanc Officiel`
-                };
-            }
+        if (meanLum < 185 && (isStrongGreen || meanSat > 0.32)) {
             return {
-                choice: 'color',
-                reason: `Fond équilibré (Lum. ${Math.round(meanLum)}) → Logo Couleur Officiel`
+                choice: 'white',
+                reason: `Fond coloré (Lum. ${Math.round(meanLum)}) → Logo Blanc Officiel`
             };
         }
 
-        // Zone très claire / ciel blanc / fond studio très lumineux
-        if (meanLum >= 232 && meanSat < 0.10) {
+        if (meanLum >= 230 && meanSat < 0.12) {
             return {
                 choice: 'black',
                 reason: `Fond très clair / blanc (Lum. ${Math.round(meanLum)}) → Logo Noir Officiel`
@@ -259,58 +236,15 @@
 
         const rect = computeLogoRect(outW, outH, logoDrawable);
 
-        // 3. Dessin du badge si nécessaire + ombre portée douce pour une netteté studio
+        // 3. Pose directe du logo pur (sans aucun cadre ni arrière-plan)
         ctx.save();
-        if (variant === 'badge_dark') {
-            const pad = Math.round(rect.w * 0.14);
-            const bx = Math.max(4, rect.x - Math.round(pad * 0.4));
-            const by = Math.max(4, rect.y - Math.round(pad * 0.4));
-            const bw = rect.w + pad * 2;
-            const bh = rect.h + pad * 2;
-            const rad = Math.round(Math.min(bw, bh) * 0.22);
-
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
-            ctx.shadowBlur = Math.max(6, Math.round(rect.w * 0.08));
-            ctx.shadowOffsetY = Math.max(2, Math.round(rect.w * 0.02));
-            drawRoundedRectPath(ctx, bx, by, bw, bh, rad);
-            ctx.fillStyle = 'rgba(7, 34, 14, 0.80)';
-            ctx.fill();
-            ctx.shadowColor = 'transparent';
-            ctx.lineWidth = Math.max(1.5, rect.w * 0.015);
-            ctx.strokeStyle = 'rgba(226, 177, 60, 0.88)';
-            ctx.stroke();
-
-            ctx.drawImage(logoDrawable, bx + pad, by + pad, rect.w, rect.h);
-        } else if (variant === 'badge_light') {
-            const pad = Math.round(rect.w * 0.14);
-            const bx = Math.max(4, rect.x - Math.round(pad * 0.4));
-            const by = Math.max(4, rect.y - Math.round(pad * 0.4));
-            const bw = rect.w + pad * 2;
-            const bh = rect.h + pad * 2;
-            const rad = Math.round(Math.min(bw, bh) * 0.22);
-
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-            ctx.shadowBlur = Math.max(6, Math.round(rect.w * 0.08));
-            ctx.shadowOffsetY = Math.max(2, Math.round(rect.w * 0.02));
-            drawRoundedRectPath(ctx, bx, by, bw, bh, rad);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
-            ctx.fill();
-            ctx.shadowColor = 'transparent';
-            ctx.lineWidth = Math.max(1.2, rect.w * 0.012);
-            ctx.strokeStyle = 'rgba(212, 160, 23, 0.70)';
-            ctx.stroke();
-
-            ctx.drawImage(logoDrawable, bx + pad, by + pad, rect.w, rect.h);
-        } else {
-            // Pose directe avec ombre de contraste ultra propre
-            ctx.shadowColor = (variant === 'white' || variant === 'gold')
-                ? 'rgba(0, 0, 0, 0.62)'
-                : 'rgba(255, 255, 255, 0.45)';
-            ctx.shadowBlur = Math.max(4, Math.round(rect.w * 0.06));
-            ctx.shadowOffsetX = 0;
-            ctx.shadowOffsetY = Math.max(1, Math.round(rect.w * 0.015));
-            ctx.drawImage(logoDrawable, rect.x, rect.y, rect.w, rect.h);
-        }
+        ctx.shadowColor = variant === 'white'
+            ? 'rgba(0, 0, 0, 0.55)'
+            : 'rgba(255, 255, 255, 0.35)';
+        ctx.shadowBlur = Math.max(4, Math.round(rect.w * 0.05));
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = Math.max(1, Math.round(rect.w * 0.012));
+        ctx.drawImage(logoDrawable, rect.x, rect.y, rect.w, rect.h);
         ctx.restore();
 
         return canvas;
@@ -420,8 +354,6 @@
                             <option value="color" ${item.manualChoice === 'color' ? 'selected' : ''}>Logo Couleur Officiel</option>
                             <option value="white" ${item.manualChoice === 'white' ? 'selected' : ''}>Logo Blanc Officiel</option>
                             <option value="black" ${item.manualChoice === 'black' ? 'selected' : ''}>Logo Noir Officiel</option>
-                            <option value="badge_dark" ${item.manualChoice === 'badge_dark' ? 'selected' : ''}>Badge Vert Royal + Logo Blanc</option>
-                            <option value="badge_light" ${item.manualChoice === 'badge_light' ? 'selected' : ''}>Badge Clair + Logo Couleur</option>
                         </select>
                     </div>
                     <div style="display:flex; gap:8px; margin-top:auto; padding-top:4px;">

@@ -304,13 +304,11 @@
             const isStrongGreen = avgG > avgR * 1.18 && avgG > avgB * 1.18 && meanSat > 0.28;
 
             let choice = 'color';
-            if (stdDev > 62) {
-                choice = meanLum < 125 ? 'badge_light' : 'badge_dark';
-            } else if (meanLum < 122) {
+            if (meanLum < 140) {
                 choice = 'white';
-            } else if (meanLum < 170) {
-                choice = (isStrongGreen || meanSat > 0.34) ? 'white' : 'color';
-            } else if (meanLum >= 232 && meanSat < 0.10) {
+            } else if (meanLum < 185 && (isStrongGreen || meanSat > 0.32)) {
+                choice = 'white';
+            } else if (meanLum >= 230 && meanSat < 0.12) {
                 choice = 'black';
             } else {
                 choice = 'color';
@@ -325,7 +323,7 @@
     function drawAdaptiveLogoTopLeft(ctx, w, h) {
         const variant = analyzeVideoTopLeftAI(ctx.canvas, w, h);
         let logo = state.logoColor;
-        if (variant === 'white' || variant === 'badge_dark') logo = state.logoWhite || state.logoColor;
+        if (variant === 'white') logo = state.logoWhite || state.logoColor;
         else if (variant === 'black') logo = state.logoBlack || state.logoColor;
         if (!logo) return;
 
@@ -334,32 +332,12 @@
         const lw = Math.round(minSide * 0.20);
         const lh = Math.round(lw * (logo.naturalHeight / logo.naturalWidth));
 
+        // Pose directe du logo pur (sans aucun cadre ni arrière-plan)
         ctx.save();
-        if (variant === 'badge_dark' || variant === 'badge_light') {
-            const bPad = Math.round(lw * 0.12);
-            const bx = Math.max(4, pad - Math.round(bPad * 0.35));
-            const by = Math.max(4, pad - Math.round(bPad * 0.35));
-            const bw = lw + bPad * 2;
-            const bh = lh + bPad * 2;
-
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
-            ctx.shadowBlur = Math.max(6, Math.round(lw * 0.08));
-            ctx.beginPath();
-            ctx.roundRect(bx, by, bw, bh, Math.round(Math.min(bw, bh) * 0.22));
-            ctx.fillStyle = variant === 'badge_dark' ? 'rgba(7, 34, 14, 0.80)' : 'rgba(255, 255, 255, 0.86)';
-            ctx.fill();
-            ctx.shadowColor = 'transparent';
-            ctx.lineWidth = Math.max(1.2, lw * 0.012);
-            ctx.strokeStyle = variant === 'badge_dark' ? 'rgba(226, 177, 60, 0.88)' : 'rgba(212, 160, 23, 0.70)';
-            ctx.stroke();
-
-            ctx.drawImage(logo, bx + bPad, by + bPad, lw, lh);
-        } else {
-            ctx.shadowColor = variant === 'white' ? 'rgba(0, 0, 0, 0.65)' : 'rgba(255, 255, 255, 0.45)';
-            ctx.shadowBlur = Math.max(5, Math.round(lw * 0.07));
-            ctx.shadowOffsetY = Math.max(1, Math.round(lw * 0.015));
-            ctx.drawImage(logo, pad, pad, lw, lh);
-        }
+        ctx.shadowColor = variant === 'white' ? 'rgba(0, 0, 0, 0.55)' : 'rgba(255, 255, 255, 0.35)';
+        ctx.shadowBlur = Math.max(4, Math.round(lw * 0.05));
+        ctx.shadowOffsetY = Math.max(1, Math.round(lw * 0.012));
+        ctx.drawImage(logo, pad, pad, lw, lh);
         ctx.restore();
     }
 

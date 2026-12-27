@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v45-video-ai-adaptive-logo';
+const CACHE_NAME = 'explore-parakou-v46-pure-logos-no-badge';
 
 const PRECACHE_ASSETS = [
     './',
