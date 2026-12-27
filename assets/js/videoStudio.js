@@ -11,7 +11,7 @@
         playingAll: false,
         format: 'original',      // 'original' | '9:16' | '1:1' | '16:9'
         fitMode: 'blur',         // 'blur' | 'cover'
-        frameMode: 'official',   // 'official' | 'custom' | 'none'
+        frameMode: 'official_with_logo', // 'official_with_logo' | 'official' | 'custom' | 'none'
         customFrameImg: null,
         labels: [],              // [{ id, text, bgColor, textColor, sizeScale, xPct, yPct }]
         draggingLabelId: null,
@@ -28,7 +28,11 @@
         customAudioVol: 0.85,
         logoColor: null,
         logoWhite: null,
+        logoBlack: null,
         footerBanner: null,
+        aiLogoVariant: 'white',
+        aiLastAnalyzeTs: 0,
+        aiSampleCanvas: null,
         isExporting: false,
         previewRaf: null
     };
@@ -90,14 +94,16 @@
     }
 
     async function ensureOfficialLogos() {
-        if (state.logoColor && state.logoWhite && state.footerBanner) return;
+        if (state.logoColor && state.logoWhite && state.logoBlack && state.footerBanner) return;
         const srcColor = (window.EP_OFFICIAL_LOGOS && window.EP_OFFICIAL_LOGOS.color) || 'assets/images/logos/logo-couleur.png';
         const srcWhite = (window.EP_OFFICIAL_LOGOS && window.EP_OFFICIAL_LOGOS.white) || 'assets/images/logos/logo-blanc.png';
+        const srcBlack = (window.EP_OFFICIAL_LOGOS && window.EP_OFFICIAL_LOGOS.black) || 'assets/images/logos/logo-noir.png';
         const srcBanner = (window.EP_OFFICIAL_LOGOS && window.EP_OFFICIAL_LOGOS.footerBanner) || 'assets/images/logos/bas-image.png';
         try {
-            const [c, w, b] = await Promise.all([loadImg(srcColor), loadImg(srcWhite), loadImg(srcBanner)]);
+            const [c, w, k, b] = await Promise.all([loadImg(srcColor), loadImg(srcWhite), loadImg(srcBlack), loadImg(srcBanner)]);
             state.logoColor = c;
             state.logoWhite = w;
+            state.logoBlack = k;
             state.footerBanner = b;
         } catch (err) {
             console.warn('[Studio Vidéo] Logos officiels notice:', err);
@@ -253,17 +259,120 @@
         ctx.restore();
     }
 
+    // Analyse IA rapide (coin supérieur gauche du canvas déjà dessiné) pour adapter le logo en temps réel
+    function analyzeVideoTopLeftAI(sourceCanvas, w, h) {
+        const now = performance.now();
+        // Analyse environ 3 fois par seconde (évite le clignotement tout en s'adaptant à chaque plan)
+        if (now - state.aiLastAnalyzeTs < 320 && state.aiLogoVariant) {
+            return state.aiLogoVariant;
+        }
+        state.aiLastAnalyzeTs = now;
+
+        if (!state.aiSampleCanvas) {
+            state.aiSampleCanvas = document.createElement('canvas');
+            state.aiSampleCanvas.width = 96;
+            state.aiSampleCanvas.height = 64;
+        }
+        const sc = state.aiSampleCanvas;
+        const sctx = sc.getContext('2d', { willReadFrequently: true });
+        const zx = Math.round(w * 0.02);
+        const zy = Math.round(h * 0.02);
+        const zw = Math.max(32, Math.round(w * 0.28));
+        const zh = Math.max(32, Math.round(h * 0.24));
+
+        try {
+            sctx.drawImage(sourceCanvas, zx, zy, zw, zh, 0, 0, sc.width, sc.height);
+            const data = sctx.getImageData(0, 0, sc.width, sc.height).data;
+            const n = data.length / 4;
+            let sumLum = 0, sumLumSq = 0, sumR = 0, sumG = 0, sumB = 0, sumSat = 0;
+
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i], g = data[i + 1], b = data[i + 2];
+                const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                sumLum += lum;
+                sumLumSq += lum * lum;
+                sumR += r; sumG += g; sumB += b;
+                const maxC = Math.max(r, g, b);
+                const minC = Math.min(r, g, b);
+                sumSat += maxC === 0 ? 0 : (maxC - minC) / maxC;
+            }
+
+            const meanLum = sumLum / n;
+            const stdDev = Math.sqrt(Math.max(0, (sumLumSq / n) - (meanLum * meanLum)));
+            const meanSat = sumSat / n;
+            const avgR = sumR / n, avgG = sumG / n, avgB = sumB / n;
+            const isStrongGreen = avgG > avgR * 1.18 && avgG > avgB * 1.18 && meanSat > 0.28;
+
+            let choice = 'color';
+            if (stdDev > 62) {
+                choice = meanLum < 125 ? 'badge_light' : 'badge_dark';
+            } else if (meanLum < 122) {
+                choice = 'white';
+            } else if (meanLum < 170) {
+                choice = (isStrongGreen || meanSat > 0.34) ? 'white' : 'color';
+            } else if (meanLum >= 232 && meanSat < 0.10) {
+                choice = 'black';
+            } else {
+                choice = 'color';
+            }
+            state.aiLogoVariant = choice;
+            return choice;
+        } catch (_) {
+            return state.aiLogoVariant || 'white';
+        }
+    }
+
+    function drawAdaptiveLogoTopLeft(ctx, w, h) {
+        const variant = analyzeVideoTopLeftAI(ctx.canvas, w, h);
+        let logo = state.logoColor;
+        if (variant === 'white' || variant === 'badge_dark') logo = state.logoWhite || state.logoColor;
+        else if (variant === 'black') logo = state.logoBlack || state.logoColor;
+        if (!logo) return;
+
+        const minSide = Math.min(w, h);
+        const pad = Math.round(minSide * 0.03);
+        const lw = Math.round(minSide * 0.20);
+        const lh = Math.round(lw * (logo.naturalHeight / logo.naturalWidth));
+
+        ctx.save();
+        if (variant === 'badge_dark' || variant === 'badge_light') {
+            const bPad = Math.round(lw * 0.12);
+            const bx = Math.max(4, pad - Math.round(bPad * 0.35));
+            const by = Math.max(4, pad - Math.round(bPad * 0.35));
+            const bw = lw + bPad * 2;
+            const bh = lh + bPad * 2;
+
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
+            ctx.shadowBlur = Math.max(6, Math.round(lw * 0.08));
+            ctx.beginPath();
+            ctx.roundRect(bx, by, bw, bh, Math.round(Math.min(bw, bh) * 0.22));
+            ctx.fillStyle = variant === 'badge_dark' ? 'rgba(7, 34, 14, 0.80)' : 'rgba(255, 255, 255, 0.86)';
+            ctx.fill();
+            ctx.shadowColor = 'transparent';
+            ctx.lineWidth = Math.max(1.2, lw * 0.012);
+            ctx.strokeStyle = variant === 'badge_dark' ? 'rgba(226, 177, 60, 0.88)' : 'rgba(212, 160, 23, 0.70)';
+            ctx.stroke();
+
+            ctx.drawImage(logo, bx + bPad, by + bPad, lw, lh);
+        } else {
+            ctx.shadowColor = variant === 'white' ? 'rgba(0, 0, 0, 0.65)' : 'rgba(255, 255, 255, 0.45)';
+            ctx.shadowBlur = Math.max(5, Math.round(lw * 0.07));
+            ctx.shadowOffsetY = Math.max(1, Math.round(lw * 0.015));
+            ctx.drawImage(logo, pad, pad, lw, lh);
+        }
+        ctx.restore();
+    }
+
     function drawOverlayFrame(ctx, w, h, isExport = false) {
         if (state.frameMode === 'custom' && state.customFrameImg) {
             ctx.drawImage(state.customFrameImg, 0, 0, w, h);
         } else if (state.frameMode === 'official' || state.frameMode === 'official_with_logo') {
             ctx.save();
-            // 1. Bandeau bas officiel Explore Parakou (Bas d'image.png — ratio exact 1080x100 respecté)
+            // 1. Bandeau bas officiel Explore Parakou (strictement en dessous de la vidéo)
             if (state.footerBanner) {
                 const bw = w;
                 const bh = Math.round(bw * (state.footerBanner.naturalHeight / state.footerBanner.naturalWidth));
                 const by = h - bh;
-                // Fond blanc net + fin filet Or Kobourou au-dessus du bandeau
                 ctx.fillStyle = '#FFFFFF';
                 ctx.fillRect(0, by, bw, bh);
                 ctx.drawImage(state.footerBanner, 0, by, bw, bh);
@@ -271,19 +380,9 @@
                 ctx.fillRect(0, by - 3, bw, 3);
             }
 
-            // 2. Optionnel : logo discret en haut à gauche si "official_with_logo" est choisi
+            // 2. Logo IA adaptatif en haut à gauche (s'adapte en temps réel à chaque plan de la vidéo)
             if (state.frameMode === 'official_with_logo') {
-                const minSide = Math.min(w, h);
-                const pad = Math.round(minSide * 0.028);
-                const logo = state.logoWhite || state.logoColor;
-                if (logo) {
-                    const lw = Math.round(minSide * 0.19);
-                    const lh = Math.round(lw * (logo.naturalHeight / logo.naturalWidth));
-                    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-                    ctx.shadowBlur = Math.max(6, Math.round(lw * 0.08));
-                    ctx.drawImage(logo, pad, pad, lw, lh);
-                    ctx.shadowColor = 'transparent';
-                }
+                drawAdaptiveLogoTopLeft(ctx, w, h);
             }
             ctx.restore();
         }
@@ -454,6 +553,7 @@
             v.currentTime = clip.trimStart;
             v.onseeked = () => {
                 v.onseeked = null;
+                state.aiLastAnalyzeTs = 0;
                 renderPreviewFrame(false);
                 const curEl = document.getElementById('vs-time-current');
                 if (curEl) curEl.textContent = formatTime(v.currentTime);
