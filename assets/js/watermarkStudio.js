@@ -6,24 +6,27 @@
  */
 
 (function () {
-    const LOGO_DEFAULT_SRC = 'assets/images/logo.png';
+    const OFFICIAL_LOGOS = {
+        color: 'assets/images/logos/logo-couleur.png',
+        white: 'assets/images/logos/logo-blanc.png',
+        black: 'assets/images/logos/logo-noir.png'
+    };
 
     const state = {
-        items: [], // { id, file, name, img, width, height, aiChoice, aiReason, manualChoice, previewUrl }
+        items: [], // { id, file, name, img, width, height, aiChoice, aiReason, manualChoice }
         logos: {
-            color: null,      // HTMLImageElement / Canvas — Logo officiel couleur
-            white: null,      // Canvas — Logo blanc pur haute visibilité
-            dark: null,       // Canvas — Logo Vert Royal sombre
-            gold: null        // Canvas — Logo Or Kobourou
+            color: null,      // Vrai LOGO PNG (Couleur officiel)
+            white: null,      // Vrai LOGO BLANC officiel
+            black: null       // Vrai LOGO NOIR officiel détouré
         },
         customLogos: {
             color: null,
             white: null,
-            dark: null
+            black: null
         },
-        logoScalePct: 14,     // % de la dimension de référence
+        logoScalePct: 18,     // % de la dimension de référence (adapté au ratio horizontal des logos officiels)
         marginPct: 3,         // % de marge haut/gauche
-        globalMode: 'auto',   // 'auto' | 'color' | 'white' | 'badge_dark' | 'badge_light' | 'dark' | 'gold'
+        globalMode: 'auto',   // 'auto' | 'color' | 'white' | 'black' | 'badge_dark' | 'badge_light'
         outputFormat: 'original' // 'original' | 'png'
     };
 
@@ -65,16 +68,19 @@
     }
 
     async function ensureDefaultLogosLoaded() {
-        if (state.logos.color) return true;
+        if (state.logos.color && state.logos.white && state.logos.black) return true;
         try {
-            const baseLogo = await loadImageFromUrl(LOGO_DEFAULT_SRC);
-            state.logos.color = baseLogo;
-            state.logos.white = createTintedLogoCanvas(baseLogo, '#FFFFFF');
-            state.logos.dark = createTintedLogoCanvas(baseLogo, '#07220E');
-            state.logos.gold = createTintedLogoCanvas(baseLogo, '#E2B13C');
+            const [imColor, imWhite, imBlack] = await Promise.all([
+                loadImageFromUrl(OFFICIAL_LOGOS.color),
+                loadImageFromUrl(OFFICIAL_LOGOS.white),
+                loadImageFromUrl(OFFICIAL_LOGOS.black)
+            ]);
+            state.logos.color = imColor;
+            state.logos.white = imWhite;
+            state.logos.black = imBlack;
             return true;
         } catch (err) {
-            console.error('[Studio Logo] Impossible de charger logo.png:', err);
+            console.error('[Studio Logo] Erreur chargement logos officiels:', err);
             return false;
         }
     }
@@ -143,54 +149,54 @@
         const avgR = sumR / n, avgG = sumG / n, avgB = sumB / n;
         const isStrongGreen = avgG > avgR * 1.18 && avgG > avgB * 1.18 && meanSat > 0.28;
 
-        // Règles de décision IA haute lisibilité
-        if (stdDev > 58) {
+        // Règles de décision IA parmi les 3 vrais logos officiels (Couleur, Blanc, Noir) + badges si fond très chargé
+        if (stdDev > 62) {
             // Arrière-plan très chargé/contrasté (foule, feuillage fort, texte en fond)
             if (meanLum < 125) {
                 return {
                     choice: 'badge_light',
-                    reason: `Fond sombre & chargé (Lum. ${Math.round(meanLum)}, var. ${Math.round(stdDev)}) → Logo Couleur sur badge clair`
+                    reason: `Fond sombre & chargé (Lum. ${Math.round(meanLum)}) → Logo Couleur sur badge clair`
                 };
             }
             return {
                 choice: 'badge_dark',
-                reason: `Fond lumineux & chargé (Lum. ${Math.round(meanLum)}, var. ${Math.round(stdDev)}) → Logo Blanc sur badge Vert Royal`
+                reason: `Fond lumineux & chargé (Lum. ${Math.round(meanLum)}) → Logo Blanc sur badge Vert Royal`
             };
         }
 
-        if (meanLum < 105) {
-            // Zone sombre (nuit, scène, costume noir, ombre)
+        if (meanLum < 120) {
+            // Zone sombre (nuit, scène, costume foncé, ombre) -> Vrai LOGO BLANC officiel
             return {
                 choice: 'white',
-                reason: `Fond sombre (Lum. ${Math.round(meanLum)}) → Logo Blanc Haute Visibilité`
+                reason: `Fond sombre (Lum. ${Math.round(meanLum)}) → Logo Blanc Officiel`
             };
         }
 
-        if (meanLum >= 105 && meanLum < 165) {
+        if (meanLum >= 120 && meanLum < 168) {
             // Zone moyenne ou saturée (ex: feuillage vert, murs colorés)
-            if (isStrongGreen || meanSat > 0.36) {
+            if (isStrongGreen || meanSat > 0.34) {
                 return {
                     choice: 'white',
-                    reason: `Fond coloré / intermédiaire (Lum. ${Math.round(meanLum)}) → Logo Blanc Pur`
+                    reason: `Fond coloré / moyen (Lum. ${Math.round(meanLum)}) → Logo Blanc Officiel`
                 };
             }
             return {
-                choice: 'badge_light',
-                reason: `Fond intermédiaire (Lum. ${Math.round(meanLum)}) → Logo Couleur sur badge verre dépoli`
+                choice: 'color',
+                reason: `Fond équilibré (Lum. ${Math.round(meanLum)}) → Logo Couleur Officiel`
             };
         }
 
-        // Zone claire (ciel, mur blanc, studio lumineux : meanLum >= 165)
-        if (meanLum > 225 && meanSat < 0.12) {
+        // Zone très claire / ciel blanc / fond studio très lumineux
+        if (meanLum >= 232 && meanSat < 0.10) {
             return {
-                choice: 'color',
-                reason: `Fond très clair (Lum. ${Math.round(meanLum)}) → Logo Officiel Couleur`
+                choice: 'black',
+                reason: `Fond très clair / blanc (Lum. ${Math.round(meanLum)}) → Logo Noir Officiel`
             };
         }
 
         return {
             choice: 'color',
-            reason: `Fond clair (Lum. ${Math.round(meanLum)}) → Logo Officiel Couleur`
+            reason: `Fond clair (Lum. ${Math.round(meanLum)}) → Logo Couleur Officiel`
         };
     }
 
@@ -242,10 +248,8 @@
         let logoDrawable = state.customLogos.color || state.logos.color;
         if (variant === 'white' || variant === 'badge_dark') {
             logoDrawable = state.customLogos.white || state.logos.white || logoDrawable;
-        } else if (variant === 'dark') {
-            logoDrawable = state.customLogos.dark || state.logos.dark || logoDrawable;
-        } else if (variant === 'gold') {
-            logoDrawable = state.logos.gold || logoDrawable;
+        } else if (variant === 'black') {
+            logoDrawable = state.customLogos.black || state.logos.black || logoDrawable;
         }
 
         if (!logoDrawable) return canvas;
@@ -339,11 +343,10 @@
 
     const VARIANT_LABELS = {
         color: 'Logo Couleur Officiel',
-        white: 'Logo Blanc Haute Visibilité',
-        badge_dark: 'Badge Vert Royal + Blanc',
-        badge_light: 'Badge Clair + Couleur',
-        dark: 'Logo Vert Royal',
-        gold: 'Logo Or Kobourou'
+        white: 'Logo Blanc Officiel',
+        black: 'Logo Noir Officiel',
+        badge_dark: 'Badge Vert Royal + Logo Blanc',
+        badge_light: 'Badge Clair + Logo Couleur'
     };
 
     function refreshAllPreviews() {
@@ -393,11 +396,10 @@
                         <select data-wm-idx="${idx}" class="wm-item-variant-select" style="flex:1; padding:6px 8px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.8rem; background:#fff;">
                             <option value="auto" ${!item.manualChoice ? 'selected' : ''}>IA Auto (${VARIANT_LABELS[item.aiChoice] || item.aiChoice})</option>
                             <option value="color" ${item.manualChoice === 'color' ? 'selected' : ''}>Logo Couleur Officiel</option>
-                            <option value="white" ${item.manualChoice === 'white' ? 'selected' : ''}>Logo Blanc Pur</option>
-                            <option value="badge_dark" ${item.manualChoice === 'badge_dark' ? 'selected' : ''}>Badge Vert Royal + Blanc</option>
-                            <option value="badge_light" ${item.manualChoice === 'badge_light' ? 'selected' : ''}>Badge Clair + Couleur</option>
-                            <option value="dark" ${item.manualChoice === 'dark' ? 'selected' : ''}>Logo Vert Royal</option>
-                            <option value="gold" ${item.manualChoice === 'gold' ? 'selected' : ''}>Logo Or Kobourou</option>
+                            <option value="white" ${item.manualChoice === 'white' ? 'selected' : ''}>Logo Blanc Officiel</option>
+                            <option value="black" ${item.manualChoice === 'black' ? 'selected' : ''}>Logo Noir Officiel</option>
+                            <option value="badge_dark" ${item.manualChoice === 'badge_dark' ? 'selected' : ''}>Badge Vert Royal + Logo Blanc</option>
+                            <option value="badge_light" ${item.manualChoice === 'badge_light' ? 'selected' : ''}>Badge Clair + Logo Couleur</option>
                         </select>
                     </div>
                     <div style="display:flex; gap:8px; margin-top:auto; padding-top:4px;">

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v35-watermark-studio';
+const CACHE_NAME = 'explore-parakou-v36-official-logos-studio';
 
 const PRECACHE_ASSETS = [
     './',
