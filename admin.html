@@ -940,14 +940,14 @@
                 <h3 class="admin-title">Studio Vidéo — Montage, Cadre Transparent, Fin & Audio</h3>
                 <p>Importez une vidéo depuis votre dossier, ajoutez votre cadre transparent Explore Parakou, choisissez le son (original ou personnalisé) et ajoutez l'image de fin personnalisée. <strong>Traitement 100 % local — la vidéo est automatiquement effacée de la plateforme après téléchargement.</strong></p>
 
-                <!-- Import Vidéo -->
-                <div style="background:#F8FAFC; border:2px dashed #07220E; border-radius:14px; padding:24px 20px; text-align:center; margin-bottom:20px;">
-                    <div style="font-size:1.05rem; font-weight:800; color:#07220E; margin-bottom:6px;">Choisir une vidéo à monter</div>
-                    <p style="font-size:0.86rem; color:#475569; margin:0 0 14px;">Formats supportés : MP4, MOV, WebM • Export HD direct dans votre dossier Téléchargements</p>
+                <!-- Import Vidéo(s) -->
+                <div style="background:#F8FAFC; border:2px dashed #07220E; border-radius:14px; padding:22px 20px; text-align:center; margin-bottom:18px;">
+                    <div style="font-size:1.05rem; font-weight:800; color:#07220E; margin-bottom:6px;">Ajouter une ou plusieurs vidéos à monter et coller</div>
+                    <p style="font-size:0.86rem; color:#475569; margin:0 0 14px;">Formats : MP4, MOV, WebM • Vous pouvez ajouter plusieurs vidéos à la suite, découper ou scinder chaque clip où vous voulez</p>
                     <label for="vs-video-input" class="btn btn-primary" style="display:inline-block; background:#07220E; color:#E2B13C; border:none; padding:12px 24px; cursor:pointer; font-weight:700;">
-                        + Sélectionner une vidéo dans mon dossier
+                        + Ajouter des vidéos depuis mon dossier
                     </label>
-                    <input type="file" id="vs-video-input" accept="video/*" style="display:none;">
+                    <input type="file" id="vs-video-input" accept="video/*" multiple style="display:none;">
                 </div>
 
                 <!-- Message de statut -->
@@ -973,24 +973,43 @@
                             <div style="background:#07220E; border-radius:10px; overflow:hidden; display:flex; align-items:center; justify-content:center; min-height:240px; max-height:460px;">
                                 <canvas id="vs-preview-canvas" style="max-width:100%; max-height:440px; width:auto; height:auto; display:block;"></canvas>
                             </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
-                                <button type="button" id="vs-play-btn" class="btn btn-primary" style="flex:1; background:#07220E; color:#E2B13C; border:none; cursor:pointer;">Lire l'aperçu</button>
-                                <button type="button" id="vs-preview-outro-btn" class="btn btn-outline" style="border-color:#07220E; color:#07220E; cursor:pointer;">Voir l'image de fin</button>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+                                <button type="button" id="vs-play-btn" class="btn btn-primary" style="flex:1; background:#07220E; color:#E2B13C; border:none; cursor:pointer;">Lire le clip</button>
+                                <button type="button" id="vs-play-all-btn" class="btn btn-outline" style="border-color:#07220E; color:#07220E; cursor:pointer;">Lire tout le montage</button>
+                                <button type="button" id="vs-preview-outro-btn" class="btn btn-outline" style="border-color:#D4A017; color:#854D0E; cursor:pointer;">Image de fin</button>
                             </div>
 
-                            <!-- Découpe Début / Fin -->
-                            <div style="margin-top:16px; padding-top:14px; border-top:1px solid #E2E8F0;">
-                                <div style="font-size:0.84rem; font-weight:800; color:#07220E; margin-bottom:8px;">Découpe rapide (Début / Fin)</div>
+                            <!-- Curseur de position + Découpe précise / Scission -->
+                            <div style="margin-top:14px; padding-top:12px; border-top:1px solid #E2E8F0;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                                    <span style="font-size:0.82rem; font-weight:800; color:#07220E;">Position sur le clip sélectionné</span>
+                                    <span id="vs-clip-duration-badge" style="font-size:0.78rem; color:#64748B; font-weight:700;">00:00</span>
+                                </div>
+                                <input type="range" id="vs-seek-range" min="0" max="10" step="0.05" value="0" style="width:100%; accent-color:#07220E; margin-bottom:10px;">
+                                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+                                    <button type="button" id="vs-set-start-btn" class="btn btn-outline" style="flex:1; padding:6px 8px; font-size:0.78rem; border-color:#07220E; color:#07220E; cursor:pointer;">Couper avant ici</button>
+                                    <button type="button" id="vs-split-btn" class="btn btn-primary" style="flex:1; padding:6px 8px; font-size:0.78rem; background:#D4A017; color:#07220E; border:none; font-weight:800; cursor:pointer;">Scinder en 2 ici</button>
+                                    <button type="button" id="vs-set-end-btn" class="btn btn-outline" style="flex:1; padding:6px 8px; font-size:0.78rem; border-color:#07220E; color:#07220E; cursor:pointer;">Couper après ici</button>
+                                </div>
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                                     <div>
-                                        <label for="vs-trim-start" style="display:block; font-size:0.78rem; font-weight:700; color:#475569;">Début : <span id="vs-trim-start-label">00:00</span></label>
-                                        <input type="range" id="vs-trim-start" min="0" max="10" step="0.1" value="0" style="width:100%; accent-color:#07220E;">
+                                        <label for="vs-trim-start" style="display:block; font-size:0.76rem; font-weight:700; color:#475569;">Début : <span id="vs-trim-start-label">00:00</span></label>
+                                        <input type="range" id="vs-trim-start" min="0" max="10" step="0.05" value="0" style="width:100%; accent-color:#07220E;">
                                     </div>
                                     <div>
-                                        <label for="vs-trim-end" style="display:block; font-size:0.78rem; font-weight:700; color:#475569;">Fin : <span id="vs-trim-end-label">00:00</span></label>
-                                        <input type="range" id="vs-trim-end" min="0" max="10" step="0.1" value="10" style="width:100%; accent-color:#D4A017;">
+                                        <label for="vs-trim-end" style="display:block; font-size:0.76rem; font-weight:700; color:#475569;">Fin : <span id="vs-trim-end-label">00:00</span></label>
+                                        <input type="range" id="vs-trim-end" min="0" max="10" step="0.05" value="10" style="width:100%; accent-color:#D4A017;">
                                     </div>
                                 </div>
+                            </div>
+
+                            <!-- Timeline des vidéos collées -->
+                            <div style="margin-top:16px; padding-top:14px; border-top:1px solid #E2E8F0;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                                    <span style="font-size:0.84rem; font-weight:800; color:#07220E;">Séquences collées (<span id="vs-clips-count">0</span>) • Total : <span id="vs-total-duration" style="color:#B45309;">00:00</span></span>
+                                    <label for="vs-video-input" style="font-size:0.78rem; font-weight:700; color:#07220E; background:#FEF9E7; border:1px solid #D4A017; padding:4px 10px; border-radius:999px; cursor:pointer;">+ Coller une autre vidéo</label>
+                                </div>
+                                <div id="vs-timeline-list" style="display:flex; flex-direction:column; gap:8px;"></div>
                             </div>
                         </div>
 

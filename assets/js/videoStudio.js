@@ -1,21 +1,14 @@
 /**
- * Explore Parakou — Studio Vidéo (Montage Rapide, Cadre Transparent, Outro & Audio)
+ * Explore Parakou — Studio Vidéo Multi-Clips (Montage, Collage, Découpe, Scission, Cadre, Étiquettes, Outro & Audio)
  * 100 % local dans le navigateur (zéro stockage serveur, purge automatique après téléchargement).
- * - Import vidéo + découpe Début/Fin
- * - Formats : Original, 9:16 (Reels/TikTok), 1:1 (Carré), 16:9 (Paysage)
- * - Superposition de cadre PNG transparent (officiel intégré ou importé)
- * - Image de fin personnalisée (Outro officiel Explore Parakou ou image importée) avec fondu
- * - Audio : garder le son original (coché par défaut), possibilité de décocher et/ou choisir son propre son
  */
 
 (function () {
     const state = {
-        videoFile: null,
-        videoUrl: null,
-        videoEl: null,
-        duration: 0,
-        trimStart: 0,
-        trimEnd: 0,
+        clips: [],               // [{ id, file, url, name, duration, width, height, trimStart, trimEnd }]
+        activeClipIndex: -1,
+        videoEl: null,           // Lecteur d'aperçu
+        playingAll: false,
         format: 'original',      // 'original' | '9:16' | '1:1' | '16:9'
         fitMode: 'blur',         // 'blur' | 'cover'
         frameMode: 'official',   // 'official' | 'custom' | 'none'
@@ -25,7 +18,7 @@
         dragOffsetX: 0,
         dragOffsetY: 0,
         outroMode: 'official',   // 'official' | 'custom' | 'none'
-        outroDuration: 3,        // secondes (0 à 6)
+        outroDuration: 3,
         outroSubtitle: 'Parakou, le Cœur battant du Bénin',
         customOutroImg: null,
         keepVideoAudio: true,
@@ -44,6 +37,15 @@
         const m = Math.floor(sec / 60);
         const s = Math.floor(sec % 60);
         return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getActiveClip() {
+        if (state.activeClipIndex < 0 || state.activeClipIndex >= state.clips.length) return null;
+        return state.clips[state.activeClipIndex];
+    }
+
+    function getTotalClipsDuration() {
+        return state.clips.reduce((acc, c) => acc + Math.max(0.1, c.trimEnd - c.trimStart), 0);
     }
 
     function loadImg(src) {
@@ -69,6 +71,23 @@
         });
     }
 
+    function loadVideoMetadata(url) {
+        return new Promise((resolve, reject) => {
+            const v = document.createElement('video');
+            v.preload = 'metadata';
+            v.muted = true;
+            v.onloadedmetadata = () => {
+                resolve({
+                    duration: v.duration || 0,
+                    width: v.videoWidth || 1280,
+                    height: v.videoHeight || 720
+                });
+            };
+            v.onerror = reject;
+            v.src = url;
+        });
+    }
+
     async function ensureOfficialLogos() {
         if (state.logoColor && state.logoWhite) return;
         const srcColor = (window.EP_OFFICIAL_LOGOS && window.EP_OFFICIAL_LOGOS.color) || 'assets/images/logos/logo-couleur.png';
@@ -83,17 +102,16 @@
     }
 
     function getCanvasDimensions() {
-        const vw = (state.videoEl && state.videoEl.videoWidth) || 1280;
-        const vh = (state.videoEl && state.videoEl.videoHeight) || 720;
+        const refClip = getActiveClip() || state.clips[0];
+        const vw = (refClip && refClip.width) || (state.videoEl && state.videoEl.videoWidth) || 1280;
+        const vh = (refClip && refClip.height) || (state.videoEl && state.videoEl.videoHeight) || 720;
 
         if (state.format === '9:16') return { w: 720, h: 1280 };
         if (state.format === '1:1') return { w: 1080, h: 1080 };
         if (state.format === '16:9') return { w: 1280, h: 720 };
 
-        // Format original plafonné à 1280px max côté long pour un export fluide sans saccade
         const maxSide = 1280;
         if (vw <= maxSide && vh <= maxSide) {
-            // Dimensions paires requises par les codecs vidéo
             return { w: vw - (vw % 2), h: vh - (vh % 2) };
         }
         if (vw >= vh) {
@@ -105,8 +123,8 @@
         }
     }
 
-    function drawVideoFrame(ctx, w, h) {
-        const v = state.videoEl;
+    function drawVideoFrame(ctx, w, h, videoSourceEl) {
+        const v = videoSourceEl || state.videoEl;
         if (!v || !v.videoWidth || !v.videoHeight) {
             ctx.fillStyle = '#07220E';
             ctx.fillRect(0, 0, w, h);
@@ -129,7 +147,6 @@
             }
             ctx.drawImage(v, sx, sy, sw, sh, 0, 0, w, h);
         } else {
-            // Fond flouté harmonieux + vidéo entière centrée
             ctx.save();
             ctx.filter = 'blur(22px) brightness(0.55)';
             let bsx = 0, bsy = 0, bsw = vw, bsh = vh;
@@ -209,7 +226,6 @@
         if (state.frameMode === 'custom' && state.customFrameImg) {
             ctx.drawImage(state.customFrameImg, 0, 0, w, h);
         } else if (state.frameMode === 'official') {
-            // Cadre officiel Explore Parakou (transparent au centre, filet Or + Logo haut-gauche)
             const minSide = Math.min(w, h);
             const pad = Math.round(minSide * 0.028);
 
@@ -232,7 +248,6 @@
             ctx.restore();
         }
 
-        // Étiquettes personnalisées déplaçables (toujours rendues par-dessus le cadre)
         drawLabelsOnCanvas(ctx, w, h, isExport);
     }
 
@@ -241,7 +256,6 @@
         ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
 
         if (state.outroMode === 'custom' && state.customOutroImg) {
-            // Image de fin importée par l'utilisateur (cadrage plein cadre propre)
             const im = state.customOutroImg;
             const cr = w / h;
             const ir = im.naturalWidth / im.naturalHeight;
@@ -260,7 +274,6 @@
             return;
         }
 
-        // Outro Officiel Explore Parakou (Vert Royal + Or Kobourou + Logo officiel + contacts)
         const minSide = Math.min(w, h);
         const grad = ctx.createLinearGradient(0, 0, w, h);
         grad.addColorStop(0, '#07220E');
@@ -268,13 +281,11 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, w, h);
 
-        // Double cadre doré chic
         const m = Math.round(minSide * 0.045);
         ctx.strokeStyle = '#D4A017';
         ctx.lineWidth = Math.max(2, Math.round(minSide * 0.004));
         ctx.strokeRect(m, m, w - m * 2, h - m * 2);
 
-        // Logo officiel centré
         const logo = state.logoWhite || state.logoColor;
         const centerX = w / 2;
         let curY = h * 0.24;
@@ -288,13 +299,11 @@
             curY = h * 0.42;
         }
 
-        // Filet doré central
         const lineW = Math.round(minSide * 0.24);
         ctx.fillStyle = '#E2B13C';
         ctx.fillRect(centerX - lineW / 2, curY, lineW, Math.max(3, Math.round(minSide * 0.005)));
         curY += Math.round(minSide * 0.065);
 
-        // Slogan personnalisable
         const slogan = (state.outroSubtitle || 'Parakou, le Cœur battant du Bénin').trim();
         ctx.fillStyle = '#E2B13C';
         ctx.textAlign = 'center';
@@ -303,7 +312,6 @@
         ctx.fillText(slogan, centerX, curY);
         curY += Math.round(minSide * 0.075);
 
-        // Coordonnées officielles
         ctx.fillStyle = '#FFFFFF';
         ctx.font = `600 ${Math.max(14, Math.round(minSide * 0.028))}px Aptos, Segoe UI, sans-serif`;
         ctx.fillText('www.exploreparakou.bj   •   @exploreparakou', centerX, curY);
@@ -328,30 +336,8 @@
             drawOutroSlide(ctx, dims.w, dims.h, 1);
             return;
         }
-        drawVideoFrame(ctx, dims.w, dims.h);
-        drawOverlayFrame(ctx, dims.w, dims.h);
-    }
-
-    function startPreviewLoop() {
-        stopPreviewLoop();
-        const v = state.videoEl;
-        if (!v) return;
-        const tick = () => {
-            if (!v || v.paused || v.ended || state.isExporting) return;
-            if (v.currentTime >= state.trimEnd) {
-                v.pause();
-                if (state.outroMode !== 'none') {
-                    renderPreviewFrame(true);
-                }
-                updatePlayButtonUI();
-                return;
-            }
-            renderPreviewFrame(false);
-            const curEl = document.getElementById('vs-time-current');
-            if (curEl) curEl.textContent = formatTime(v.currentTime);
-            state.previewRaf = requestAnimationFrame(tick);
-        };
-        state.previewRaf = requestAnimationFrame(tick);
+        drawVideoFrame(ctx, dims.w, dims.h, state.videoEl);
+        drawOverlayFrame(ctx, dims.w, dims.h, false);
     }
 
     function stopPreviewLoop() {
@@ -364,26 +350,222 @@
     function updatePlayButtonUI() {
         const playBtn = document.getElementById('vs-play-btn');
         if (!playBtn || !state.videoEl) return;
-        playBtn.textContent = state.videoEl.paused ? 'Lire l\'aperçu' : 'Pause';
+        playBtn.textContent = state.videoEl.paused ? 'Lire le clip' : 'Pause';
+    }
+
+    function updateTotalDurationUI() {
+        const countEl = document.getElementById('vs-clips-count');
+        const totalEl = document.getElementById('vs-total-duration');
+        if (countEl) countEl.textContent = String(state.clips.length);
+        const outroDur = state.outroMode === 'none' ? 0 : state.outroDuration;
+        if (totalEl) totalEl.textContent = formatTime(getTotalClipsDuration() + outroDur);
+    }
+
+    function syncActiveClipControls() {
+        const clip = getActiveClip();
+        const seekRange = document.getElementById('vs-seek-range');
+        const trimStartRange = document.getElementById('vs-trim-start');
+        const trimEndRange = document.getElementById('vs-trim-end');
+        const trimStartLabel = document.getElementById('vs-trim-start-label');
+        const trimEndLabel = document.getElementById('vs-trim-end-label');
+        const clipDurBadge = document.getElementById('vs-clip-duration-badge');
+        const nameEl = document.getElementById('vs-video-filename');
+
+        if (!clip) return;
+        if (seekRange) {
+            seekRange.min = '0';
+            seekRange.max = String(clip.duration);
+            seekRange.value = String(clip.trimStart);
+        }
+        if (trimStartRange) {
+            trimStartRange.min = '0';
+            trimStartRange.max = String(clip.duration);
+            trimStartRange.value = String(clip.trimStart);
+        }
+        if (trimEndRange) {
+            trimEndRange.min = '0';
+            trimEndRange.max = String(clip.duration);
+            trimEndRange.value = String(clip.trimEnd);
+        }
+        if (trimStartLabel) trimStartLabel.textContent = formatTime(clip.trimStart);
+        if (trimEndLabel) trimEndLabel.textContent = formatTime(clip.trimEnd);
+        if (clipDurBadge) clipDurBadge.textContent = `Durée retenue : ${formatTime(clip.trimEnd - clip.trimStart)}`;
+        if (nameEl) nameEl.textContent = `Clip ${state.activeClipIndex + 1} : ${clip.name}`;
+        updateTotalDurationUI();
+    }
+
+    function selectClip(index, autoPlay = false) {
+        if (index < 0 || index >= state.clips.length) return;
+        stopPreviewLoop();
+        if (state.videoEl) state.videoEl.pause();
+        state.activeClipIndex = index;
+        const clip = state.clips[index];
+
+        syncActiveClipControls();
+        renderTimelineUI();
+
+        const v = state.videoEl;
+        if (!v) return;
+        const needsSrcChange = v.src !== clip.url;
+        v.muted = !state.keepVideoAudio;
+        v.volume = state.videoAudioVol;
+
+        const onReady = () => {
+            v.currentTime = clip.trimStart;
+            v.onseeked = () => {
+                v.onseeked = null;
+                renderPreviewFrame(false);
+                const curEl = document.getElementById('vs-time-current');
+                if (curEl) curEl.textContent = formatTime(v.currentTime);
+                if (autoPlay) {
+                    v.play().then(() => {
+                        updatePlayButtonUI();
+                        startPreviewLoop();
+                    }).catch(() => {});
+                } else {
+                    updatePlayButtonUI();
+                }
+            };
+        };
+
+        if (needsSrcChange) {
+            v.onloadeddata = () => {
+                v.onloadeddata = null;
+                onReady();
+            };
+            v.src = clip.url;
+            v.load();
+        } else {
+            onReady();
+        }
+    }
+
+    function startPreviewLoop() {
+        stopPreviewLoop();
+        const v = state.videoEl;
+        const clip = getActiveClip();
+        if (!v || !clip) return;
+
+        const tick = () => {
+            if (!v || v.paused || v.ended || state.isExporting) return;
+            const curClip = getActiveClip();
+            if (!curClip) return;
+
+            if (v.currentTime >= curClip.trimEnd) {
+                v.pause();
+                if (state.playingAll && state.activeClipIndex + 1 < state.clips.length) {
+                    selectClip(state.activeClipIndex + 1, true);
+                    return;
+                }
+                state.playingAll = false;
+                if (state.outroMode !== 'none') {
+                    renderPreviewFrame(true);
+                }
+                updatePlayButtonUI();
+                return;
+            }
+            renderPreviewFrame(false);
+            const curEl = document.getElementById('vs-time-current');
+            const seekRange = document.getElementById('vs-seek-range');
+            if (curEl) curEl.textContent = formatTime(v.currentTime);
+            if (seekRange) seekRange.value = String(v.currentTime);
+            state.previewRaf = requestAnimationFrame(tick);
+        };
+        state.previewRaf = requestAnimationFrame(tick);
+    }
+
+    function renderTimelineUI() {
+        const listEl = document.getElementById('vs-timeline-list');
+        if (!listEl) return;
+        updateTotalDurationUI();
+
+        if (state.clips.length === 0) {
+            listEl.innerHTML = '<div style="font-size:0.8rem; color:#94A3B8;">Aucune séquence.</div>';
+            return;
+        }
+
+        listEl.innerHTML = '';
+        state.clips.forEach((clip, idx) => {
+            const isActive = idx === state.activeClipIndex;
+            const keptDur = Math.max(0, clip.trimEnd - clip.trimStart);
+            const row = document.createElement('div');
+            row.style.cssText = `display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 10px; border-radius:10px; cursor:pointer; background:${isActive ? '#ECFDF5' : '#F8FAFC'}; border:${isActive ? '2px solid #07220E' : '1px solid #E2E8F0'};`;
+
+            row.innerHTML = `
+                <span style="background:${isActive ? '#07220E' : '#CBD5E1'}; color:${isActive ? '#E2B13C' : '#334155'}; font-size:0.74rem; font-weight:800; padding:3px 8px; border-radius:999px;">#${idx + 1}</span>
+                <div style="flex:1; min-width:120px;">
+                    <div style="font-size:0.82rem; font-weight:700; color:#07220E; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${clip.name}</div>
+                    <div style="font-size:0.74rem; color:#475569;">${formatTime(clip.trimStart)} → ${formatTime(clip.trimEnd)} <strong>(${formatTime(keptDur)})</strong></div>
+                </div>
+                <div style="display:flex; gap:4px;">
+                    <button type="button" class="vs-clip-up" title="Déplacer avant" ${idx === 0 ? 'disabled' : ''} style="padding:4px 8px; border-radius:6px; border:1px solid #CBD5E1; background:#fff; cursor:pointer; font-size:0.78rem;">↑</button>
+                    <button type="button" class="vs-clip-down" title="Déplacer après" ${idx === state.clips.length - 1 ? 'disabled' : ''} style="padding:4px 8px; border-radius:6px; border:1px solid #CBD5E1; background:#fff; cursor:pointer; font-size:0.78rem;">↓</button>
+                    <button type="button" class="vs-clip-del" title="Retirer ce clip" style="padding:4px 8px; border-radius:6px; border:1px solid #FCA5A5; background:#FEF2F2; color:#B91C1C; cursor:pointer; font-size:0.76rem; font-weight:700;">✕</button>
+                </div>
+            `;
+
+            row.addEventListener('click', (e) => {
+                if (e.target.closest('button')) return;
+                state.playingAll = false;
+                selectClip(idx, false);
+            });
+
+            row.querySelector('.vs-clip-up').addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (idx <= 0) return;
+                const tmp = state.clips[idx - 1];
+                state.clips[idx - 1] = state.clips[idx];
+                state.clips[idx] = tmp;
+                state.activeClipIndex = idx - 1;
+                renderTimelineUI();
+                syncActiveClipControls();
+            });
+
+            row.querySelector('.vs-clip-down').addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (idx >= state.clips.length - 1) return;
+                const tmp = state.clips[idx + 1];
+                state.clips[idx + 1] = state.clips[idx];
+                state.clips[idx] = tmp;
+                state.activeClipIndex = idx + 1;
+                renderTimelineUI();
+                syncActiveClipControls();
+            });
+
+            row.querySelector('.vs-clip-del').addEventListener('click', (e) => {
+                e.stopPropagation();
+                const removed = state.clips.splice(idx, 1)[0];
+                if (removed && !state.clips.some(c => c.url === removed.url)) {
+                    try { URL.revokeObjectURL(removed.url); } catch (_) {}
+                }
+                if (state.clips.length === 0) {
+                    purgeVideoStudioMemory();
+                } else {
+                    const nextIdx = Math.min(idx, state.clips.length - 1);
+                    selectClip(nextIdx, false);
+                }
+            });
+
+            listEl.appendChild(row);
+        });
     }
 
     function purgeVideoStudioMemory() {
         stopPreviewLoop();
+        state.playingAll = false;
         try {
             if (state.videoEl) {
                 state.videoEl.pause();
                 state.videoEl.removeAttribute('src');
                 state.videoEl.load();
             }
-            if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+            const uniqueUrls = new Set(state.clips.map(c => c.url));
+            uniqueUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
             if (state.customAudioUrl) URL.revokeObjectURL(state.customAudioUrl);
         } catch (_) {}
 
-        state.videoFile = null;
-        state.videoUrl = null;
-        state.duration = 0;
-        state.trimStart = 0;
-        state.trimEnd = 0;
+        state.clips = [];
+        state.activeClipIndex = -1;
         state.customAudioFile = null;
         state.customAudioUrl = null;
 
@@ -391,10 +573,13 @@
         const aInput = document.getElementById('vs-audio-input');
         const workspace = document.getElementById('vs-editor-workspace');
         const audioLabel = document.getElementById('vs-audio-filename');
+        const clearAudioBtn = document.getElementById('vs-clear-audio-btn');
         if (vInput) vInput.value = '';
         if (aInput) aInput.value = '';
         if (audioLabel) audioLabel.textContent = 'Aucun son personnalisé choisi';
+        if (clearAudioBtn) clearAudioBtn.style.display = 'none';
         if (workspace) workspace.style.display = 'none';
+        renderTimelineUI();
     }
 
     function pickBestVideoMimeType() {
@@ -412,11 +597,12 @@
     }
 
     async function exportEditedVideo() {
-        if (!state.videoEl || !state.videoFile || state.isExporting) return;
+        if (state.clips.length === 0 || state.isExporting) return;
 
         state.isExporting = true;
+        state.playingAll = false;
         stopPreviewLoop();
-        state.videoEl.pause();
+        if (state.videoEl) state.videoEl.pause();
 
         const exportBtn = document.getElementById('vs-export-btn');
         const statusEl = document.getElementById('vs-status-msg');
@@ -426,13 +612,13 @@
 
         if (exportBtn) {
             exportBtn.disabled = true;
-            exportBtn.textContent = 'Montage & Export en cours...';
+            exportBtn.textContent = 'Montage & Assemblage HD en cours...';
         }
         if (statusEl) {
             statusEl.style.display = 'block';
             statusEl.style.background = '#FEF9E7';
             statusEl.style.color = '#854D0E';
-            statusEl.textContent = 'Export HD en cours... Merci de laisser cet onglet ouvert jusqu\'à la fin.';
+            statusEl.textContent = `Assemblage de ${state.clips.length} séquence(s) en cours... Merci de laisser cet onglet ouvert.`;
         }
         if (progressBarWrap) progressBarWrap.style.display = 'block';
 
@@ -442,43 +628,20 @@
         exportCanvas.height = dims.h;
         const ctx = exportCanvas.getContext('2d');
 
-        // Préparer un lecteur vidéo dédié pour l'export propre (avec Web Audio API)
-        const recVideo = document.createElement('video');
-        recVideo.src = state.videoUrl;
-        recVideo.playsInline = true;
-        recVideo.preload = 'auto';
-        recVideo.muted = false;
-
-        await new Promise((resolve, reject) => {
-            recVideo.onloadeddata = resolve;
-            recVideo.onerror = reject;
-        });
+        const streamTracks = [];
+        const canvasStream = exportCanvas.captureStream(30);
+        canvasStream.getVideoTracks().forEach(t => streamTracks.push(t));
 
         let audioCtx = null;
         let destNode = null;
         let customAudioEl = null;
-        const streamTracks = [];
-
-        const canvasStream = exportCanvas.captureStream(30);
-        canvasStream.getVideoTracks().forEach(t => streamTracks.push(t));
-
-        // Mixage Audio (Son original si coché + Son personnalisé si choisi)
         const needAudio = state.keepVideoAudio || Boolean(state.customAudioUrl);
+
         if (needAudio) {
             try {
                 const AudioContextCls = window.AudioContext || window.webkitAudioContext;
                 audioCtx = new AudioContextCls();
                 destNode = audioCtx.createMediaStreamDestination();
-
-                if (state.keepVideoAudio) {
-                    const vSource = audioCtx.createMediaElementSource(recVideo);
-                    const vGain = audioCtx.createGain();
-                    vGain.gain.value = state.videoAudioVol;
-                    vSource.connect(vGain);
-                    vGain.connect(destNode);
-                } else {
-                    recVideo.muted = true;
-                }
 
                 if (state.customAudioUrl) {
                     customAudioEl = new Audio(state.customAudioUrl);
@@ -497,11 +660,8 @@
 
                 destNode.stream.getAudioTracks().forEach(t => streamTracks.push(t));
             } catch (audioErr) {
-                console.warn('[Studio Vidéo] Audio mix fallback:', audioErr);
-                recVideo.muted = !state.keepVideoAudio;
+                console.warn('[Studio Vidéo] Audio init notice:', audioErr);
             }
-        } else {
-            recVideo.muted = true;
         }
 
         const combinedStream = new MediaStream(streamTracks);
@@ -511,74 +671,101 @@
 
         const recorder = new MediaRecorder(combinedStream, {
             mimeType,
-            videoBitsPerSecond: 6500000 // 6.5 Mbps Haute Définition
+            videoBitsPerSecond: 6500000
         });
-
         recorder.ondataavailable = (e) => {
             if (e.data && e.data.size > 0) chunks.push(e.data);
         };
 
-        const clipDuration = Math.max(0.5, state.trimEnd - state.trimStart);
+        const totalClipsDur = getTotalClipsDuration();
         const outroDur = state.outroMode === 'none' ? 0 : Math.max(0, state.outroDuration);
-        const totalDuration = clipDuration + outroDur;
-
-        // Remplacer temporairement state.videoEl pour drawVideoFrame
-        const origPreviewVideo = state.videoEl;
-        state.videoEl = recVideo;
-
-        recVideo.currentTime = state.trimStart;
-        await new Promise((resolve) => {
-            recVideo.onseeked = resolve;
-            setTimeout(resolve, 400);
-        });
+        const totalDuration = totalClipsDur + outroDur;
 
         recorder.start(250);
         if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
-        await recVideo.play();
         if (customAudioEl) {
             customAudioEl.currentTime = 0;
             customAudioEl.play().catch(() => {});
         }
 
-        // Phase 1 : Rendu de la vidéo + cadre transparent
-        await new Promise((resolve) => {
-            const drawStep = () => {
-                const elapsed = Math.max(0, recVideo.currentTime - state.trimStart);
-                drawVideoFrame(ctx, dims.w, dims.h);
-                drawOverlayFrame(ctx, dims.w, dims.h, true);
+        let accumulatedTime = 0;
+        let lastRenderedVideo = null;
 
-                const pct = Math.min(99, Math.round((elapsed / totalDuration) * 100));
-                if (progressBar) progressBar.style.width = pct + '%';
-                if (progressLabel) progressLabel.textContent = `${pct}% — Montage vidéo (${formatTime(elapsed)} / ${formatTime(totalDuration)})`;
+        // Phase 1 : Enchaînement séquentiel de tous les clips collés
+        for (let cIdx = 0; cIdx < state.clips.length; cIdx++) {
+            const clip = state.clips[cIdx];
+            const recVideo = document.createElement('video');
+            recVideo.src = clip.url;
+            recVideo.playsInline = true;
+            recVideo.preload = 'auto';
+            recVideo.muted = !state.keepVideoAudio;
 
-                if (recVideo.currentTime >= state.trimEnd || recVideo.ended) {
-                    recVideo.pause();
-                    resolve();
-                    return;
-                }
+            await new Promise((resolve, reject) => {
+                recVideo.onloadeddata = resolve;
+                recVideo.onerror = reject;
+            });
+
+            if (state.keepVideoAudio && audioCtx && destNode) {
+                try {
+                    const vSource = audioCtx.createMediaElementSource(recVideo);
+                    const vGain = audioCtx.createGain();
+                    vGain.gain.value = state.videoAudioVol;
+                    vSource.connect(vGain);
+                    vGain.connect(destNode);
+                } catch (_) {}
+            }
+
+            recVideo.currentTime = clip.trimStart;
+            await new Promise((resolve) => {
+                recVideo.onseeked = resolve;
+                setTimeout(resolve, 400);
+            });
+
+            await recVideo.play();
+            lastRenderedVideo = recVideo;
+
+            await new Promise((resolve) => {
+                const drawStep = () => {
+                    const clipElapsed = Math.max(0, recVideo.currentTime - clip.trimStart);
+                    drawVideoFrame(ctx, dims.w, dims.h, recVideo);
+                    drawOverlayFrame(ctx, dims.w, dims.h, true);
+
+                    const globalElapsed = accumulatedTime + clipElapsed;
+                    const pct = Math.min(99, Math.round((globalElapsed / totalDuration) * 100));
+                    if (progressBar) progressBar.style.width = pct + '%';
+                    if (progressLabel) progressLabel.textContent = `${pct}% — Clip ${cIdx + 1}/${state.clips.length} (${formatTime(globalElapsed)} / ${formatTime(totalDuration)})`;
+
+                    if (recVideo.currentTime >= clip.trimEnd || recVideo.ended) {
+                        recVideo.pause();
+                        resolve();
+                        return;
+                    }
+                    requestAnimationFrame(drawStep);
+                };
                 requestAnimationFrame(drawStep);
-            };
-            requestAnimationFrame(drawStep);
-        });
+            });
 
-        // Phase 2 : Rendu de l'Image de Fin (Outro Explore Parakou) avec fondu enchaîné
+            accumulatedTime += Math.max(0.1, clip.trimEnd - clip.trimStart);
+        }
+
+        // Phase 2 : Image de fin personnalisée (Outro Explore Parakou) avec fondu doux
         if (outroDur > 0) {
             const outroStartTs = performance.now();
             const outroMs = outroDur * 1000;
             await new Promise((resolve) => {
                 const drawOutroStep = (now) => {
                     const dt = now - outroStartTs;
-                    const fadeAlpha = Math.min(1, dt / 500); // Fondu doux 0.5s
-                    if (fadeAlpha < 1) {
-                        drawVideoFrame(ctx, dims.w, dims.h);
+                    const fadeAlpha = Math.min(1, dt / 500);
+                    if (fadeAlpha < 1 && lastRenderedVideo) {
+                        drawVideoFrame(ctx, dims.w, dims.h, lastRenderedVideo);
                         drawOverlayFrame(ctx, dims.w, dims.h, true);
                     }
                     drawOutroSlide(ctx, dims.w, dims.h, fadeAlpha);
 
-                    const totalElapsed = clipDuration + (dt / 1000);
-                    const pct = Math.min(99, Math.round((totalElapsed / totalDuration) * 100));
+                    const globalElapsed = totalClipsDur + (dt / 1000);
+                    const pct = Math.min(99, Math.round((globalElapsed / totalDuration) * 100));
                     if (progressBar) progressBar.style.width = pct + '%';
-                    if (progressLabel) progressLabel.textContent = `${pct}% — Ajout de l'écran de fin Explore Parakou...`;
+                    if (progressLabel) progressLabel.textContent = `${pct}% — Ajout de l'image de fin Explore Parakou...`;
 
                     if (dt >= outroMs) {
                         resolve();
@@ -591,9 +778,7 @@
         }
 
         if (customAudioEl) customAudioEl.pause();
-        state.videoEl = origPreviewVideo;
 
-        // Finalisation du fichier & téléchargement direct
         const blob = await new Promise((resolve) => {
             recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
             recorder.stop();
@@ -603,20 +788,24 @@
             try { await audioCtx.close(); } catch (_) {}
         }
 
-        const baseName = (state.videoFile.name || 'video').replace(/\.[^/.]+$/, '');
+        const firstBase = (state.clips[0].name || 'montage').replace(/\.[^/.]+$/, '');
+        const outName = state.clips.length > 1
+            ? `${firstBase}_Montage_${state.clips.length}clips_ExploreParakou.${ext}`
+            : `${firstBase}_ExploreParakou.${ext}`;
+
         const dlUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = dlUrl;
-        a.download = `${baseName}_ExploreParakou.${ext}`;
+        a.download = outName;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(dlUrl), 6000);
 
         if (progressBar) progressBar.style.width = '100%';
-        if (progressLabel) progressLabel.textContent = '100% — Vidéo enregistrée dans Téléchargements !';
+        if (progressLabel) progressLabel.textContent = '100% — Montage enregistré dans Téléchargements !';
 
-        // Purge totale de la mémoire : aucune vidéo ne reste sur la plateforme
+        // Purge totale : aucune vidéo ne reste sur la plateforme
         purgeVideoStudioMemory();
 
         state.isExporting = false;
@@ -628,11 +817,11 @@
             statusEl.style.display = 'block';
             statusEl.style.background = '#ECFDF5';
             statusEl.style.color = '#065F46';
-            statusEl.textContent = `Vidéo « ${baseName}_ExploreParakou.${ext} » téléchargée ! Le fichier a été automatiquement effacé de la plateforme (zéro stockage).`;
+            statusEl.textContent = `Vidéo « ${outName} » téléchargée ! Tous les clips ont été automatiquement effacés de la plateforme (zéro stockage).`;
         }
         setTimeout(() => {
             if (progressBarWrap) progressBarWrap.style.display = 'none';
-        }, 4000);
+        }, 4500);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -644,11 +833,14 @@
         const videoInput = document.getElementById('vs-video-input');
         const workspace = document.getElementById('vs-editor-workspace');
         const playBtn = document.getElementById('vs-play-btn');
+        const playAllBtn = document.getElementById('vs-play-all-btn');
         const outroPreviewBtn = document.getElementById('vs-preview-outro-btn');
+        const seekRange = document.getElementById('vs-seek-range');
+        const setStartBtn = document.getElementById('vs-set-start-btn');
+        const splitBtn = document.getElementById('vs-split-btn');
+        const setEndBtn = document.getElementById('vs-set-end-btn');
         const trimStartRange = document.getElementById('vs-trim-start');
         const trimEndRange = document.getElementById('vs-trim-end');
-        const trimStartLabel = document.getElementById('vs-trim-start-label');
-        const trimEndLabel = document.getElementById('vs-trim-end-label');
         const formatSelect = document.getElementById('vs-format-select');
         const fitSelect = document.getElementById('vs-fit-select');
         const frameModeSelect = document.getElementById('vs-frame-mode');
@@ -668,74 +860,69 @@
         const customAudioVolRange = document.getElementById('vs-custom-audio-vol');
         const exportBtn = document.getElementById('vs-export-btn');
         const resetBtn = document.getElementById('vs-reset-btn');
+        const addLabelBtn = document.getElementById('vs-add-label-btn');
+        const labelsListEl = document.getElementById('vs-labels-list');
+        const previewCanvas = document.getElementById('vs-preview-canvas');
 
-        // Création du lecteur vidéo caché pour prévisualisation
         state.videoEl = document.createElement('video');
         state.videoEl.playsInline = true;
         state.videoEl.preload = 'auto';
 
+        // Ajout d'une ou plusieurs vidéos dans la timeline
         if (videoInput) {
             videoInput.addEventListener('change', async (e) => {
                 const files = Array.from(e.target.files || []);
                 videoInput.value = '';
-                const file = files[0];
-                if (!file) return;
+                if (files.length === 0) return;
 
                 await ensureOfficialLogos();
-                if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
-
-                state.videoFile = file;
-                state.videoUrl = URL.createObjectURL(file);
-                state.videoEl.src = state.videoUrl;
-                state.videoEl.muted = !state.keepVideoAudio;
-                state.videoEl.volume = state.videoAudioVol;
-
                 const statusEl = document.getElementById('vs-status-msg');
                 if (statusEl) {
                     statusEl.style.display = 'block';
                     statusEl.style.background = '#ECFDF5';
                     statusEl.style.color = '#065F46';
-                    statusEl.textContent = `Chargement de « ${file.name} »...`;
+                    statusEl.textContent = `Chargement de ${files.length} vidéo(s)...`;
                 }
 
-                state.videoEl.onloadedmetadata = () => {
-                    state.duration = state.videoEl.duration || 0;
-                    state.trimStart = 0;
-                    state.trimEnd = state.duration;
-
-                    if (trimStartRange) {
-                        trimStartRange.max = String(state.duration);
-                        trimStartRange.value = '0';
+                const firstNewIdx = state.clips.length;
+                for (const file of files) {
+                    try {
+                        const url = URL.createObjectURL(file);
+                        const meta = await loadVideoMetadata(url);
+                        state.clips.push({
+                            id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                            file,
+                            url,
+                            name: file.name,
+                            duration: meta.duration,
+                            width: meta.width,
+                            height: meta.height,
+                            trimStart: 0,
+                            trimEnd: meta.duration
+                        });
+                    } catch (err) {
+                        console.warn('[Studio Vidéo] Fichier ignoré:', file.name, err);
                     }
-                    if (trimEndRange) {
-                        trimEndRange.max = String(state.duration);
-                        trimEndRange.value = String(state.duration);
-                    }
-                    if (trimStartLabel) trimStartLabel.textContent = formatTime(0);
-                    if (trimEndLabel) trimEndLabel.textContent = formatTime(state.duration);
+                }
 
-                    const nameEl = document.getElementById('vs-video-filename');
-                    if (nameEl) nameEl.textContent = `${file.name} (${state.videoEl.videoWidth}×${state.videoEl.videoHeight} • ${formatTime(state.duration)})`;
-
+                if (state.clips.length > 0) {
                     if (workspace) workspace.style.display = 'block';
-                    state.videoEl.currentTime = 0.05;
-                    state.videoEl.onseeked = () => {
-                        renderPreviewFrame(false);
-                        state.videoEl.onseeked = null;
-                    };
+                    selectClip(state.activeClipIndex === -1 ? 0 : firstNewIdx, false);
                     if (statusEl) {
-                        statusEl.textContent = 'Vidéo prête ! Ajustez votre cadre, votre son et l\'image de fin puis cliquez sur Exporter.';
+                        statusEl.textContent = `${state.clips.length} séquence(s) prête(s) ! Vous pouvez découper, scinder ou coller d'autres vidéos.`;
                     }
-                };
+                }
             });
         }
 
         if (playBtn) {
             playBtn.addEventListener('click', () => {
-                if (!state.videoEl || !state.videoUrl) return;
+                const clip = getActiveClip();
+                if (!state.videoEl || !clip) return;
+                state.playingAll = false;
                 if (state.videoEl.paused) {
-                    if (state.videoEl.currentTime < state.trimStart || state.videoEl.currentTime >= state.trimEnd) {
-                        state.videoEl.currentTime = state.trimStart;
+                    if (state.videoEl.currentTime < clip.trimStart || state.videoEl.currentTime >= clip.trimEnd) {
+                        state.videoEl.currentTime = clip.trimStart;
                     }
                     state.videoEl.muted = !state.keepVideoAudio;
                     state.videoEl.volume = state.videoAudioVol;
@@ -751,8 +938,17 @@
             });
         }
 
+        if (playAllBtn) {
+            playAllBtn.addEventListener('click', () => {
+                if (state.clips.length === 0) return;
+                state.playingAll = true;
+                selectClip(0, true);
+            });
+        }
+
         if (outroPreviewBtn) {
             outroPreviewBtn.addEventListener('click', () => {
+                state.playingAll = false;
                 if (state.videoEl) state.videoEl.pause();
                 stopPreviewLoop();
                 updatePlayButtonUI();
@@ -760,13 +956,95 @@
             });
         }
 
+        // Déplacement précis sur le clip (scrubber)
+        if (seekRange) {
+            seekRange.addEventListener('input', () => {
+                const clip = getActiveClip();
+                if (!clip || !state.videoEl) return;
+                const t = Math.max(0, Math.min(clip.duration, parseFloat(seekRange.value) || 0));
+                state.videoEl.pause();
+                stopPreviewLoop();
+                updatePlayButtonUI();
+                state.videoEl.currentTime = t;
+                const curEl = document.getElementById('vs-time-current');
+                if (curEl) curEl.textContent = formatTime(t);
+                state.videoEl.onseeked = () => renderPreviewFrame(false);
+            });
+        }
+
+        // Couper avant l'instant courant
+        if (setStartBtn) {
+            setStartBtn.addEventListener('click', () => {
+                const clip = getActiveClip();
+                if (!clip || !state.videoEl) return;
+                const t = state.videoEl.currentTime;
+                clip.trimStart = Math.max(0, Math.min(t, clip.trimEnd - 0.3));
+                syncActiveClipControls();
+                renderTimelineUI();
+            });
+        }
+
+        // Couper après l'instant courant
+        if (setEndBtn) {
+            setEndBtn.addEventListener('click', () => {
+                const clip = getActiveClip();
+                if (!clip || !state.videoEl) return;
+                const t = state.videoEl.currentTime;
+                clip.trimEnd = Math.min(clip.duration, Math.max(t, clip.trimStart + 0.3));
+                syncActiveClipControls();
+                renderTimelineUI();
+            });
+        }
+
+        // Scinder le clip en 2 morceaux exactement à l'instant courant
+        if (splitBtn) {
+            splitBtn.addEventListener('click', () => {
+                const clip = getActiveClip();
+                if (!clip || !state.videoEl) return;
+                const t = state.videoEl.currentTime;
+                if (t <= clip.trimStart + 0.3 || t >= clip.trimEnd - 0.3) {
+                    const statusEl = document.getElementById('vs-status-msg');
+                    if (statusEl) {
+                        statusEl.style.display = 'block';
+                        statusEl.style.background = '#FEF9E7';
+                        statusEl.style.color = '#854D0E';
+                        statusEl.textContent = 'Placez le curseur de position au milieu du clip (entre Début et Fin) pour le scinder en 2.';
+                    }
+                    return;
+                }
+                const origEnd = clip.trimEnd;
+                clip.trimEnd = t;
+                const part2 = {
+                    ...clip,
+                    id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    name: clip.name.replace(/ \(Partie \d+\)$/, '') + ' (Suite)',
+                    trimStart: t,
+                    trimEnd: origEnd
+                };
+                state.clips.splice(state.activeClipIndex + 1, 0, part2);
+                syncActiveClipControls();
+                renderTimelineUI();
+
+                const statusEl = document.getElementById('vs-status-msg');
+                if (statusEl) {
+                    statusEl.style.display = 'block';
+                    statusEl.style.background = '#ECFDF5';
+                    statusEl.style.color = '#065F46';
+                    statusEl.textContent = `Clip scindé en 2 à ${formatTime(t)} ! Vous pouvez supprimer ou déplacer l'une des deux parties dans la timeline.`;
+                }
+            });
+        }
+
         if (trimStartRange) {
             trimStartRange.addEventListener('input', () => {
+                const clip = getActiveClip();
+                if (!clip) return;
                 const val = parseFloat(trimStartRange.value) || 0;
-                state.trimStart = Math.min(val, Math.max(0, state.trimEnd - 0.5));
-                if (trimStartLabel) trimStartLabel.textContent = formatTime(state.trimStart);
+                clip.trimStart = Math.min(val, Math.max(0, clip.trimEnd - 0.3));
+                syncActiveClipControls();
+                renderTimelineUI();
                 if (state.videoEl) {
-                    state.videoEl.currentTime = state.trimStart;
+                    state.videoEl.currentTime = clip.trimStart;
                     state.videoEl.onseeked = () => renderPreviewFrame(false);
                 }
             });
@@ -774,9 +1052,12 @@
 
         if (trimEndRange) {
             trimEndRange.addEventListener('input', () => {
-                const val = parseFloat(trimEndRange.value) || state.duration;
-                state.trimEnd = Math.max(val, Math.min(state.duration, state.trimStart + 0.5));
-                if (trimEndLabel) trimEndLabel.textContent = formatTime(state.trimEnd);
+                const clip = getActiveClip();
+                if (!clip) return;
+                const val = parseFloat(trimEndRange.value) || clip.duration;
+                clip.trimEnd = Math.max(val, Math.min(clip.duration, clip.trimStart + 0.3));
+                syncActiveClipControls();
+                renderTimelineUI();
             });
         }
 
@@ -813,10 +1094,7 @@
             });
         }
 
-        const addLabelBtn = document.getElementById('vs-add-label-btn');
-        const labelsListEl = document.getElementById('vs-labels-list');
-        const previewCanvas = document.getElementById('vs-preview-canvas');
-
+        // Étiquettes multiples colorables et déplaçables
         const LABEL_PRESETS = [
             { bg: '#07220E', text: '#FFFFFF', title: 'Vert Royal' },
             { bg: '#D4A017', text: '#07220E', title: 'Or Kobourou' },
@@ -917,17 +1195,14 @@
             });
         }
 
-        // Glisser-déposer direct des étiquettes sur l'aperçu vidéo (souris + tactile)
         if (previewCanvas) {
             previewCanvas.style.touchAction = 'none';
 
             function getCanvasCoords(ev) {
                 const rect = previewCanvas.getBoundingClientRect();
-                const scaleX = previewCanvas.width / rect.width;
-                const scaleY = previewCanvas.height / rect.height;
                 return {
-                    x: (ev.clientX - rect.left) * scaleX,
-                    y: (ev.clientY - rect.top) * scaleY
+                    x: (ev.clientX - rect.left) * (previewCanvas.width / rect.width),
+                    y: (ev.clientY - rect.top) * (previewCanvas.height / rect.height)
                 };
             }
 
@@ -962,14 +1237,11 @@
                 if (state.draggingLabelId) {
                     const lbl = state.labels.find(l => l.id === state.draggingLabelId);
                     if (!lbl) return;
-                    const newCx = pt.x - state.dragOffsetX;
-                    const newCy = pt.y - state.dragOffsetY;
-                    lbl.xPct = Math.max(4, Math.min(96, (newCx / previewCanvas.width) * 100));
-                    lbl.yPct = Math.max(4, Math.min(96, (newCy / previewCanvas.height) * 100));
+                    lbl.xPct = Math.max(4, Math.min(96, ((pt.x - state.dragOffsetX) / previewCanvas.width) * 100));
+                    lbl.yPct = Math.max(4, Math.min(96, ((pt.y - state.dragOffsetY) / previewCanvas.height) * 100));
                     renderPreviewFrame(false);
                 } else {
-                    const hit = findLabelAt(pt.x, pt.y);
-                    previewCanvas.style.cursor = hit ? 'grab' : 'default';
+                    previewCanvas.style.cursor = findLabelAt(pt.x, pt.y) ? 'grab' : 'default';
                 }
             });
 
@@ -984,12 +1256,11 @@
             previewCanvas.addEventListener('pointercancel', endDrag);
         }
 
-        renderLabelsControls();
-
         if (outroModeSelect) {
             outroModeSelect.addEventListener('change', () => {
                 state.outroMode = outroModeSelect.value;
                 if (customOutroWrap) customOutroWrap.style.display = state.outroMode === 'custom' ? 'block' : 'none';
+                updateTotalDurationUI();
             });
         }
 
@@ -1008,6 +1279,7 @@
             outroDurRange.addEventListener('input', () => {
                 state.outroDuration = parseFloat(outroDurRange.value) || 0;
                 if (outroDurVal) outroDurVal.textContent = state.outroDuration + ' s';
+                updateTotalDurationUI();
             });
         }
 
@@ -1072,6 +1344,7 @@
             });
         }
 
+        renderLabelsControls();
         window.addEventListener('pagehide', purgeVideoStudioMemory);
     });
 })();
