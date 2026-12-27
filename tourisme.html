@@ -167,6 +167,41 @@
             border-color: #D4A017;
         }
 
+        .place-card-excerpt {
+            color: #475569;
+            font-size: 0.94rem;
+            line-height: 1.55;
+            margin: 0 0 16px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .place-voir-plus-btn {
+            margin-top: auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: #F1F5F9;
+            color: #07220E;
+            font-weight: 700;
+            font-size: 0.92rem;
+            border: 1px solid #E2E8F0;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .place-voir-plus-btn:hover {
+            background: #07220E;
+            color: #E2B13C;
+            border-color: #07220E;
+        }
+
         .place-meta-pills {
             display: flex;
             flex-direction: column;
@@ -564,18 +599,30 @@
         </div>
     </div>
 
-    <!-- Modal Galerie Photos d'un Lieu -->
-    <div id="place-gallery-modal" class="place-modal-overlay" role="dialog" aria-modal="true">
+    <!-- Modal Complète Voir Plus sur un Lieu (Infos + Galerie) -->
+    <div id="place-detail-modal" class="place-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pd-modal-title">
         <div class="place-modal-card" style="max-width:760px;">
             <div class="place-modal-header">
-                <button type="button" class="universal-close-btn" onclick="closePlaceGalleryModal()" aria-label="Fermer" style="position:absolute; top:14px; right:14px;">&times; Fermer</button>
-                <h3 id="pg-modal-title" style="margin:0; font-size:1.35rem; color:#FFFFFF; padding-right:100px;">Galerie du lieu</h3>
+                <button type="button" class="universal-close-btn" onclick="closePlaceDetailModal()" aria-label="Fermer" style="position:absolute; top:14px; right:14px;">&times; Fermer</button>
+                <span id="pd-modal-cat" style="display:inline-block; font-size:0.74rem; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:#E2B13C; margin-bottom:6px;">TOURISME • PARAKOU</span>
+                <h3 id="pd-modal-title" style="margin:0; font-size:1.45rem; color:#FFFFFF; padding-right:105px;">Nom du lieu</h3>
             </div>
             <div class="place-modal-body">
-                <div style="background:#07220E; border-radius:12px; overflow:hidden; height:360px; max-height:52vh; display:flex; align-items:center; justify-content:center; margin-bottom:14px;">
-                    <img id="pg-main-img" src="" alt="Photo du lieu" style="width:100%; height:100%; object-fit:contain;">
+                <div style="background:#07220E; border-radius:12px; overflow:hidden; height:340px; max-height:48vh; display:flex; align-items:center; justify-content:center; margin-bottom:12px;">
+                    <img id="pd-main-img" src="" alt="Photo du lieu" style="width:100%; height:100%; object-fit:contain;">
                 </div>
-                <div id="pg-thumbs" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:8px;"></div>
+                <div id="pd-thumbs" style="display:none; grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:8px; margin-bottom:18px;"></div>
+
+                <p id="pd-desc" style="font-size:1rem; line-height:1.72; color:#334155; margin:0 0 18px; white-space:pre-line;"></p>
+
+                <div id="pd-infos" class="place-meta-pills" style="display:none; margin-bottom:20px;"></div>
+
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                    <a id="pd-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:none; background:#16A34A; color:#FFFFFF; border:none;">Contacter sur WhatsApp</a>
+                    <a id="pd-map-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="display:none; border-color:#07220E; color:#07220E;">Voir sur Google Maps &rarr;</a>
+                    <a id="pd-page-btn" href="#" class="btn btn-primary" style="display:none; background:#07220E; color:#E2B13C; border:none;">Page complète &rarr;</a>
+                    <button type="button" onclick="closePlaceDetailModal()" class="btn btn-outline" style="border-color:#CBD5E1; color:#07220E; cursor:pointer; margin-left:auto;">Fermer</button>
+                </div>
             </div>
         </div>
     </div>
@@ -710,60 +757,112 @@
                 };
             }
 
-            window._placeGalleries = [];
-            window.openPlaceGalleryModal = function (gIdx) {
-                const entry = window._placeGalleries[gIdx];
-                const gModal = document.getElementById('place-gallery-modal');
-                if (!entry || !gModal) return;
-                document.getElementById('pg-modal-title').textContent = entry.title;
-                const mainImg = document.getElementById('pg-main-img');
-                const thumbs = document.getElementById('pg-thumbs');
+            window._placeDetailsList = [];
+
+            function formatPlaceWaUrl(phone) {
+                if (!phone) return '';
+                const digits = phone.replace(/[^\d]/g, '');
+                if (digits.length < 8) return '';
+                return 'https://wa.me/' + (digits.startsWith('229') ? digits : '229' + digits);
+            }
+
+            window.openPlaceDetailModal = function (pIdx) {
+                const entry = window._placeDetailsList[pIdx];
+                const dModal = document.getElementById('place-detail-modal');
+                if (!entry || !dModal) return;
+
+                document.getElementById('pd-modal-cat').textContent = entry.category || 'Tourisme • Parakou';
+                document.getElementById('pd-modal-title').textContent = entry.title || 'Lieu à Parakou';
+                document.getElementById('pd-desc').textContent = entry.desc || '';
+
+                const mainImg = document.getElementById('pd-main-img');
+                const thumbs = document.getElementById('pd-thumbs');
                 mainImg.src = entry.photos[0];
-                thumbs.innerHTML = entry.photos.map((src, i) =>
-                    `<img src="${src}" alt="Photo ${i + 1}" onclick="document.getElementById('pg-main-img').src=this.src" style="width:100%; height:64px; object-fit:cover; border-radius:8px; cursor:pointer; border:2px solid #D4A017;">`
-                ).join('');
-                gModal.classList.add('open');
+
+                if (entry.photos.length > 1) {
+                    thumbs.style.display = 'grid';
+                    thumbs.innerHTML = entry.photos.map((src, i) =>
+                        `<img src="${src}" alt="Photo ${i + 1}" onclick="document.getElementById('pd-main-img').src=this.src" style="width:100%; height:64px; object-fit:cover; border-radius:8px; cursor:pointer; border:2px solid #D4A017;">`
+                    ).join('');
+                } else {
+                    thumbs.style.display = 'none';
+                    thumbs.innerHTML = '';
+                }
+
+                const infosEl = document.getElementById('pd-infos');
+                if (entry.location || entry.contact) {
+                    infosEl.style.display = 'flex';
+                    infosEl.innerHTML = `
+                        ${entry.location ? `<div><strong>Localisation :</strong> ${entry.location}</div>` : ''}
+                        ${entry.contact ? `<div><strong>Contact :</strong> <a href="tel:${entry.contact.replace(/[^\d+]/g, '')}" style="color:#07220E; font-weight:700;">${entry.contact}</a></div>` : ''}
+                    `;
+                } else {
+                    infosEl.style.display = 'none';
+                    infosEl.innerHTML = '';
+                }
+
+                const waBtn = document.getElementById('pd-whatsapp-btn');
+                const waUrl = formatPlaceWaUrl(entry.contact);
+                if (waUrl) { waBtn.href = waUrl; waBtn.style.display = 'inline-flex'; }
+                else { waBtn.style.display = 'none'; }
+
+                const mapBtn = document.getElementById('pd-map-btn');
+                if (entry.link_map) { mapBtn.href = entry.link_map; mapBtn.style.display = 'inline-flex'; }
+                else { mapBtn.style.display = 'none'; }
+
+                const pageBtn = document.getElementById('pd-page-btn');
+                if (entry.link_details && entry.link_details !== '#') { pageBtn.href = entry.link_details; pageBtn.style.display = 'inline-flex'; }
+                else { pageBtn.style.display = 'none'; }
+
+                dModal.classList.add('open');
                 document.body.style.overflow = 'hidden';
             };
-            window.closePlaceGalleryModal = function () {
-                const gModal = document.getElementById('place-gallery-modal');
-                if (gModal) gModal.classList.remove('open');
+
+            window.closePlaceDetailModal = function () {
+                const dModal = document.getElementById('place-detail-modal');
+                if (dModal) dModal.classList.remove('open');
                 document.body.style.overflow = '';
             };
+
+            const detailModalEl = document.getElementById('place-detail-modal');
+            if (detailModalEl) {
+                detailModalEl.addEventListener('click', (e) => {
+                    if (e.target === detailModalEl) closePlaceDetailModal();
+                });
+            }
 
             function buildPlaceCard(item, fallbackImg) {
                 const parsed = parsePlaceInfo(item.description);
                 const mainSrc = item.image_url || fallbackImg;
-                let galleryBtn = '';
-                if (parsed.gallery.length > 0) {
-                    const allPhotos = [mainSrc, ...parsed.gallery.filter(u => u !== mainSrc)].slice(0, 7);
-                    const gIdx = window._placeGalleries.push({ title: item.title || 'Galerie', photos: allPhotos }) - 1;
-                    galleryBtn = `<button type="button" onclick="openPlaceGalleryModal(${gIdx})" class="btn btn-outline" style="padding:9px 14px; font-size:0.84rem; border-color:#D4A017; color:#07220E; background:#FEF9E7; cursor:pointer;">Voir les photos (${allPhotos.length})</button>`;
-                }
+                const allPhotos = [mainSrc, ...parsed.gallery.filter(u => u !== mainSrc)].slice(0, 7);
 
-                const infoHtml = (parsed.location || parsed.contact)
-                    ? `<div class="place-meta-pills">
-                        ${parsed.location ? `<div><strong>Localisation :</strong> ${parsed.location}</div>` : ''}
-                        ${parsed.contact ? `<div><strong>Contact :</strong> <a href="tel:${parsed.contact.replace(/[^\d+]/g, '')}" style="color:#07220E; font-weight:700;">${parsed.contact}</a></div>` : ''}
-                       </div>`
-                    : '';
+                const pIdx = window._placeDetailsList.push({
+                    title: item.title || '',
+                    category: item.category || 'Tourisme',
+                    desc: parsed.desc,
+                    location: parsed.location,
+                    contact: parsed.contact,
+                    link_map: (item.link_map || '').trim(),
+                    link_details: (item.link_details || '').trim(),
+                    photos: allPhotos
+                }) - 1;
 
-                const detailsBtn = item.link_details && item.link_details.trim() && item.link_details.trim() !== '#'
-                    ? `<a href="${item.link_details.trim()}" class="btn btn-primary" style="padding:9px 18px; font-size:0.88rem; font-weight:700;">Découvrir</a>`
-                    : '';
-                const mapBtn = item.link_map && item.link_map.trim()
-                    ? `<a href="${item.link_map.trim()}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="padding:9px 16px; font-size:0.86rem; border-color:#07220E; color:#07220E;">Google Maps →</a>`
+                const locLine = parsed.location
+                    ? `<div style="font-size:0.82rem; font-weight:700; color:#64748B; margin-bottom:8px;">${parsed.location}</div>`
                     : '';
 
                 return `
                     <div class="listing-card">
                         <img loading="lazy" decoding="async" src="${mainSrc}" alt="${item.title || 'Lieu à Parakou'}" class="listing-img" onerror="this.src='${fallbackImg}'">
-                        <div class="listing-content">
-                            <div class="listing-category" style="display:inline-flex; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">${item.category || 'Tourisme'}</div>
-                            <h3 class="card-title" style="font-size:1.28rem; font-weight:700; color:#07220E; margin-bottom:0.5rem;">${item.title || ''}</h3>
-                            <p style="color:#334155; font-size:0.95rem; line-height:1.6; margin-bottom:12px;">${parsed.desc}</p>
-                            ${infoHtml}
-                            ${(detailsBtn || galleryBtn || mapBtn) ? `<div class="listing-actions" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:auto;">${detailsBtn}${galleryBtn}${mapBtn}</div>` : ''}
+                        <div class="listing-content" style="display:flex; flex-direction:column; flex:1;">
+                            <div class="listing-category" style="display:inline-flex; align-self:flex-start; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">${item.category || 'Tourisme'}</div>
+                            <h3 class="card-title" style="font-size:1.25rem; font-weight:700; color:#07220E; margin-bottom:0.35rem;">${item.title || ''}</h3>
+                            ${locLine}
+                            <p class="place-card-excerpt">${parsed.desc}</p>
+                            <button type="button" onclick="openPlaceDetailModal(${pIdx})" class="place-voir-plus-btn">
+                                <span>Voir plus</span>
+                                <span>&rarr;</span>
+                            </button>
                         </div>
                     </div>
                 `;
@@ -771,6 +870,7 @@
 
             window.renderTourisme = function (data) {
                 if (!Array.isArray(data)) return;
+                window._placeDetailsList = [];
 
                 let sitesHtml = '';
                 let hotelsHtml = '';
@@ -864,7 +964,10 @@
                 });
             }
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && modal && modal.classList.contains('open')) closeSubmitPlaceModal();
+                if (e.key === 'Escape') {
+                    if (modal && modal.classList.contains('open')) closeSubmitPlaceModal();
+                    if (detailModalEl && detailModalEl.classList.contains('open')) closePlaceDetailModal();
+                }
             });
 
             function convertPlacePhotoToWebP(file, maxDim = 1280, quality = 0.84) {
