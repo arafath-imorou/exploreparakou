@@ -104,6 +104,13 @@
         }
     }
 
+    function getFooterBannerHeight(w) {
+        if ((state.frameMode === 'official' || state.frameMode === 'official_with_logo') && state.footerBanner) {
+            return Math.round(w * (state.footerBanner.naturalHeight / state.footerBanner.naturalWidth));
+        }
+        return 0;
+    }
+
     function getCanvasDimensions() {
         const refClip = getActiveClip() || state.clips[0];
         const vw = (refClip && refClip.width) || (state.videoEl && state.videoEl.videoWidth) || 1280;
@@ -114,65 +121,86 @@
         if (state.format === '16:9') return { w: 1280, h: 720 };
 
         const maxSide = 1280;
+        let outW, outH;
         if (vw <= maxSide && vh <= maxSide) {
-            return { w: vw - (vw % 2), h: vh - (vh % 2) };
-        }
-        if (vw >= vh) {
+            outW = vw - (vw % 2);
+            outH = vh - (vh % 2);
+        } else if (vw >= vh) {
+            outW = maxSide;
             const h = Math.round((vh / vw) * maxSide);
-            return { w: maxSide, h: h - (h % 2) };
+            outH = h - (h % 2);
         } else {
             const w = Math.round((vw / vh) * maxSide);
-            return { w: w - (w % 2), h: maxSide };
+            outW = w - (w % 2);
+            outH = maxSide;
         }
+
+        // En format d'origine, on ajoute la hauteur du bandeau EN DESSOUS sans rogner la vidéo
+        const bh = getFooterBannerHeight(outW);
+        if (bh > 0) {
+            const totalH = outH + bh + 3;
+            outH = totalH + (totalH % 2);
+        }
+        return { w: outW, h: outH };
     }
 
     function drawVideoFrame(ctx, w, h, videoSourceEl) {
         const v = videoSourceEl || state.videoEl;
+        const bh = getFooterBannerHeight(w);
+        // Zone strictement réservée à la vidéo : toujours AU-DESSUS du bandeau bas
+        const videoAreaH = bh > 0 ? Math.max(100, h - bh - 3) : h;
+
         if (!v || !v.videoWidth || !v.videoHeight) {
             ctx.fillStyle = '#07220E';
-            ctx.fillRect(0, 0, w, h);
+            ctx.fillRect(0, 0, w, videoAreaH);
             return;
         }
 
         const vw = v.videoWidth;
         const vh = v.videoHeight;
-        const canvasRatio = w / h;
+        const areaRatio = w / videoAreaH;
         const videoRatio = vw / vh;
 
-        if (state.fitMode === 'cover' || Math.abs(canvasRatio - videoRatio) < 0.03) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, w, videoAreaH);
+        ctx.clip();
+
+        if (state.fitMode === 'cover' || Math.abs(areaRatio - videoRatio) < 0.03) {
             let sx = 0, sy = 0, sw = vw, sh = vh;
-            if (videoRatio > canvasRatio) {
-                sw = vh * canvasRatio;
+            if (videoRatio > areaRatio) {
+                sw = vh * areaRatio;
                 sx = (vw - sw) / 2;
             } else {
-                sh = vw / canvasRatio;
+                sh = vw / areaRatio;
                 sy = (vh - sh) / 2;
             }
-            ctx.drawImage(v, sx, sy, sw, sh, 0, 0, w, h);
+            ctx.drawImage(v, sx, sy, sw, sh, 0, 0, w, videoAreaH);
         } else {
             ctx.save();
             ctx.filter = 'blur(22px) brightness(0.55)';
             let bsx = 0, bsy = 0, bsw = vw, bsh = vh;
-            if (videoRatio > canvasRatio) {
-                bsw = vh * canvasRatio;
+            if (videoRatio > areaRatio) {
+                bsw = vh * areaRatio;
                 bsx = (vw - bsw) / 2;
             } else {
-                bsh = vw / canvasRatio;
+                bsh = vw / areaRatio;
                 bsy = (vh - bsh) / 2;
             }
-            ctx.drawImage(v, bsx, bsy, bsw, bsh, -20, -20, w + 40, h + 40);
+            ctx.drawImage(v, bsx, bsy, bsw, bsh, -20, -20, w + 40, videoAreaH + 40);
             ctx.restore();
 
-            let dw = w, dh = h, dx = 0, dy = 0;
-            if (videoRatio > canvasRatio) {
+            let dw = w, dh = videoAreaH, dx = 0, dy = 0;
+            if (videoRatio > areaRatio) {
                 dh = w / videoRatio;
-                dy = (h - dh) / 2;
+                dy = (videoAreaH - dh) / 2;
             } else {
-                dw = h * videoRatio;
+                dw = videoAreaH * videoRatio;
                 dx = (w - dw) / 2;
             }
             ctx.drawImage(v, 0, 0, vw, vh, dx, dy, dw, dh);
         }
+        ctx.restore();
     }
 
     function computeLabelMetrics(ctx, label, w, h) {
