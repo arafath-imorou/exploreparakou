@@ -24,11 +24,126 @@
             white: null,
             black: null
         },
+        partnerLogo: null,    // Canvas / Image — Logo partenaire optionnel (coin supérieur droit)
         logoScalePct: 18,     // % de la dimension de référence (adapté au ratio horizontal des logos officiels)
         marginPct: 3,         // % de marge haut/gauche
         globalMode: 'auto',   // 'auto' | 'color' | 'white' | 'black' | 'badge_dark' | 'badge_light'
         outputFormat: 'original' // 'original' | 'png'
     };
+
+    /**
+     * Prépare un logo partenaire :
+     * - Si PNG déjà transparent : conservé intact (juste rogné proprement).
+     * - Sinon (JPG ou fond uni) : suppression automatique du fond par flood-fill depuis les 4 bords + lissage doux.
+     */
+    function preparePartnerLogo(img, file) {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+
+        const isPngFile = (file && (file.type === 'image/png' || /\.png$/i.test(file.name || '')));
+
+        // Vérifier si l'image a déjà de la transparence sur les bords
+        let transparentBorder = 0;
+        let totalBorder = 0;
+        for (let x = 0; x < w; x += Math.max(1, Math.floor(w / 40))) {
+            if (d[(x) * 4 + 3] < 220) transparentBorder++;
+            if (d[((h - 1) * w + x) * 4 + 3] < 220) transparentBorder++;
+            totalBorder += 2;
+        }
+        const alreadyTransparent = isPngFile && (transparentBorder / Math.max(1, totalBorder)) > 0.15;
+
+        if (!alreadyTransparent) {
+            // Échantillonner la couleur de fond aux 4 coins
+            const corners = [
+                0,
+                (w - 1) * 4,
+                ((h - 1) * w) * 4,
+                ((h - 1) * w + (w - 1)) * 4
+            ];
+            let bgR = 0, bgG = 0, bgB = 0;
+            corners.forEach(idx => { bgR += d[idx]; bgG += d[idx + 1]; bgB += d[idx + 2]; });
+            bgR /= 4; bgG /= 4; bgB /= 4;
+
+            const visited = new Uint8Array(w * h);
+            const queue = new Int32Array(w * h);
+            let qHead = 0, qTail = 0;
+            const tolHard = 42;
+            const tolSoft = 72;
+
+            function colorDist(pos4) {
+                const dr = d[pos4] - bgR;
+                const dg = d[pos4 + 1] - bgG;
+                const db = d[pos4 + 2] - bgB;
+                return Math.sqrt(dr * dr + dg * dg + db * db);
+            }
+
+            function enqueue(x, y) {
+                const p = y * w + x;
+                if (visited[p]) return;
+                visited[p] = 1;
+                const dist = colorDist(p * 4);
+                if (dist <= tolSoft) {
+                    queue[qTail++] = p;
+                }
+            }
+
+            for (let x = 0; x < w; x++) { enqueue(x, 0); enqueue(x, h - 1); }
+            for (let y = 0; y < h; y++) { enqueue(0, y); enqueue(w - 1, y); }
+
+            while (qHead < qTail) {
+                const p = queue[qHead++];
+                const pos4 = p * 4;
+                const dist = colorDist(pos4);
+                if (dist <= tolHard) {
+                    d[pos4 + 3] = 0;
+                } else {
+                    const ratio = (dist - tolHard) / (tolSoft - tolHard);
+                    d[pos4 + 3] = Math.round(d[pos4 + 3] * ratio);
+                }
+                const x = p % w;
+                const y = (p - x) / w;
+                if (x > 0) enqueue(x - 1, y);
+                if (x < w - 1) enqueue(x + 1, y);
+                if (y > 0) enqueue(x, y - 1);
+                if (y < h - 1) enqueue(x, y + 1);
+            }
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        // Recadrer proprement à la bounding box non transparente
+        let minX = w, minY = h, maxX = 0, maxY = 0;
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                if (d[(y * w + x) * 4 + 3] > 20) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+        if (maxX > minX && maxY > minY) {
+            const cw = maxX - minX + 1;
+            const ch = maxY - minY + 1;
+            const cropped = document.createElement('canvas');
+            cropped.width = cw;
+            cropped.height = ch;
+            cropped.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+            return { canvas: cropped, bgRemoved: !alreadyTransparent };
+        }
+        return { canvas: c, bgRemoved: !alreadyTransparent };
+    }
+
+    // Exposition globale pour réutilisation dans Studio Vidéo
+    window.epPreparePartnerLogo = preparePartnerLogo;
 
     // Génère une variante monochrome haute résolution d'une image logo RGBA
     function createTintedLogoCanvas(sourceImg, hexColor) {
@@ -246,6 +361,31 @@
         ctx.shadowOffsetY = Math.max(1, Math.round(rect.w * 0.012));
         ctx.drawImage(logoDrawable, rect.x, rect.y, rect.w, rect.h);
         ctx.restore();
+
+        // 4. Logo Partenaire optionnel dans le coin supérieur droit
+        if (state.partnerLogo) {
+            const pLogo = state.partnerLogo;
+            const pW0 = pLogo.naturalWidth || pLogo.width || 300;
+            const pH0 = pLogo.naturalHeight || pLogo.height || 300;
+            const pAspect = pW0 / pH0;
+            // Hauteur harmonisée avec le logo Explore Parakou (et largeur plafonnée)
+            let pH = Math.round(rect.h * 0.95);
+            let pW = Math.round(pH * pAspect);
+            const maxPW = Math.round(rect.w * 1.25);
+            if (pW > maxPW) {
+                pW = maxPW;
+                pH = Math.round(pW / pAspect);
+            }
+            const pX = outW - rect.x - pW;
+            const pY = rect.y + Math.round((rect.h - pH) / 2);
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+            ctx.shadowBlur = Math.max(4, Math.round(pW * 0.05));
+            ctx.shadowOffsetY = 1;
+            ctx.drawImage(pLogo, pX, pY, pW, pH);
+            ctx.restore();
+        }
 
         return canvas;
     }
@@ -503,6 +643,38 @@
         const clearAllBtn = document.getElementById('wm-clear-all-btn');
         const customColorInput = document.getElementById('wm-custom-logo-color');
         const customWhiteInput = document.getElementById('wm-custom-logo-white');
+        const partnerInput = document.getElementById('wm-partner-logo-input');
+        const partnerClearBtn = document.getElementById('wm-partner-logo-clear');
+        const partnerPreviewWrap = document.getElementById('wm-partner-logo-preview');
+
+        if (partnerInput) {
+            partnerInput.addEventListener('change', async (e) => {
+                const f = Array.from(e.target.files || [])[0];
+                partnerInput.value = '';
+                if (!f) return;
+                const { img } = await loadImageFromFile(f);
+                const { canvas, bgRemoved } = preparePartnerLogo(img, f);
+                state.partnerLogo = canvas;
+                if (partnerPreviewWrap) {
+                    partnerPreviewWrap.style.display = 'inline-flex';
+                    partnerPreviewWrap.innerHTML = `<img src="${canvas.toDataURL('image/png')}" alt="Logo partenaire" style="height:28px; width:auto; border-radius:4px;"><span style="font-size:0.76rem; font-weight:700; color:#065F46;">${bgRemoved ? 'Fond retiré auto' : 'PNG transparent'}</span>`;
+                }
+                if (partnerClearBtn) partnerClearBtn.style.display = 'inline-block';
+                if (state.items.length > 0) refreshAllPreviews();
+            });
+        }
+
+        if (partnerClearBtn) {
+            partnerClearBtn.addEventListener('click', () => {
+                state.partnerLogo = null;
+                if (partnerPreviewWrap) {
+                    partnerPreviewWrap.style.display = 'none';
+                    partnerPreviewWrap.innerHTML = '';
+                }
+                partnerClearBtn.style.display = 'none';
+                if (state.items.length > 0) refreshAllPreviews();
+            });
+        }
 
         if (fileInput) {
             fileInput.addEventListener('change', (e) => {

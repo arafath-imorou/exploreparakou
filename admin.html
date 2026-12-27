@@ -868,6 +868,14 @@
                         <img src="assets/images/logos/logo-noir.png" alt="Logo Noir" style="height:30px; width:auto;">
                         <span style="font-size:0.78rem; font-weight:700; color:#0F172A;">Noir</span>
                     </div>
+                    <div style="margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <label for="wm-partner-logo-input" class="btn btn-outline" style="padding:7px 14px; font-size:0.82rem; border-color:#D4A017; color:#07220E; background:#FEF9E7; font-weight:700; cursor:pointer; margin:0;">
+                            + Logo partenaire (coin droit)
+                        </label>
+                        <input type="file" id="wm-partner-logo-input" accept="image/*" style="display:none;">
+                        <div id="wm-partner-logo-preview" style="display:none; align-items:center; gap:6px; background:#ECFDF5; border:1px solid #A7F3D0; padding:4px 10px; border-radius:8px;"></div>
+                        <button type="button" id="wm-partner-logo-clear" class="btn btn-outline" style="display:none; padding:6px 10px; font-size:0.78rem; border-color:#FCA5A5; color:#B91C1C; cursor:pointer;">Retirer</button>
+                    </div>
                 </div>
 
                 <!-- Réglages rapides IA & Format -->
@@ -1047,6 +1055,16 @@
                                 </select>
                                 <div style="margin-bottom:10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:6px;">
                                     <img src="assets/images/logos/bas-image.png" alt="Bandeau officiel bas de vidéo" style="width:100%; height:auto; display:block; border-radius:4px;">
+                                </div>
+
+                                <!-- Logo Partenaire coin supérieur droit -->
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; padding:8px 10px; background:#FEF9E7; border:1px solid rgba(212,160,23,0.45); border-radius:8px;">
+                                    <label for="vs-partner-logo-input" class="btn btn-outline" style="padding:6px 12px; font-size:0.78rem; border-color:#07220E; color:#07220E; background:#fff; font-weight:700; cursor:pointer; margin:0;">
+                                        + Logo partenaire (coin droit)
+                                    </label>
+                                    <input type="file" id="vs-partner-logo-input" accept="image/*" style="display:none;">
+                                    <div id="vs-partner-logo-preview" style="display:none; align-items:center; gap:6px; background:#ECFDF5; border:1px solid #A7F3D0; padding:3px 8px; border-radius:6px;"></div>
+                                    <button type="button" id="vs-partner-logo-clear" class="btn btn-outline" style="display:none; padding:5px 9px; font-size:0.75rem; border-color:#FCA5A5; color:#B91C1C; cursor:pointer;">Retirer</button>
                                 </div>
                                 <div id="vs-custom-frame-wrap" style="display:none; margin-bottom:10px;">
                                     <label for="vs-custom-frame-input" style="display:block; font-size:0.78rem; font-weight:700; color:#475569; margin-bottom:4px;">Choisir le fichier cadre (PNG transparent)</label>

@@ -30,6 +30,7 @@
         logoWhite: null,
         logoBlack: null,
         footerBanner: null,
+        partnerLogo: null,
         aiLogoVariant: 'white',
         aiLastAnalyzeTs: 0,
         aiSampleCanvas: null,
@@ -362,6 +363,33 @@
             if (state.frameMode === 'official_with_logo') {
                 drawAdaptiveLogoTopLeft(ctx, w, h);
             }
+            ctx.restore();
+        }
+
+        // Logo Partenaire optionnel dans le coin supérieur droit
+        if (state.partnerLogo) {
+            const pLogo = state.partnerLogo;
+            const pW0 = pLogo.naturalWidth || pLogo.width || 300;
+            const pH0 = pLogo.naturalHeight || pLogo.height || 300;
+            const pAspect = pW0 / pH0;
+            const minSide = Math.min(w, h);
+            const pad = Math.round(minSide * 0.03);
+            const refH = Math.round(minSide * 0.16);
+            let pH = refH;
+            let pW = Math.round(pH * pAspect);
+            const maxPW = Math.round(minSide * 0.24);
+            if (pW > maxPW) {
+                pW = maxPW;
+                pH = Math.round(pW / pAspect);
+            }
+            const pX = w - pad - pW;
+            const pY = pad;
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+            ctx.shadowBlur = Math.max(4, Math.round(pW * 0.05));
+            ctx.shadowOffsetY = 1;
+            ctx.drawImage(pLogo, pX, pY, pW, pH);
             ctx.restore();
         }
 
@@ -981,6 +1009,42 @@
         const addLabelBtn = document.getElementById('vs-add-label-btn');
         const labelsListEl = document.getElementById('vs-labels-list');
         const previewCanvas = document.getElementById('vs-preview-canvas');
+        const vsPartnerInput = document.getElementById('vs-partner-logo-input');
+        const vsPartnerClear = document.getElementById('vs-partner-logo-clear');
+        const vsPartnerPreview = document.getElementById('vs-partner-logo-preview');
+
+        if (vsPartnerInput) {
+            vsPartnerInput.addEventListener('change', async (e) => {
+                const f = Array.from(e.target.files || [])[0];
+                vsPartnerInput.value = '';
+                if (!f) return;
+                const im = await loadFileAsImage(f);
+                if (typeof window.epPreparePartnerLogo === 'function') {
+                    const { canvas, bgRemoved } = window.epPreparePartnerLogo(im, f);
+                    state.partnerLogo = canvas;
+                    if (vsPartnerPreview) {
+                        vsPartnerPreview.style.display = 'inline-flex';
+                        vsPartnerPreview.innerHTML = `<img src="${canvas.toDataURL('image/png')}" alt="Logo partenaire" style="height:26px; width:auto; border-radius:4px;"><span style="font-size:0.74rem; font-weight:700; color:#065F46;">${bgRemoved ? 'Fond retiré auto' : 'PNG transparent'}</span>`;
+                    }
+                } else {
+                    state.partnerLogo = im;
+                }
+                if (vsPartnerClear) vsPartnerClear.style.display = 'inline-block';
+                renderPreviewFrame(false);
+            });
+        }
+
+        if (vsPartnerClear) {
+            vsPartnerClear.addEventListener('click', () => {
+                state.partnerLogo = null;
+                if (vsPartnerPreview) {
+                    vsPartnerPreview.style.display = 'none';
+                    vsPartnerPreview.innerHTML = '';
+                }
+                vsPartnerClear.style.display = 'none';
+                renderPreviewFrame(false);
+            });
+        }
 
         state.videoEl = document.createElement('video');
         state.videoEl.playsInline = true;
