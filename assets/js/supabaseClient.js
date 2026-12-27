@@ -39,7 +39,7 @@ window.fastSupabaseFetch = async function (cacheKey, fetchPromiseFn, onDataReady
     // 2. Requête réseau asynchrone fiable (timeout 12s + 1 retry automatique en cas de latence)
     async function attemptFetch() {
         const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Supabase fetch timeout')), 12000)
+            setTimeout(() => reject(new Error('Supabase fetch timeout')), 20000)
         );
         return Promise.race([fetchPromiseFn(), timeoutPromise]);
     }

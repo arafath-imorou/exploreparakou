@@ -1157,7 +1157,7 @@
                 }
             });
 
-            function convertTalentPhotoToWebP(file, maxDim = 1200, quality = 0.84) {
+            function convertTalentPhotoToWebP(file, maxDim = 640, quality = 0.74) {
                 if (!file || !file.type.startsWith('image/')) return Promise.resolve(file);
                 return new Promise((resolve) => {
                     const reader = new FileReader();

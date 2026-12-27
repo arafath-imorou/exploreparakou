@@ -1239,7 +1239,7 @@
                 }
             });
 
-            function convertPlacePhotoToWebP(file, maxDim = 1280, quality = 0.84) {
+            function convertPlacePhotoToWebP(file, maxDim = 720, quality = 0.74) {
                 if (!file || !file.type.startsWith('image/')) return Promise.resolve(file);
                 return new Promise((resolve) => {
                     const reader = new FileReader();
