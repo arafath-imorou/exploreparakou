@@ -736,6 +736,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const extras = [];
         if (item.location && item.location !== '-') extras.push(`Localisation : ${item.location}`);
         if (item.contact && item.contact !== '-') extras.push(`Contact : ${item.contact}`);
+        if (Array.isArray(item.gallery) && item.gallery.length > 0) {
+            extras.push(`Galerie : ${item.gallery.slice(0, 6).join(' | ')}`);
+        }
         if (extras.length > 0) base += `\n\n--- Infos lieu ---\n` + extras.join('\n');
         return base;
     }
@@ -777,7 +780,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 location: p.location || 'Parakou',
                                 contact: p.contact || row.contact_email || '-',
                                 link_map: p.link_map || '',
-                                image_url: p.image_url || 'assets/images/tourisme-hero.webp'
+                                image_url: p.image_url || 'assets/images/tourisme-hero.webp',
+                                gallery: Array.isArray(p.gallery) ? p.gallery.slice(0, 6) : []
                             });
                         }
                     });
@@ -821,7 +825,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const descShort = item.description.length > 70 ? item.description.slice(0, 70) + '...' : item.description;
             tbody.innerHTML += `
                 <tr>
-                    <td><img src="${item.image_url}" style="width:48px; height:48px; border-radius:8px; object-fit:cover;"></td>
+                    <td><img src="${item.image_url}" style="width:48px; height:48px; border-radius:8px; object-fit:cover;">${item.gallery && item.gallery.length ? `<br><small style="color:#B45309; font-weight:700;">+${item.gallery.length} photo(s)</small>` : ''}</td>
                     <td><strong>${item.title}</strong><br><small style="color:#0E813F; font-weight:700;">${item.category}</small></td>
                     <td><small style="color:#475569;">${descShort}</small></td>
                     <td><strong>${item.location}</strong><br><small style="color:#475569;">${item.contact}</small></td>

@@ -531,9 +531,15 @@
                                 <textarea id="sub-p-desc" rows="3" required placeholder="Décrivez brièvement le lieu, ses services, ses spécialités ou ce qui le rend unique..."></textarea>
                             </div>
                             <div class="place-field full">
-                                <label for="sub-p-img">Photo du lieu (optionnel — convertie automatiquement en WebP)</label>
+                                <label for="sub-p-img">Photo principale du lieu (optionnel — convertie en WebP)</label>
                                 <input type="file" id="sub-p-img" accept="image/*">
                                 <div class="place-img-preview" id="sub-p-img-preview"></div>
+                            </div>
+                            <div class="place-field full">
+                                <label for="sub-p-gallery">Autres photos du lieu <span style="color:#B45309; font-weight:700;">(optionnel — 6 photos maximum)</span></label>
+                                <input type="file" id="sub-p-gallery" accept="image/*" multiple>
+                                <small id="sub-p-gallery-counter" style="color:#475569; font-weight:600;"></small>
+                                <div id="sub-p-gallery-preview" style="display:none; grid-template-columns:repeat(auto-fill, minmax(72px, 1fr)); gap:8px; margin-top:6px;"></div>
                             </div>
                         </div>
                         <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:20px;">
@@ -554,6 +560,22 @@
                         <button type="button" onclick="resetSubmitPlaceForm()" class="btn btn-outline" style="border-color:#CBD5E1; color:#07220E; cursor:pointer;">Soumettre un autre lieu</button>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Galerie Photos d'un Lieu -->
+    <div id="place-gallery-modal" class="place-modal-overlay" role="dialog" aria-modal="true">
+        <div class="place-modal-card" style="max-width:760px;">
+            <div class="place-modal-header">
+                <button type="button" class="universal-close-btn" onclick="closePlaceGalleryModal()" aria-label="Fermer" style="position:absolute; top:14px; right:14px;">&times; Fermer</button>
+                <h3 id="pg-modal-title" style="margin:0; font-size:1.35rem; color:#FFFFFF; padding-right:100px;">Galerie du lieu</h3>
+            </div>
+            <div class="place-modal-body">
+                <div style="background:#07220E; border-radius:12px; overflow:hidden; height:360px; max-height:52vh; display:flex; align-items:center; justify-content:center; margin-bottom:14px;">
+                    <img id="pg-main-img" src="" alt="Photo du lieu" style="width:100%; height:100%; object-fit:contain;">
+                </div>
+                <div id="pg-thumbs" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:8px;"></div>
             </div>
         </div>
     </div>
@@ -671,20 +693,54 @@
             function parsePlaceInfo(rawDesc) {
                 const text = (rawDesc || '').trim();
                 const idx = text.indexOf('--- Infos lieu ---');
-                if (idx === -1) return { desc: text, location: '', contact: '' };
+                if (idx === -1) return { desc: text, location: '', contact: '', gallery: [] };
                 const desc = text.slice(0, idx).trim();
                 const block = text.slice(idx);
                 const locM = block.match(/Localisation\s*:\s*(.+)/i);
                 const cM = block.match(/Contact(?:s)?\s*:\s*(.+)/i);
+                const gM = block.match(/Galerie\s*:\s*(.+)/i);
+                const gallery = gM
+                    ? gM[1].split('|').map(s => s.trim()).filter(Boolean).slice(0, 6)
+                    : [];
                 return {
                     desc,
                     location: locM ? locM[1].trim() : '',
-                    contact: cM ? cM[1].trim() : ''
+                    contact: cM ? cM[1].trim() : '',
+                    gallery
                 };
             }
 
+            window._placeGalleries = [];
+            window.openPlaceGalleryModal = function (gIdx) {
+                const entry = window._placeGalleries[gIdx];
+                const gModal = document.getElementById('place-gallery-modal');
+                if (!entry || !gModal) return;
+                document.getElementById('pg-modal-title').textContent = entry.title;
+                const mainImg = document.getElementById('pg-main-img');
+                const thumbs = document.getElementById('pg-thumbs');
+                mainImg.src = entry.photos[0];
+                thumbs.innerHTML = entry.photos.map((src, i) =>
+                    `<img src="${src}" alt="Photo ${i + 1}" onclick="document.getElementById('pg-main-img').src=this.src" style="width:100%; height:64px; object-fit:cover; border-radius:8px; cursor:pointer; border:2px solid #D4A017;">`
+                ).join('');
+                gModal.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            };
+            window.closePlaceGalleryModal = function () {
+                const gModal = document.getElementById('place-gallery-modal');
+                if (gModal) gModal.classList.remove('open');
+                document.body.style.overflow = '';
+            };
+
             function buildPlaceCard(item, fallbackImg) {
                 const parsed = parsePlaceInfo(item.description);
+                const mainSrc = item.image_url || fallbackImg;
+                let galleryBtn = '';
+                if (parsed.gallery.length > 0) {
+                    const allPhotos = [mainSrc, ...parsed.gallery.filter(u => u !== mainSrc)].slice(0, 7);
+                    const gIdx = window._placeGalleries.push({ title: item.title || 'Galerie', photos: allPhotos }) - 1;
+                    galleryBtn = `<button type="button" onclick="openPlaceGalleryModal(${gIdx})" class="btn btn-outline" style="padding:9px 14px; font-size:0.84rem; border-color:#D4A017; color:#07220E; background:#FEF9E7; cursor:pointer;">Voir les photos (${allPhotos.length})</button>`;
+                }
+
                 const infoHtml = (parsed.location || parsed.contact)
                     ? `<div class="place-meta-pills">
                         ${parsed.location ? `<div><strong>Localisation :</strong> ${parsed.location}</div>` : ''}
@@ -701,13 +757,13 @@
 
                 return `
                     <div class="listing-card">
-                        <img loading="lazy" decoding="async" src="${item.image_url || fallbackImg}" alt="${item.title || 'Lieu à Parakou'}" class="listing-img" onerror="this.src='${fallbackImg}'">
+                        <img loading="lazy" decoding="async" src="${mainSrc}" alt="${item.title || 'Lieu à Parakou'}" class="listing-img" onerror="this.src='${fallbackImg}'">
                         <div class="listing-content">
                             <div class="listing-category" style="display:inline-flex; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">${item.category || 'Tourisme'}</div>
                             <h3 class="card-title" style="font-size:1.28rem; font-weight:700; color:#07220E; margin-bottom:0.5rem;">${item.title || ''}</h3>
                             <p style="color:#334155; font-size:0.95rem; line-height:1.6; margin-bottom:12px;">${parsed.desc}</p>
                             ${infoHtml}
-                            ${(detailsBtn || mapBtn) ? `<div class="listing-actions" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:auto;">${detailsBtn}${mapBtn}</div>` : ''}
+                            ${(detailsBtn || galleryBtn || mapBtn) ? `<div class="listing-actions" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:auto;">${detailsBtn}${galleryBtn}${mapBtn}</div>` : ''}
                         </div>
                     </div>
                 `;
@@ -771,6 +827,10 @@
             const modalTitle = document.getElementById('submit-place-title');
             const imgInput = document.getElementById('sub-p-img');
             const imgPreview = document.getElementById('sub-p-img-preview');
+            const galleryInput = document.getElementById('sub-p-gallery');
+            const galleryPreview = document.getElementById('sub-p-gallery-preview');
+            const galleryCounter = document.getElementById('sub-p-gallery-counter');
+            let selectedGalleryFiles = [];
 
             window.openSubmitPlaceModal = function (categoryName) {
                 if (!modal) return;
@@ -790,7 +850,10 @@
 
             window.resetSubmitPlaceForm = function () {
                 if (form) form.reset();
+                selectedGalleryFiles = [];
                 if (imgPreview) { imgPreview.style.display = 'none'; imgPreview.innerHTML = ''; }
+                if (galleryPreview) { galleryPreview.style.display = 'none'; galleryPreview.innerHTML = ''; }
+                if (galleryCounter) galleryCounter.textContent = '';
                 if (formWrapper) formWrapper.style.display = 'block';
                 if (successBox) successBox.style.display = 'none';
             };
@@ -851,6 +914,35 @@
                 });
             }
 
+            if (galleryInput && galleryPreview) {
+                galleryInput.addEventListener('change', async function () {
+                    const raw = Array.from(this.files || []).filter(f => (f.type && f.type.startsWith('image/')) || /\.(jpe?g|png|webp)$/i.test(f.name || ''));
+                    if (raw.length > 6) {
+                        alert('Maximum 6 photos supplémentaires autorisées. Seules les 6 premières ont été retenues.');
+                    }
+                    selectedGalleryFiles = raw.slice(0, 6);
+                    if (galleryCounter) {
+                        galleryCounter.textContent = selectedGalleryFiles.length > 0 ? `${selectedGalleryFiles.length} / 6 photo(s) supplémentaire(s) sélectionnée(s)` : '';
+                    }
+                    if (selectedGalleryFiles.length === 0) {
+                        galleryPreview.style.display = 'none';
+                        galleryPreview.innerHTML = '';
+                        return;
+                    }
+                    galleryPreview.style.display = 'grid';
+                    galleryPreview.innerHTML = '';
+                    for (const f of selectedGalleryFiles) {
+                        const webpF = await convertPlacePhotoToWebP(f, 1080, 0.8);
+                        const url = URL.createObjectURL(webpF);
+                        const im = document.createElement('img');
+                        im.src = url;
+                        im.alt = 'Photo supplémentaire';
+                        im.style.cssText = 'width:100%; height:62px; object-fit:cover; border-radius:8px; border:1px solid #CBD5E1;';
+                        galleryPreview.appendChild(im);
+                    }
+                });
+            }
+
             if (form) {
                 form.addEventListener('submit', async (e) => {
                     e.preventDefault();
@@ -864,38 +956,44 @@
                     const link_map = document.getElementById('sub-p-map').value.trim();
                     const description = document.getElementById('sub-p-desc').value.trim();
 
+                    async function uploadOnePlacePhoto(file, prefix) {
+                        const webpFile = await convertPlacePhotoToWebP(file, 1200, 0.82);
+                        if (window.supabase && window.supabase.storage) {
+                            const filePath = `photos/${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.webp`;
+                            const { error: upErr } = await window.supabase.storage.from('talents').upload(filePath, webpFile, {
+                                contentType: 'image/webp',
+                                upsert: true
+                            });
+                            if (!upErr) {
+                                const { data: pub } = window.supabase.storage.from('talents').getPublicUrl(filePath);
+                                if (pub && pub.publicUrl) return pub.publicUrl;
+                            }
+                        }
+                        return await new Promise((resolve) => {
+                            const r = new FileReader();
+                            r.onload = (ev) => resolve(ev.target.result);
+                            r.readAsDataURL(webpFile);
+                        });
+                    }
+
                     let image_url = category === 'Hôtel'
                         ? 'assets/images/cat-hotels.webp'
                         : (category === 'Restaurant' ? 'assets/images/cat-food.webp' : 'assets/images/cat-sites.webp');
 
                     if (imgInput && imgInput.files && imgInput.files[0]) {
                         try {
-                            const webpFile = await convertPlacePhotoToWebP(imgInput.files[0]);
-                            let uploaded = false;
-                            if (window.supabase && window.supabase.storage) {
-                                const filePath = `photos/pending_tourisme_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.webp`;
-                                const { error: upErr } = await window.supabase.storage.from('talents').upload(filePath, webpFile, {
-                                    contentType: 'image/webp',
-                                    upsert: true
-                                });
-                                if (!upErr) {
-                                    const { data: pub } = window.supabase.storage.from('talents').getPublicUrl(filePath);
-                                    if (pub && pub.publicUrl) {
-                                        image_url = pub.publicUrl;
-                                        uploaded = true;
-                                    }
-                                }
-                            }
-                            if (!uploaded) {
-                                image_url = await new Promise((resolve) => {
-                                    const r = new FileReader();
-                                    r.onload = (ev) => resolve(ev.target.result);
-                                    r.readAsDataURL(webpFile);
-                                });
-                            }
+                            image_url = await uploadOnePlacePhoto(imgInput.files[0], 'pending_tourisme');
                         } catch (err) {
-                            console.warn('[Tourisme Submit] Image fallback:', err);
+                            console.warn('[Tourisme Submit] Main image fallback:', err);
                         }
+                    }
+
+                    const galleryUrls = [];
+                    for (const gf of selectedGalleryFiles.slice(0, 6)) {
+                        try {
+                            const u = await uploadOnePlacePhoto(gf, 'pending_tourisme_gal');
+                            if (u) galleryUrls.push(u);
+                        } catch (_) {}
                     }
 
                     const payload = {
@@ -908,6 +1006,7 @@
                         link_map,
                         description,
                         image_url,
+                        gallery: galleryUrls,
                         submitted_at: new Date().toISOString()
                     };
 
@@ -931,7 +1030,10 @@
 
                     if (btn) { btn.disabled = false; btn.textContent = 'Soumettre pour validation'; }
                     form.reset();
+                    selectedGalleryFiles = [];
                     if (imgPreview) { imgPreview.style.display = 'none'; imgPreview.innerHTML = ''; }
+                    if (galleryPreview) { galleryPreview.style.display = 'none'; galleryPreview.innerHTML = ''; }
+                    if (galleryCounter) galleryCounter.textContent = '';
                     if (formWrapper) formWrapper.style.display = 'none';
                     if (successBox) successBox.style.display = 'block';
                 });
