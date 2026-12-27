@@ -1019,9 +1019,9 @@
                                 </div>
                             </div>
 
-                            <!-- 2. Cadre Transparent -->
+                            <!-- 2. Cadre Transparent & Étiquettes déplaçables -->
                             <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:14px 16px;">
-                                <div style="font-size:0.86rem; font-weight:800; color:#07220E; margin-bottom:10px;">2. Cadre Transparent sur la Vidéo</div>
+                                <div style="font-size:0.86rem; font-weight:800; color:#07220E; margin-bottom:10px;">2. Cadre Transparent & Étiquettes sur la Vidéo</div>
                                 <select id="vs-frame-mode" style="width:100%; padding:8px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.86rem; margin-bottom:10px;">
                                     <option value="official" selected>Cadre Officiel Explore Parakou (Filet Or + Logo)</option>
                                     <option value="custom">Importer mon propre cadre PNG transparent</option>
@@ -1031,8 +1031,15 @@
                                     <label for="vs-custom-frame-input" style="display:block; font-size:0.78rem; font-weight:700; color:#475569; margin-bottom:4px;">Choisir le fichier cadre (PNG transparent)</label>
                                     <input type="file" id="vs-custom-frame-input" accept="image/png,image/webp" style="width:100%; font-size:0.82rem;">
                                 </div>
-                                <label for="vs-rubrique-input" style="display:block; font-size:0.78rem; font-weight:700; color:#475569; margin-bottom:4px;">Étiquette / Rubrique en bas (optionnel)</label>
-                                <input type="text" id="vs-rubrique-input" placeholder="Ex : Les Mains d'Or du Borgou, Visage de l'UP..." style="width:100%; padding:8px 10px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.86rem;">
+
+                                <div style="padding-top:10px; border-top:1px dashed #CBD5E1;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                                        <span style="font-size:0.8rem; font-weight:800; color:#07220E;">Étiquettes déplaçables sur la vidéo</span>
+                                        <button type="button" id="vs-add-label-btn" class="btn btn-primary" style="background:#07220E; color:#E2B13C; border:none; padding:6px 12px; font-size:0.8rem; font-weight:700; cursor:pointer;">+ Ajouter une étiquette</button>
+                                    </div>
+                                    <p style="font-size:0.75rem; color:#64748B; margin:0 0 8px;">Glissez directement chaque étiquette sur l'aperçu vidéo pour la placer où vous voulez.</p>
+                                    <div id="vs-labels-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+                                </div>
                             </div>
 
                             <!-- 3. Image de Fin Personnalisée (Outro) -->

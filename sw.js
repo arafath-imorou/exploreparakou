@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v40-video-studio';
+const CACHE_NAME = 'explore-parakou-v41-video-draggable-labels';
 
 const PRECACHE_ASSETS = [
     './',

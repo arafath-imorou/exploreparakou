@@ -20,7 +20,10 @@
         fitMode: 'blur',         // 'blur' | 'cover'
         frameMode: 'official',   // 'official' | 'custom' | 'none'
         customFrameImg: null,
-        rubriqueText: '',
+        labels: [],              // [{ id, text, bgColor, textColor, sizeScale, xPct, yPct }]
+        draggingLabelId: null,
+        dragOffsetX: 0,
+        dragOffsetY: 0,
         outroMode: 'official',   // 'official' | 'custom' | 'none'
         outroDuration: 3,        // secondes (0 à 6)
         outroSubtitle: 'Parakou, le Cœur battant du Bénin',
@@ -152,60 +155,85 @@
         }
     }
 
-    function drawOverlayFrame(ctx, w, h) {
-        if (state.frameMode === 'none') return;
-
-        if (state.frameMode === 'custom' && state.customFrameImg) {
-            ctx.drawImage(state.customFrameImg, 0, 0, w, h);
-            return;
-        }
-
-        // Cadre officiel Explore Parakou (transparent au centre, filet Or + Logo haut-gauche + rubrique optionnelle)
+    function computeLabelMetrics(ctx, label, w, h) {
         const minSide = Math.min(w, h);
-        const pad = Math.round(minSide * 0.028);
+        const scale = label.sizeScale || 1;
+        const fontSize = Math.max(15, Math.round(minSide * 0.032 * scale));
+        ctx.font = `700 ${fontSize}px Aptos, Segoe UI, sans-serif`;
+        const text = (label.text || '').trim() || 'Étiquette';
+        const textW = ctx.measureText(text).width;
+        const padX = Math.round(fontSize * 0.72);
+        const padY = Math.round(fontSize * 0.42);
+        const pillW = Math.min(w * 0.92, textW + padX * 2);
+        const pillH = fontSize + padY * 2;
+        const cx = (label.xPct / 100) * w;
+        const cy = (label.yPct / 100) * h;
+        const x = Math.max(6, Math.min(w - pillW - 6, cx - pillW / 2));
+        const y = Math.max(6, Math.min(h - pillH - 6, cy - pillH / 2));
+        return { x, y, w: pillW, h: pillH, fontSize, padX, text };
+    }
 
+    function drawLabelsOnCanvas(ctx, w, h, isExport = false) {
+        if (!state.labels || state.labels.length === 0) return;
         ctx.save();
-        // Filet doré chic autour de la vidéo
-        ctx.strokeStyle = 'rgba(226, 177, 60, 0.85)';
-        ctx.lineWidth = Math.max(2, Math.round(minSide * 0.004));
-        ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+        for (const label of state.labels) {
+            if (!label.text || !label.text.trim()) continue;
+            const m = computeLabelMetrics(ctx, label, w, h);
 
-        // Logo officiel en haut à gauche
-        const logo = state.logoWhite || state.logoColor;
-        if (logo) {
-            const lw = Math.round(minSide * 0.21);
-            const lh = Math.round(lw * (logo.naturalHeight / logo.naturalWidth));
-            const lx = pad + Math.round(minSide * 0.025);
-            const ly = pad + Math.round(minSide * 0.022);
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-            ctx.shadowBlur = Math.max(6, Math.round(lw * 0.08));
-            ctx.drawImage(logo, lx, ly, lw, lh);
-            ctx.shadowColor = 'transparent';
-        }
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+            ctx.shadowBlur = Math.max(6, Math.round(m.fontSize * 0.35));
+            ctx.shadowOffsetY = 2;
 
-        // Bandeau bas discret avec titre de rubrique (si renseigné) ou signature Explore Parakou
-        const label = (state.rubriqueText || '').trim();
-        if (label) {
-            const barH = Math.round(minSide * 0.075);
-            const barY = h - pad - barH - Math.round(minSide * 0.015);
-            const barX = pad + Math.round(minSide * 0.025);
-            ctx.font = `700 ${Math.max(16, Math.round(minSide * 0.032))}px Aptos, Segoe UI, sans-serif`;
-            const textW = ctx.measureText(label).width;
-            const pillW = Math.min(w - pad * 3, textW + Math.round(minSide * 0.07));
-
-            ctx.fillStyle = 'rgba(7, 34, 14, 0.82)';
+            ctx.fillStyle = label.bgColor || '#07220E';
             ctx.beginPath();
-            ctx.roundRect(barX, barY, pillW, barH, Math.round(barH * 0.25));
+            ctx.roundRect(m.x, m.y, m.w, m.h, Math.round(m.h * 0.28));
             ctx.fill();
-            ctx.strokeStyle = '#E2B13C';
-            ctx.lineWidth = Math.max(1.5, Math.round(minSide * 0.0025));
+
+            ctx.shadowColor = 'transparent';
+            ctx.lineWidth = Math.max(1.5, m.fontSize * 0.08);
+            ctx.strokeStyle = (!isExport && state.draggingLabelId === label.id) ? '#FFFFFF' : 'rgba(226, 177, 60, 0.85)';
             ctx.stroke();
 
-            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `700 ${m.fontSize}px Aptos, Segoe UI, sans-serif`;
+            ctx.fillStyle = label.textColor || '#FFFFFF';
+            ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(label, barX + Math.round(minSide * 0.035), barY + barH / 2);
+            ctx.fillText(m.text, m.x + m.w / 2, m.y + m.h / 2, m.w - m.padX);
+            ctx.restore();
         }
         ctx.restore();
+    }
+
+    function drawOverlayFrame(ctx, w, h, isExport = false) {
+        if (state.frameMode === 'custom' && state.customFrameImg) {
+            ctx.drawImage(state.customFrameImg, 0, 0, w, h);
+        } else if (state.frameMode === 'official') {
+            // Cadre officiel Explore Parakou (transparent au centre, filet Or + Logo haut-gauche)
+            const minSide = Math.min(w, h);
+            const pad = Math.round(minSide * 0.028);
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(226, 177, 60, 0.85)';
+            ctx.lineWidth = Math.max(2, Math.round(minSide * 0.004));
+            ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+
+            const logo = state.logoWhite || state.logoColor;
+            if (logo) {
+                const lw = Math.round(minSide * 0.21);
+                const lh = Math.round(lw * (logo.naturalHeight / logo.naturalWidth));
+                const lx = pad + Math.round(minSide * 0.025);
+                const ly = pad + Math.round(minSide * 0.022);
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+                ctx.shadowBlur = Math.max(6, Math.round(lw * 0.08));
+                ctx.drawImage(logo, lx, ly, lw, lh);
+                ctx.shadowColor = 'transparent';
+            }
+            ctx.restore();
+        }
+
+        // Étiquettes personnalisées déplaçables (toujours rendues par-dessus le cadre)
+        drawLabelsOnCanvas(ctx, w, h, isExport);
     }
 
     function drawOutroSlide(ctx, w, h, alpha = 1) {
@@ -517,7 +545,7 @@
             const drawStep = () => {
                 const elapsed = Math.max(0, recVideo.currentTime - state.trimStart);
                 drawVideoFrame(ctx, dims.w, dims.h);
-                drawOverlayFrame(ctx, dims.w, dims.h);
+                drawOverlayFrame(ctx, dims.w, dims.h, true);
 
                 const pct = Math.min(99, Math.round((elapsed / totalDuration) * 100));
                 if (progressBar) progressBar.style.width = pct + '%';
@@ -543,7 +571,7 @@
                     const fadeAlpha = Math.min(1, dt / 500); // Fondu doux 0.5s
                     if (fadeAlpha < 1) {
                         drawVideoFrame(ctx, dims.w, dims.h);
-                        drawOverlayFrame(ctx, dims.w, dims.h);
+                        drawOverlayFrame(ctx, dims.w, dims.h, true);
                     }
                     drawOutroSlide(ctx, dims.w, dims.h, fadeAlpha);
 
@@ -626,7 +654,6 @@
         const frameModeSelect = document.getElementById('vs-frame-mode');
         const customFrameWrap = document.getElementById('vs-custom-frame-wrap');
         const customFrameInput = document.getElementById('vs-custom-frame-input');
-        const rubriqueInput = document.getElementById('vs-rubrique-input');
         const outroModeSelect = document.getElementById('vs-outro-mode');
         const customOutroWrap = document.getElementById('vs-custom-outro-wrap');
         const customOutroInput = document.getElementById('vs-custom-outro-input');
@@ -786,12 +813,178 @@
             });
         }
 
-        if (rubriqueInput) {
-            rubriqueInput.addEventListener('input', () => {
-                state.rubriqueText = rubriqueInput.value;
+        const addLabelBtn = document.getElementById('vs-add-label-btn');
+        const labelsListEl = document.getElementById('vs-labels-list');
+        const previewCanvas = document.getElementById('vs-preview-canvas');
+
+        const LABEL_PRESETS = [
+            { bg: '#07220E', text: '#FFFFFF', title: 'Vert Royal' },
+            { bg: '#D4A017', text: '#07220E', title: 'Or Kobourou' },
+            { bg: '#DC2626', text: '#FFFFFF', title: 'Rouge' },
+            { bg: '#FFFFFF', text: '#07220E', title: 'Blanc' },
+            { bg: '#0F172A', text: '#FFFFFF', title: 'Noir' },
+            { bg: '#1D4ED8', text: '#FFFFFF', title: 'Bleu' }
+        ];
+
+        function renderLabelsControls() {
+            if (!labelsListEl) return;
+            if (state.labels.length === 0) {
+                labelsListEl.innerHTML = '<div style="font-size:0.78rem; color:#94A3B8; font-style:italic;">Aucune étiquette ajoutée. Cliquez sur « + Ajouter une étiquette ».</div>';
+                return;
+            }
+            labelsListEl.innerHTML = '';
+            state.labels.forEach((lbl, idx) => {
+                const row = document.createElement('div');
+                row.style.cssText = 'background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;';
+
+                const presetHtml = LABEL_PRESETS.map(p =>
+                    `<button type="button" data-preset-bg="${p.bg}" data-preset-txt="${p.text}" title="${p.title}" style="width:20px; height:20px; border-radius:50%; background:${p.bg}; border:2px solid ${lbl.bgColor.toLowerCase() === p.bg.toLowerCase() ? '#D4A017' : '#CBD5E1'}; cursor:pointer; padding:0;"></button>`
+                ).join('');
+
+                row.innerHTML = `
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="text" class="vs-lbl-text" value="${(lbl.text || '').replace(/"/g, '&quot;')}" placeholder="Texte de l'étiquette..." style="flex:1; padding:7px 9px; border:1px solid #CBD5E1; border-radius:7px; font-size:0.84rem;">
+                        <button type="button" class="vs-lbl-del" title="Supprimer cette étiquette" style="padding:6px 10px; border-radius:7px; border:1px solid #FCA5A5; background:#FEF2F2; color:#B91C1C; font-size:0.78rem; font-weight:700; cursor:pointer;">Suppr.</button>
+                    </div>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+                        <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+                            ${presetHtml}
+                            <label title="Couleur de fond libre" style="display:inline-flex; align-items:center; gap:3px; font-size:0.74rem; color:#475569; margin-left:4px; cursor:pointer;">
+                                Fond <input type="color" class="vs-lbl-bg" value="${lbl.bgColor}" style="width:24px; height:22px; border:none; padding:0; background:none; cursor:pointer;">
+                            </label>
+                            <label title="Couleur du texte" style="display:inline-flex; align-items:center; gap:3px; font-size:0.74rem; color:#475569; cursor:pointer;">
+                                Texte <input type="color" class="vs-lbl-fg" value="${lbl.textColor}" style="width:24px; height:22px; border:none; padding:0; background:none; cursor:pointer;">
+                            </label>
+                        </div>
+                        <select class="vs-lbl-size" style="padding:4px 6px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.76rem; background:#fff;">
+                            <option value="0.82" ${lbl.sizeScale === 0.82 ? 'selected' : ''}>Petit</option>
+                            <option value="1" ${lbl.sizeScale === 1 ? 'selected' : ''}>Moyen</option>
+                            <option value="1.28" ${lbl.sizeScale === 1.28 ? 'selected' : ''}>Grand</option>
+                        </select>
+                    </div>
+                `;
+
+                row.querySelector('.vs-lbl-text').addEventListener('input', (e) => {
+                    lbl.text = e.target.value;
+                    renderPreviewFrame(false);
+                });
+                row.querySelector('.vs-lbl-bg').addEventListener('input', (e) => {
+                    lbl.bgColor = e.target.value;
+                    renderPreviewFrame(false);
+                });
+                row.querySelector('.vs-lbl-fg').addEventListener('input', (e) => {
+                    lbl.textColor = e.target.value;
+                    renderPreviewFrame(false);
+                });
+                row.querySelector('.vs-lbl-size').addEventListener('change', (e) => {
+                    lbl.sizeScale = parseFloat(e.target.value) || 1;
+                    renderPreviewFrame(false);
+                });
+                row.querySelectorAll('[data-preset-bg]').forEach(pBtn => {
+                    pBtn.addEventListener('click', () => {
+                        lbl.bgColor = pBtn.getAttribute('data-preset-bg');
+                        lbl.textColor = pBtn.getAttribute('data-preset-txt');
+                        renderLabelsControls();
+                        renderPreviewFrame(false);
+                    });
+                });
+                row.querySelector('.vs-lbl-del').addEventListener('click', () => {
+                    state.labels.splice(idx, 1);
+                    renderLabelsControls();
+                    renderPreviewFrame(false);
+                });
+
+                labelsListEl.appendChild(row);
+            });
+        }
+
+        if (addLabelBtn) {
+            addLabelBtn.addEventListener('click', () => {
+                const count = state.labels.length;
+                const yPct = Math.max(15, 86 - (count % 5) * 12);
+                const preset = LABEL_PRESETS[count % LABEL_PRESETS.length];
+                state.labels.push({
+                    id: 'lbl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    text: count === 0 ? 'Explore Parakou' : `Étiquette ${count + 1}`,
+                    bgColor: preset.bg,
+                    textColor: preset.text,
+                    sizeScale: 1,
+                    xPct: 50,
+                    yPct
+                });
+                renderLabelsControls();
                 renderPreviewFrame(false);
             });
         }
+
+        // Glisser-déposer direct des étiquettes sur l'aperçu vidéo (souris + tactile)
+        if (previewCanvas) {
+            previewCanvas.style.touchAction = 'none';
+
+            function getCanvasCoords(ev) {
+                const rect = previewCanvas.getBoundingClientRect();
+                const scaleX = previewCanvas.width / rect.width;
+                const scaleY = previewCanvas.height / rect.height;
+                return {
+                    x: (ev.clientX - rect.left) * scaleX,
+                    y: (ev.clientY - rect.top) * scaleY
+                };
+            }
+
+            function findLabelAt(cx, cy) {
+                const ctx = previewCanvas.getContext('2d');
+                for (let i = state.labels.length - 1; i >= 0; i--) {
+                    const lbl = state.labels[i];
+                    if (!lbl.text || !lbl.text.trim()) continue;
+                    const m = computeLabelMetrics(ctx, lbl, previewCanvas.width, previewCanvas.height);
+                    if (cx >= m.x && cx <= m.x + m.w && cy >= m.y && cy <= m.y + m.h) {
+                        return { lbl, m };
+                    }
+                }
+                return null;
+            }
+
+            previewCanvas.addEventListener('pointerdown', (ev) => {
+                if (!state.labels.length) return;
+                const pt = getCanvasCoords(ev);
+                const hit = findLabelAt(pt.x, pt.y);
+                if (!hit) return;
+                state.draggingLabelId = hit.lbl.id;
+                state.dragOffsetX = pt.x - (hit.m.x + hit.m.w / 2);
+                state.dragOffsetY = pt.y - (hit.m.y + hit.m.h / 2);
+                previewCanvas.setPointerCapture(ev.pointerId);
+                previewCanvas.style.cursor = 'grabbing';
+                renderPreviewFrame(false);
+            });
+
+            previewCanvas.addEventListener('pointermove', (ev) => {
+                const pt = getCanvasCoords(ev);
+                if (state.draggingLabelId) {
+                    const lbl = state.labels.find(l => l.id === state.draggingLabelId);
+                    if (!lbl) return;
+                    const newCx = pt.x - state.dragOffsetX;
+                    const newCy = pt.y - state.dragOffsetY;
+                    lbl.xPct = Math.max(4, Math.min(96, (newCx / previewCanvas.width) * 100));
+                    lbl.yPct = Math.max(4, Math.min(96, (newCy / previewCanvas.height) * 100));
+                    renderPreviewFrame(false);
+                } else {
+                    const hit = findLabelAt(pt.x, pt.y);
+                    previewCanvas.style.cursor = hit ? 'grab' : 'default';
+                }
+            });
+
+            const endDrag = (ev) => {
+                if (!state.draggingLabelId) return;
+                state.draggingLabelId = null;
+                previewCanvas.style.cursor = 'default';
+                try { previewCanvas.releasePointerCapture(ev.pointerId); } catch (_) {}
+                renderPreviewFrame(false);
+            };
+            previewCanvas.addEventListener('pointerup', endDrag);
+            previewCanvas.addEventListener('pointercancel', endDrag);
+        }
+
+        renderLabelsControls();
 
         if (outroModeSelect) {
             outroModeSelect.addEventListener('change', () => {
