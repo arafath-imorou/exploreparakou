@@ -300,6 +300,7 @@
                 <li><a href="#" class="nav-link" data-target="panel-histoire">Histoire</a></li>
                 <li><a href="#" class="nav-link" data-target="panel-medias" style="justify-content:space-between;"><span>Galerie & Médias</span><span id="sidebar-pending-medias-badge" style="display:none; background:#D4A017; color:#07220E; font-size:0.74rem; font-weight:800; padding:2px 8px; border-radius:999px;">0</span></a></li>
                 <li><a href="#" class="nav-link" data-target="panel-watermark" style="justify-content:space-between;"><span>Studio Logo IA</span><span style="background:rgba(212,160,23,0.2); color:#E2B13C; font-size:0.7rem; font-weight:800; padding:2px 7px; border-radius:999px;">PRO</span></a></li>
+                <li><a href="#" class="nav-link" data-target="panel-video-studio" style="justify-content:space-between;"><span>Studio Vidéo</span><span style="background:rgba(212,160,23,0.2); color:#E2B13C; font-size:0.7rem; font-weight:800; padding:2px 7px; border-radius:999px;">HD</span></a></li>
                 <li><a href="#" class="nav-link" data-target="panel-messages">Boîte de
                         Réception</a></li>
                 <li><a href="index.html" style="margin-top:20px; border: 1px solid #ddd;">Retour au site</a></li>
@@ -934,6 +935,171 @@
                 </div>
             </div>
 
+            <!-- PANEL STUDIO VIDÉO (MONTAGE RAPIDE, CADRE TRANSPARENT, OUTRO & AUDIO) -->
+            <div class="admin-panel" id="panel-video-studio">
+                <h3 class="admin-title">Studio Vidéo — Montage, Cadre Transparent, Fin & Audio</h3>
+                <p>Importez une vidéo depuis votre dossier, ajoutez votre cadre transparent Explore Parakou, choisissez le son (original ou personnalisé) et ajoutez l'image de fin personnalisée. <strong>Traitement 100 % local — la vidéo est automatiquement effacée de la plateforme après téléchargement.</strong></p>
+
+                <!-- Import Vidéo -->
+                <div style="background:#F8FAFC; border:2px dashed #07220E; border-radius:14px; padding:24px 20px; text-align:center; margin-bottom:20px;">
+                    <div style="font-size:1.05rem; font-weight:800; color:#07220E; margin-bottom:6px;">Choisir une vidéo à monter</div>
+                    <p style="font-size:0.86rem; color:#475569; margin:0 0 14px;">Formats supportés : MP4, MOV, WebM • Export HD direct dans votre dossier Téléchargements</p>
+                    <label for="vs-video-input" class="btn btn-primary" style="display:inline-block; background:#07220E; color:#E2B13C; border:none; padding:12px 24px; cursor:pointer; font-weight:700;">
+                        + Sélectionner une vidéo dans mon dossier
+                    </label>
+                    <input type="file" id="vs-video-input" accept="video/*" style="display:none;">
+                </div>
+
+                <!-- Message de statut -->
+                <div id="vs-status-msg" style="display:none; padding:12px 16px; border-radius:10px; font-size:0.9rem; font-weight:700; margin-bottom:16px;"></div>
+
+                <!-- Barre de progression export -->
+                <div id="vs-progress-wrap" style="display:none; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:14px 18px; margin-bottom:18px;">
+                    <div id="vs-progress-label" style="font-size:0.86rem; font-weight:700; color:#07220E; margin-bottom:8px;">Préparation de l'export...</div>
+                    <div style="width:100%; height:10px; background:#E2E8F0; border-radius:999px; overflow:hidden;">
+                        <div id="vs-progress-bar" style="width:0%; height:100%; background:linear-gradient(90deg,#07220E,#D4A017); transition:width 0.2s;"></div>
+                    </div>
+                </div>
+
+                <!-- Espace d'édition (affiché dès qu'une vidéo est chargée) -->
+                <div id="vs-editor-workspace" style="display:none;">
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px; align-items:start;">
+                        <!-- Colonne gauche : Aperçu Canvas en direct -->
+                        <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:16px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                                <strong id="vs-video-filename" style="font-size:0.86rem; color:#07220E;">Vidéo chargée</strong>
+                                <span id="vs-time-current" style="font-size:0.82rem; font-weight:700; color:#B45309;">00:00</span>
+                            </div>
+                            <div style="background:#07220E; border-radius:10px; overflow:hidden; display:flex; align-items:center; justify-content:center; min-height:240px; max-height:460px;">
+                                <canvas id="vs-preview-canvas" style="max-width:100%; max-height:440px; width:auto; height:auto; display:block;"></canvas>
+                            </div>
+                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+                                <button type="button" id="vs-play-btn" class="btn btn-primary" style="flex:1; background:#07220E; color:#E2B13C; border:none; cursor:pointer;">Lire l'aperçu</button>
+                                <button type="button" id="vs-preview-outro-btn" class="btn btn-outline" style="border-color:#07220E; color:#07220E; cursor:pointer;">Voir l'image de fin</button>
+                            </div>
+
+                            <!-- Découpe Début / Fin -->
+                            <div style="margin-top:16px; padding-top:14px; border-top:1px solid #E2E8F0;">
+                                <div style="font-size:0.84rem; font-weight:800; color:#07220E; margin-bottom:8px;">Découpe rapide (Début / Fin)</div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                                    <div>
+                                        <label for="vs-trim-start" style="display:block; font-size:0.78rem; font-weight:700; color:#475569;">Début : <span id="vs-trim-start-label">00:00</span></label>
+                                        <input type="range" id="vs-trim-start" min="0" max="10" step="0.1" value="0" style="width:100%; accent-color:#07220E;">
+                                    </div>
+                                    <div>
+                                        <label for="vs-trim-end" style="display:block; font-size:0.78rem; font-weight:700; color:#475569;">Fin : <span id="vs-trim-end-label">00:00</span></label>
+                                        <input type="range" id="vs-trim-end" min="0" max="10" step="0.1" value="10" style="width:100%; accent-color:#D4A017;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Colonne droite : Réglages Cadre, Outro & Audio -->
+                        <div style="display:flex; flex-direction:column; gap:14px;">
+                            <!-- 1. Format -->
+                            <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:14px 16px;">
+                                <div style="font-size:0.86rem; font-weight:800; color:#07220E; margin-bottom:10px;">1. Format & Cadrage</div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                                    <div>
+                                        <label for="vs-format-select" style="display:block; font-size:0.78rem; font-weight:700; color:#475569; margin-bottom:4px;">Format de sortie</label>
+                                        <select id="vs-format-select" style="width:100%; padding:8px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.86rem;">
+                                            <option value="original" selected>Format d'origine</option>
+                                            <option value="9:16">Vertical 9:16 (Reels / TikTok)</option>
+                                            <option value="1:1">Carré 1:1 (Facebook / Insta)</option>
+                                            <option value="16:9">Paysage 16:9 (YouTube / TV)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="vs-fit-select" style="display:block; font-size:0.78rem; font-weight:700; color:#475569; margin-bottom:4px;">Ajustement vidéo</label>
+                                        <select id="vs-fit-select" style="width:100%; padding:8px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.86rem;">
+                                            <option value="blur" selected>Entière sur fond flouté</option>
+                                            <option value="cover">Remplir plein cadre</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 2. Cadre Transparent -->
+                            <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:14px 16px;">
+                                <div style="font-size:0.86rem; font-weight:800; color:#07220E; margin-bottom:10px;">2. Cadre Transparent sur la Vidéo</div>
+                                <select id="vs-frame-mode" style="width:100%; padding:8px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.86rem; margin-bottom:10px;">
+                                    <option value="official" selected>Cadre Officiel Explore Parakou (Filet Or + Logo)</option>
+                                    <option value="custom">Importer mon propre cadre PNG transparent</option>
+                                    <option value="none">Aucun cadre</option>
+                                </select>
+                                <div id="vs-custom-frame-wrap" style="display:none; margin-bottom:10px;">
+                                    <label for="vs-custom-frame-input" style="display:block; font-size:0.78rem; font-weight:700; color:#475569; margin-bottom:4px;">Choisir le fichier cadre (PNG transparent)</label>
+                                    <input type="file" id="vs-custom-frame-input" accept="image/png,image/webp" style="width:100%; font-size:0.82rem;">
+                                </div>
+                                <label for="vs-rubrique-input" style="display:block; font-size:0.78rem; font-weight:700; color:#475569; margin-bottom:4px;">Étiquette / Rubrique en bas (optionnel)</label>
+                                <input type="text" id="vs-rubrique-input" placeholder="Ex : Les Mains d'Or du Borgou, Visage de l'UP..." style="width:100%; padding:8px 10px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.86rem;">
+                            </div>
+
+                            <!-- 3. Image de Fin Personnalisée (Outro) -->
+                            <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:14px 16px;">
+                                <div style="font-size:0.86rem; font-weight:800; color:#07220E; margin-bottom:10px;">3. Image de Fin Personnalisée (Outro)</div>
+                                <select id="vs-outro-mode" style="width:100%; padding:8px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.86rem; margin-bottom:10px;">
+                                    <option value="official" selected>Image de Fin Officielle Explore Parakou</option>
+                                    <option value="custom">Importer ma propre image de fin (PNG / JPG)</option>
+                                    <option value="none">Aucune image de fin</option>
+                                </select>
+                                <div id="vs-custom-outro-wrap" style="display:none; margin-bottom:10px;">
+                                    <label for="vs-custom-outro-input" style="display:block; font-size:0.78rem; font-weight:700; color:#475569; margin-bottom:4px;">Choisir l'image de fin (PNG / JPG)</label>
+                                    <input type="file" id="vs-custom-outro-input" accept="image/*" style="width:100%; font-size:0.82rem;">
+                                </div>
+                                <div style="display:grid; grid-template-columns:1fr 1.2fr; gap:10px; align-items:end;">
+                                    <div>
+                                        <label for="vs-outro-dur" style="display:block; font-size:0.78rem; font-weight:700; color:#475569;">Durée fin : <span id="vs-outro-dur-val" style="color:#B45309;">3 s</span></label>
+                                        <input type="range" id="vs-outro-dur" min="1" max="6" step="0.5" value="3" style="width:100%; accent-color:#07220E;">
+                                    </div>
+                                    <div>
+                                        <label for="vs-outro-text" style="display:block; font-size:0.78rem; font-weight:700; color:#475569; margin-bottom:4px;">Texte de fin</label>
+                                        <input type="text" id="vs-outro-text" value="Parakou, le Cœur battant du Bénin" style="width:100%; padding:7px 9px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.82rem;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 4. Audio (Son original + Son personnalisé) -->
+                            <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:14px 16px;">
+                                <div style="font-size:0.86rem; font-weight:800; color:#07220E; margin-bottom:10px;">4. Audio & Musique</div>
+                                <label style="display:flex; align-items:center; gap:10px; font-size:0.88rem; font-weight:700; color:#07220E; cursor:pointer; margin-bottom:8px;">
+                                    <input type="checkbox" id="vs-keep-audio" checked style="width:18px; height:18px; accent-color:#07220E;">
+                                    Garder le son original de la vidéo
+                                </label>
+                                <div style="margin-bottom:12px;">
+                                    <label for="vs-video-vol" style="display:block; font-size:0.76rem; color:#475569;">Volume du son original</label>
+                                    <input type="range" id="vs-video-vol" min="0" max="100" value="100" style="width:100%; accent-color:#07220E;">
+                                </div>
+
+                                <div style="padding-top:10px; border-top:1px dashed #CBD5E1;">
+                                    <div style="font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:6px;">Ou choisir votre propre son / musique (MP3, WAV, M4A) :</div>
+                                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+                                        <label for="vs-audio-input" class="btn btn-outline" style="padding:7px 14px; font-size:0.82rem; border-color:#07220E; color:#07220E; cursor:pointer; margin:0;">
+                                            + Choisir un fichier audio
+                                        </label>
+                                        <input type="file" id="vs-audio-input" accept="audio/*" style="display:none;">
+                                        <button type="button" id="vs-clear-audio-btn" class="btn btn-outline" style="display:none; padding:7px 12px; font-size:0.8rem; border-color:#FCA5A5; color:#B91C1C; cursor:pointer;">Retirer le son</button>
+                                    </div>
+                                    <div id="vs-audio-filename" style="font-size:0.78rem; color:#065F46; font-weight:600; margin-bottom:6px;">Aucun son personnalisé choisi</div>
+                                    <label for="vs-custom-audio-vol" style="display:block; font-size:0.76rem; color:#475569;">Volume de votre son / musique</label>
+                                    <input type="range" id="vs-custom-audio-vol" min="0" max="100" value="85" style="width:100%; accent-color:#D4A017;">
+                                </div>
+                            </div>
+
+                            <!-- Bouton Export HD -->
+                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                                <button type="button" id="vs-export-btn" class="btn btn-primary" style="flex:1; background:#07220E; color:#E2B13C; border:none; padding:14px 20px; font-size:0.96rem; font-weight:800; cursor:pointer;">
+                                    Exporter & Télécharger la vidéo HD
+                                </button>
+                                <button type="button" id="vs-reset-btn" class="btn btn-outline" style="border-color:#CBD5E1; color:#475569; padding:14px 16px; cursor:pointer;">
+                                    Annuler
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
         </main>
     </div>
 
@@ -943,6 +1109,7 @@
     <script src="assets/js/admin.js"></script>
     <script src="assets/js/officialLogosData.js"></script>
     <script src="assets/js/watermarkStudio.js"></script>
+    <script src="assets/js/videoStudio.js"></script>
 
 
     <!-- Notification Toast de Synchronisation WebP & Site Web -->

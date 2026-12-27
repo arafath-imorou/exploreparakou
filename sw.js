@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v39-studio-auto-purge';
+const CACHE_NAME = 'explore-parakou-v40-video-studio';
 
 const PRECACHE_ASSETS = [
     './',
@@ -68,6 +68,7 @@ self.addEventListener('fetch', (event) => {
         url.pathname.includes('admin.html') ||
         url.pathname.includes('admin.js') ||
         url.pathname.includes('watermarkStudio.js') ||
+        url.pathname.includes('videoStudio.js') ||
         url.pathname.includes('officialLogosData.js') ||
         url.pathname.includes('restaurer.html')
     ) {
