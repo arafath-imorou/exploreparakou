@@ -4,17 +4,315 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tourisme & Évasion | Explore Parakou</title>
-        <link rel="preload" href="assets/fonts/Aptos.woff" as="font" type="font/woff" crossorigin>
+    <title>Tourisme, Hôtels & Restaurants | Explore Parakou</title>
+    <meta name="description" content="Découvrez les sites touristiques, hôtels et restaurants de Parakou et proposez vos meilleures adresses sur Explore Parakou.">
+    <link rel="preload" href="assets/fonts/Aptos.woff" as="font" type="font/woff" crossorigin>
     <link rel="preload" href="assets/fonts/Aptos-Bold.woff" as="font" type="font/woff" crossorigin>
     <link rel="stylesheet" href="assets/css/style.css">
     <style>
-        /* Specific overrides for this page */
+        html {
+            scroll-behavior: smooth;
+        }
         body {
             background-color: #fafbfc;
         }
+
+        .tourisme-quick-nav {
+            position: sticky;
+            top: 70px;
+            z-index: 900;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #E2E8F0;
+            padding: 14px 0;
+            box-shadow: 0 4px 14px rgba(7, 34, 14, 0.05);
+        }
+
+        .tourisme-nav-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tourisme-jump-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 11px 22px;
+            border-radius: 999px;
+            background: #FFFFFF;
+            color: #07220E;
+            border: 1.5px solid #07220E;
+            font-weight: 700;
+            font-size: 0.94rem;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tourisme-jump-btn:hover,
+        .tourisme-jump-btn.active {
+            background: #07220E;
+            color: #E2B13C;
+            border-color: #07220E;
+            transform: translateY(-1px);
+        }
+
+        .tourisme-entry-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 3.5rem;
+        }
+
+        .tourisme-entry-card {
+            position: relative;
+            border-radius: 16px;
+            overflow: hidden;
+            height: 210px;
+            display: block;
+            text-decoration: none;
+            box-shadow: 0 10px 24px rgba(7, 34, 14, 0.12);
+            border: 2px solid transparent;
+            transition: transform 0.25s ease, border-color 0.25s ease;
+        }
+
+        .tourisme-entry-card:hover {
+            transform: translateY(-4px);
+            border-color: #D4A017;
+        }
+
+        .tourisme-entry-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .tourisme-entry-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(7, 34, 14, 0.9) 10%, rgba(7, 34, 14, 0.25) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 20px;
+            color: #FFFFFF;
+        }
+
+        .tourisme-entry-overlay span {
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #E2B13C;
+            margin-bottom: 4px;
+        }
+
+        .tourisme-entry-overlay strong {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #FFFFFF;
+        }
+
+        .tourisme-section {
+            scroll-margin-top: 145px;
+            margin-bottom: 4.5rem;
+        }
+
+        .tourisme-section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 1.8rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid rgba(7, 34, 14, 0.1);
+        }
+
+        .tourisme-section-head h2 {
+            color: #07220E;
+            font-size: clamp(1.55rem, 3vw, 2.05rem);
+            margin: 0 0 4px;
+        }
+
+        .tourisme-section-head p {
+            color: #475569;
+            margin: 0;
+            font-size: 0.96rem;
+        }
+
+        .btn-submit-place {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 11px 20px;
+            border-radius: 10px;
+            background: #07220E;
+            color: #E2B13C;
+            border: 1.5px solid #07220E;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .btn-submit-place:hover {
+            background: #D4A017;
+            color: #07220E;
+            border-color: #D4A017;
+        }
+
+        .place-meta-pills {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin: 0 0 14px;
+            padding: 10px 12px;
+            background: #F8FAFC;
+            border-left: 3px solid #D4A017;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #334155;
+        }
+
+        .place-meta-pills strong {
+            color: #07220E;
+        }
+
+        .tourisme-empty-box {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 34px 20px;
+            background: #FFFFFF;
+            border: 1px dashed #CBD5E1;
+            border-radius: 14px;
+            color: #475569;
+        }
+
+        /* Modal Soumission de Lieu */
+        .place-modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 99999 !important;
+            background: rgba(7, 34, 14, 0.80);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 16px;
+        }
+
+        .place-modal-overlay.open {
+            display: flex;
+        }
+
+        .place-modal-card {
+            background: #FFFFFF;
+            width: 100%;
+            max-width: 660px;
+            max-height: 90dvh;
+            overflow-y: auto;
+            border-radius: 20px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+            position: relative;
+        }
+
+        .place-modal-header {
+            background: linear-gradient(135deg, #07220E 0%, #0D3818 100%);
+            color: #FFFFFF;
+            padding: 24px 26px 20px;
+            position: relative;
+            border-bottom: 2px solid rgba(212, 160, 23, 0.45);
+        }
+
+        .place-modal-body {
+            padding: 24px 26px;
+        }
+
+        .place-form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .place-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .place-field.full {
+            grid-column: 1 / -1;
+        }
+
+        .place-field label {
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #07220E;
+        }
+
+        .place-field input,
+        .place-field select,
+        .place-field textarea {
+            width: 100%;
+            padding: 11px 13px;
+            border: 1.5px solid #CBD5E1;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 16px;
+            color: #0F172A;
+            background: #FFFFFF;
+        }
+
+        .place-field input:focus,
+        .place-field select:focus,
+        .place-field textarea:focus {
+            outline: none;
+            border-color: #07220E;
+        }
+
+        .place-img-preview {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            margin-top: 8px;
+            padding: 8px 10px;
+            background: #F0FDF4;
+            border: 1px solid #BBF7D0;
+            border-radius: 10px;
+        }
+
+        .place-img-preview img {
+            width: 58px;
+            height: 58px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        @media (max-width: 768px) {
+            .tourisme-entry-grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+            .tourisme-entry-card {
+                height: 160px;
+            }
+            .place-form-grid {
+                grid-template-columns: 1fr;
+            }
+            .tourisme-section-head {
+                align-items: flex-start;
+            }
+            .btn-submit-place {
+                width: 100%;
+            }
+        }
     </style>
-    <!-- Performance & Instant Navigation -->
     <link rel="dns-prefetch" href="https://ampktfwcpopkomrsckjm.supabase.co">
     <script type="speculationrules">
     {
@@ -47,183 +345,224 @@
                 </ul>
             </nav>
             <div class="header-actions">
-                <a href="carte.html" class="btn btn-outline" style="border-width:1px;">Carte </a>
+                <a href="carte.html" class="btn btn-outline" style="border-width:1px;">Carte</a>
                 <button class="mobile-menu-toggle" aria-label="Menu">Menu</button>
             </div>
         </div>
     </header>
 
     <main>
-        <!-- 1. Immersive Hero -->
-        <section class="hero" style="height: 60vh;">
-            <img fetchpriority="high" decoding="async" src="assets/images/tourisme-hero.webp" alt="Vue aérienne Parakou" class="hero-bg">
+        <!-- 1. Hero -->
+        <section class="hero" style="min-height: 54vh; height: auto; padding: 130px 0 70px;">
+            <img fetchpriority="high" decoding="async" src="assets/images/tourisme-hero.webp" alt="Découvrir Parakou" class="hero-bg">
             <div class="hero-overlay"></div>
             <div class="hero-content">
                 <h1 class="hero-title">Découvrir Parakou</h1>
-                <p class="hero-subtitle">Préparez votre séjour et explorez les lieux incontournables.</p>
-                <div class="hero-buttons">
-                    <a href="#visiter" class="btn btn-primary">Visiter & Loisirs</a>
-                    <a href="#sejourner" class="btn btn-outline"
-                        style="background:rgba(255,255,255,0.1); backdrop-filter:blur(5px); border-color:white; color:white;">Où
-                        Dormir & Manger</a>
+                <p class="hero-subtitle">Explorez les sites touristiques, les meilleurs hôtels et les restaurants incontournables de la Cité des Kobourou.</p>
+                <div class="hero-buttons" style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+                    <a href="#section-sites" class="btn btn-primary" onclick="jumpToTourismeSection('section-sites', event)">Sites Touristiques</a>
+                    <a href="#section-hotels" class="btn btn-outline" style="background:rgba(255,255,255,0.12); border-color:white; color:white;" onclick="jumpToTourismeSection('section-hotels', event)">Hôtels</a>
+                    <a href="#section-restaurants" class="btn btn-outline" style="background:rgba(255,255,255,0.12); border-color:white; color:white;" onclick="jumpToTourismeSection('section-restaurants', event)">Restaurants</a>
                 </div>
             </div>
         </section>
 
-        <!-- 2. Sticky Filter Bar -->
-        <div class="sticky-filters">
+        <!-- 2. Barre de navigation rapide (3 boutons dans l'ordre exact) -->
+        <nav class="tourisme-quick-nav" aria-label="Accès rapide Tourisme">
             <div class="container">
-                <div class="filter-scroll" style="display:flex; gap:10px; overflow-x:auto;">
-                    <a href="#visiter" class="filter-chip active" style="text-decoration:none;">Visiter & Loisirs</a>
-                    <a href="#sejourner" class="filter-chip"
-                        style="text-decoration:none; background:white; border:1px solid #ddd;">Hôtels & Restos</a>
-                    <a href="carte.html" class="filter-chip"
-                        style="text-decoration:none; background:white; border:1px solid #ddd;">Carte Interactive</a>
+                <div class="tourisme-nav-buttons">
+                    <button type="button" class="tourisme-jump-btn active" data-target="section-sites" onclick="jumpToTourismeSection('section-sites')">Les Sites Touristiques</button>
+                    <button type="button" class="tourisme-jump-btn" data-target="section-hotels" onclick="jumpToTourismeSection('section-hotels')">Hôtels</button>
+                    <button type="button" class="tourisme-jump-btn" data-target="section-restaurants" onclick="jumpToTourismeSection('section-restaurants')">Restaurants</button>
+                    <a href="carte.html" class="tourisme-jump-btn" style="border-color:#CBD5E1; color:#475569;">Carte Interactive</a>
                 </div>
             </div>
-        </div>
+        </nav>
 
-        <div class="container" style="padding-top: 3rem; padding-bottom: 3rem;">
+        <div class="container" style="padding-top: 2.5rem; padding-bottom: 3.5rem;">
 
-            <!-- 3. Category Grid (Entry Points) -->
-            <div class="cards-grid"
-                style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 4rem;">
-                <div class="category-entry">
-                    <img loading="lazy" decoding="async" src="assets/images/cat-sites.webp" alt="Sites">
-                    <div class="category-label">Sites Touristiques</div>
-                </div>
-                <div class="category-entry">
-                    <img loading="lazy" decoding="async" src="assets/images/cat-hotels.webp" alt="Hotels">
-                    <div class="category-label">Hébergements</div>
-                </div>
-                <div class="category-entry">
-                    <img loading="lazy" decoding="async" src="assets/images/cat-food.webp" alt="Restos">
-                    <div class="category-label">Gastronomie</div>
-                </div>
-                <!-- Reuse hero for leisure/market generic if needed, or specific -->
-                <div class="category-entry">
-                    <img loading="lazy" decoding="async" src="assets/images/experience-market.webp" alt="Loisirs">
-                    <div class="category-label">Marchés & Loisirs</div>
-                </div>
+            <!-- 3. Les 3 Portes d'Entrée Visuelles dans l'ordre exact -->
+            <div class="tourisme-entry-grid">
+                <a href="#section-sites" class="tourisme-entry-card" onclick="jumpToTourismeSection('section-sites', event)">
+                    <img loading="lazy" decoding="async" src="assets/images/cat-sites.webp" alt="Les Sites Touristiques">
+                    <div class="tourisme-entry-overlay">
+                        <span>01 • Découvrir</span>
+                        <strong>Les Sites Touristiques</strong>
+                    </div>
+                </a>
+                <a href="#section-hotels" class="tourisme-entry-card" onclick="jumpToTourismeSection('section-hotels', event)">
+                    <img loading="lazy" decoding="async" src="assets/images/cat-hotels.webp" alt="Hôtels">
+                    <div class="tourisme-entry-overlay">
+                        <span>02 • Séjourner</span>
+                        <strong>Hôtels</strong>
+                    </div>
+                </a>
+                <a href="#section-restaurants" class="tourisme-entry-card" onclick="jumpToTourismeSection('section-restaurants', event)">
+                    <img loading="lazy" decoding="async" src="assets/images/cat-food.webp" alt="Restaurants">
+                    <div class="tourisme-entry-overlay">
+                        <span>03 • Déguster</span>
+                        <strong>Restaurants</strong>
+                    </div>
+                </a>
             </div>
 
-            <!-- 4. SECTION A: VISITER (Sites & Loisirs) -->
-            <div id="visiter" style="margin-bottom: 6rem;">
-                <div class="section-header"
-                    style="margin-bottom:2rem; border-bottom:1px solid #eee; padding-bottom:1rem;">
-                    <h2 style="color:var(--color-primary); font-size:2rem;">Découvrir & S'évader</h2>
-                    <p style="color: #334155;">Les sites historiques, les marchés et les lieux de loisirs.</p>
-                </div>
-                <div class="cards-grid dynamic-grid" id="visiter-grid">
-                    <div class="listing-card">
-                        <img loading="lazy" decoding="async" src="assets/images/Musee_plein_air.webp" alt="Musée de plein air et ethnographique" class="listing-img" onerror="this.src='assets/images/tourisme-hero.webp'">
-                        <div class="listing-content">
-                            <div class="listing-category" style="display:inline-flex; align-items:center; gap:5px; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">Histoire & Écotourisme</div>
-                            <h3 class="card-title" style="font-size:1.35rem; font-weight:700; color:var(--color-primary); margin-bottom:0.6rem; font-family:var(--font-heading);">Musée de Plein Air de Parakou</h3>
-                            <p style="color: #334155; font-size:1rem; line-height:1.65; margin-bottom:14px;">Immersion exceptionnelle dans l'habitat traditionnel, l'artisanat et les coutumes ancestrales des peuples du Borgou.</p>
-                            <div class="listing-actions" style="display:flex; align-items:center; gap:12px;">
-                                <a href="tourisme-musee.html" class="btn btn-primary" style="padding:9px 22px; font-size:0.92rem; font-weight:700;">Découvrir le site</a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="listing-card">
-                        <img loading="lazy" decoding="async" src="assets/images/MARCHE_ARZEKE.webp" alt="Grand Marché Arzeké" class="listing-img" onerror="this.src='assets/images/tourisme-hero.webp'">
-                        <div class="listing-content">
-                            <div class="listing-category" style="display:inline-flex; align-items:center; gap:5px; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">Commerce & Terroir</div>
-                            <h3 class="card-title" style="font-size:1.35rem; font-weight:700; color:var(--color-primary); margin-bottom:0.6rem; font-family:var(--font-heading);">Grand Marché Central Arzeké</h3>
-                            <p style="color: #334155; font-size:1rem; line-height:1.65; margin-bottom:14px;">Le poumon économique du septentrion béninois. Mille couleurs, épices locales, pagnes traditionnels et ambiance chaleureuse.</p>
-                            <div class="listing-actions" style="display:flex; align-items:center; gap:12px;">
-                                <a href="tourisme-arzeke.html" class="btn btn-primary" style="padding:9px 22px; font-size:0.92rem; font-weight:700;">Explorer le marché</a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="listing-card">
-                        <img loading="lazy" decoding="async" src="assets/images/PLACE_BIO_GUERA.webp" alt="Monument Bio Guerra" class="listing-img" onerror="this.src='assets/images/tourisme-hero.webp'">
-                        <div class="listing-content">
-                            <div class="listing-category" style="display:inline-flex; align-items:center; gap:5px; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">Mémoire & Fierté</div>
-                            <h3 class="card-title" style="font-size:1.35rem; font-weight:700; color:var(--color-primary); margin-bottom:0.6rem; font-family:var(--font-heading);">Monument Historique Bio Guerra</h3>
-                            <p style="color: #334155; font-size:1rem; line-height:1.65; margin-bottom:14px;">Statue équestre monumentale dédiée au célèbre résistant face aux conquêtes coloniales. Fierté de tout le peuple Wassangari.</p>
-                            <div class="listing-actions" style="display:flex; align-items:center; gap:12px;">
-                                <a href="tourisme-bioguerra.html" class="btn btn-primary" style="padding:9px 22px; font-size:0.92rem; font-weight:700;">Voir l'histoire</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 5. SECTION B: SEJOURNER (Hôtels & Restos) -->
-            <div id="sejourner" style="margin-bottom: 4rem;">
-                <div class="section-header"
-                    style="margin-bottom:2rem; border-bottom:1px solid #eee; padding-bottom:1rem;">
-                    <h2 style="color:var(--color-primary); font-size:2rem;">Séjourner & Déguster</h2>
-                    <p style="color: #334155;">Les meilleures adresses pour dormir et manger à Parakou.</p>
-                </div>
-                <div class="cards-grid dynamic-grid" id="sejourner-grid">
-                    <div class="listing-card">
-                        <img loading="lazy" decoding="async" src="assets/images/cat-hotels.webp" alt="Hôtels & Résidences de Parakou" class="listing-img" onerror="this.src='assets/images/tourisme-hero.webp'">
-                        <div class="listing-content">
-                            <div class="listing-category" style="display:inline-flex; align-items:center; gap:5px; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">Hébergement de Charme</div>
-                            <h3 class="card-title" style="font-size:1.35rem; font-weight:700; color:var(--color-primary); margin-bottom:0.6rem; font-family:var(--font-heading);">Hôtels & Résidences Étoilées</h3>
-                            <p style="color: #334155; font-size:1rem; line-height:1.65; margin-bottom:14px;">Profitez du confort moderne et de l'hospitalité légendaire du Borgou. Chambres climatisées, piscines et suites d'affaires.</p>
-                            <div class="listing-actions" style="display:flex; align-items:center; gap:12px;">
-                                <a href="carte.html" class="btn btn-primary" style="padding:9px 22px; font-size:0.92rem; font-weight:700;">Localiser sur la carte</a>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="listing-card">
-                        <img loading="lazy" decoding="async" src="assets/images/cat-food.webp" alt="Restaurants et Saveurs du Terroir" class="listing-img" onerror="this.src='assets/images/tourisme-hero.webp'">
-                        <div class="listing-content">
-                            <div class="listing-category" style="display:inline-flex; align-items:center; gap:5px; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">Gastronomie & Maquis</div>
-                            <h3 class="card-title" style="font-size:1.35rem; font-weight:700; color:var(--color-primary); margin-bottom:0.6rem; font-family:var(--font-heading);">Restaurants & Saveurs du Borgou</h3>
-                            <p style="color: #334155; font-size:1rem; line-height:1.65; margin-bottom:14px;">Dégustez le véritable fromage wagashi grillé, l'igname pilée sauce arachide ou sésame, et la savoureuse pintade braisée.</p>
-                            <div class="listing-actions" style="display:flex; align-items:center; gap:12px;">
-                                <a href="culture.html#saveurs" class="btn btn-primary" style="padding:9px 22px; font-size:0.92rem; font-weight:700;">Découvrir les mets</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 5. Expériences Locales -->
-            <section style="margin-top: 4rem;">
-                <h2 style="margin-bottom: 2rem;">Expériences Uniques</h2>
-                <div class="split-layout" style="align-items:center; gap:2rem;">
-                    <img loading="lazy" decoding="async" src="assets/images/experience-market.webp" alt="Marché Arzeke"
-                        style="border-radius:var(--radius-md); width:100%;">
+            <!-- SECTION 1 : LES SITES TOURISTIQUES -->
+            <section id="section-sites" class="tourisme-section">
+                <div class="tourisme-section-head">
                     <div>
-                        <h3 style="font-size:2rem; margin-bottom:1rem; color:var(--color-primary);">Immersion au Marché
-                            Arzeke</h3>
-                        <p style="margin-bottom:1.5rem; opacity:0.8;">Perdez-vous dans les allées colorées du grand
-                            marché. Tissus, épices, artisanat... c'est le poumon économique et social de la ville. Une
-                            expérience sensorielle inoubliable.</p>
-                        <a href="#" class="btn btn-outline"
-                            style="color:var(--color-primary); border-color:var(--color-primary);">Lire le guide</a>
+                        <h2>1. Les Sites Touristiques</h2>
+                        <p>Monuments historiques, musées, marchés emblématiques et lieux culturels de Parakou.</p>
+                    </div>
+                    <button type="button" class="btn-submit-place" onclick="openSubmitPlaceModal('Site touristique')">+ Soumettre un site touristique</button>
+                </div>
+                <div class="cards-grid dynamic-grid" id="sites-grid">
+                    <div class="listing-card">
+                        <img loading="lazy" decoding="async" src="assets/images/Musee_plein_air.webp" alt="Musée de Plein Air de Parakou" class="listing-img" onerror="this.src='assets/images/tourisme-hero.webp'">
+                        <div class="listing-content">
+                            <div class="listing-category" style="display:inline-flex; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">Site touristique</div>
+                            <h3 class="card-title" style="font-size:1.3rem; font-weight:700; color:#07220E; margin-bottom:0.5rem;">Musée de Plein Air de Parakou</h3>
+                            <p style="color:#334155; font-size:0.96rem; line-height:1.6; margin-bottom:14px;">Immersion exceptionnelle dans l'habitat traditionnel, l'artisanat et les coutumes ancestrales des peuples du Borgou.</p>
+                            <div class="listing-actions">
+                                <a href="tourisme-musee.html" class="btn btn-primary" style="padding:9px 20px; font-size:0.9rem; font-weight:700;">Découvrir le site</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="listing-card">
+                        <img loading="lazy" decoding="async" src="assets/images/experience-market.webp" alt="Grand Marché Central Arzèkè" class="listing-img" onerror="this.src='assets/images/tourisme-hero.webp'">
+                        <div class="listing-content">
+                            <div class="listing-category" style="display:inline-flex; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">Site touristique</div>
+                            <h3 class="card-title" style="font-size:1.3rem; font-weight:700; color:#07220E; margin-bottom:0.5rem;">Grand Marché Central Arzèkè</h3>
+                            <p style="color:#334155; font-size:0.96rem; line-height:1.6; margin-bottom:14px;">Le poumon économique du septentrion béninois. Mille couleurs, épices locales, pagnes traditionnels et ambiance chaleureuse.</p>
+                            <div class="listing-actions">
+                                <a href="tourisme-arzeke.html" class="btn btn-primary" style="padding:9px 20px; font-size:0.9rem; font-weight:700;">Explorer le marché</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="listing-card">
+                        <img loading="lazy" decoding="async" src="assets/images/PLACE_BIO_GUERRA.webp" alt="Monument Historique Bio Guéra" class="listing-img" onerror="this.src='assets/images/tourisme-hero.webp'">
+                        <div class="listing-content">
+                            <div class="listing-category" style="display:inline-flex; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">Site touristique</div>
+                            <h3 class="card-title" style="font-size:1.3rem; font-weight:700; color:#07220E; margin-bottom:0.5rem;">Monument Historique Bio Guéra</h3>
+                            <p style="color:#334155; font-size:0.96rem; line-height:1.6; margin-bottom:14px;">Statue équestre monumentale dédiée au célèbre résistant face aux conquêtes coloniales. Fierté de tout le peuple Wassangari.</p>
+                            <div class="listing-actions">
+                                <a href="tourisme-bioguerra.html" class="btn btn-primary" style="padding:9px 20px; font-size:0.9rem; font-weight:700;">Voir l'histoire</a>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <!-- 6. App CTA -->
-            <div class="app-cta" style="margin-top: 5rem;">
-                <h2 style="margin-bottom: 1rem;">Emportez Parakou avec vous</h2>
-                <p style="max-width:600px; margin:0 auto var(--spacing-md); opacity:0.9;">Téléchargez l'application
-                    Explore Parakou pour naviguer hors ligne, accéder aux audioguides et découvrir la ville facilement.
-                </p>
-                <div style="display:flex; justify-content:center; gap:1rem;">
-                    <button class="btn" style="background:white; color:black;">App
-                        Store</button>
-                    <button class="btn" style="background:transparent; border:1px solid white;">Google Play</button>
+            <!-- SECTION 2 : HÔTELS -->
+            <section id="section-hotels" class="tourisme-section">
+                <div class="tourisme-section-head">
+                    <div>
+                        <h2>2. Hôtels & Hébergements</h2>
+                        <p>Les meilleurs hôtels, résidences et hébergements pour séjourner confortablement à Parakou.</p>
+                    </div>
+                    <button type="button" class="btn-submit-place" onclick="openSubmitPlaceModal('Hôtel')">+ Soumettre un hôtel</button>
                 </div>
-            </div>
+                <div class="cards-grid dynamic-grid" id="hotels-grid">
+                    <div class="tourisme-empty-box">
+                        <p style="margin:0 0 12px;">Chargement des hôtels référencés à Parakou...</p>
+                        <button type="button" class="btn-submit-place" onclick="openSubmitPlaceModal('Hôtel')">+ Proposer un hôtel</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 3 : RESTAURANTS -->
+            <section id="section-restaurants" class="tourisme-section" style="margin-bottom: 2rem;">
+                <div class="tourisme-section-head">
+                    <div>
+                        <h2>3. Restaurants & Gastronomie</h2>
+                        <p>Tables locales, restaurants modernes, grillades et spécialités authentiques de Parakou.</p>
+                    </div>
+                    <button type="button" class="btn-submit-place" onclick="openSubmitPlaceModal('Restaurant')">+ Soumettre un restaurant</button>
+                </div>
+                <div class="cards-grid dynamic-grid" id="restaurants-grid">
+                    <div class="tourisme-empty-box">
+                        <p style="margin:0 0 12px;">Chargement des restaurants référencés à Parakou...</p>
+                        <button type="button" class="btn-submit-place" onclick="openSubmitPlaceModal('Restaurant')">+ Proposer un restaurant</button>
+                    </div>
+                </div>
+            </section>
 
         </div>
     </main>
 
-        <!-- Premium Royal Green Footer -->
+    <!-- Modal Soumettre un Lieu (Site touristique, Hôtel ou Restaurant) -->
+    <div id="submit-tourisme-modal" class="place-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="submit-place-title">
+        <div class="place-modal-card">
+            <div class="place-modal-header">
+                <button type="button" class="universal-close-btn" id="submit-place-close-btn" onclick="closeSubmitPlaceModal()" aria-label="Fermer" style="position:absolute; top:14px; right:14px;">&times; Fermer</button>
+                <span style="display:inline-block; font-size:0.74rem; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:#E2B13C; margin-bottom:6px;">TOURISME & ADRESSES • EXPLORE PARAKOU</span>
+                <h3 id="submit-place-title" style="margin:0 0 4px; font-size:1.4rem; color:#FFFFFF; padding-right:100px;">Soumettre un lieu à Parakou</h3>
+                <p style="margin:0; font-size:0.88rem; color:#CBD5E1;">Votre proposition sera vérifiée par notre équipe avant publication sur la plateforme.</p>
+            </div>
+            <div class="place-modal-body">
+                <div id="place-form-wrapper">
+                    <form id="public-place-submit-form">
+                        <div class="place-form-grid">
+                            <div class="place-field">
+                                <label for="sub-p-cat">Catégorie *</label>
+                                <select id="sub-p-cat" required>
+                                    <option value="Site touristique">Site touristique</option>
+                                    <option value="Hôtel">Hôtel</option>
+                                    <option value="Restaurant">Restaurant</option>
+                                </select>
+                            </div>
+                            <div class="place-field">
+                                <label for="sub-p-title">Nom du lieu *</label>
+                                <input type="text" id="sub-p-title" required placeholder="Ex : Hôtel Kobourou, Restaurant Saveurs...">
+                            </div>
+                            <div class="place-field">
+                                <label for="sub-p-contact">Contacts (Téléphone / WhatsApp) *</label>
+                                <input type="tel" id="sub-p-contact" required placeholder="Ex : +229 01 XX XX XX XX">
+                            </div>
+                            <div class="place-field">
+                                <label for="sub-p-location">Localisation / Quartier à Parakou *</label>
+                                <input type="text" id="sub-p-location" required placeholder="Ex : Albarika, Zongo, Depot, Guéma...">
+                            </div>
+                            <div class="place-field full">
+                                <label for="sub-p-map">Lien Google Maps (optionnel)</label>
+                                <input type="url" id="sub-p-map" placeholder="https://maps.google.com/...">
+                            </div>
+                            <div class="place-field full">
+                                <label for="sub-p-desc">Petit descriptif du lieu *</label>
+                                <textarea id="sub-p-desc" rows="3" required placeholder="Décrivez brièvement le lieu, ses services, ses spécialités ou ce qui le rend unique..."></textarea>
+                            </div>
+                            <div class="place-field full">
+                                <label for="sub-p-img">Photo du lieu (optionnel — convertie automatiquement en WebP)</label>
+                                <input type="file" id="sub-p-img" accept="image/*">
+                                <div class="place-img-preview" id="sub-p-img-preview"></div>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:20px;">
+                            <button type="submit" id="btn-submit-place-form" class="btn btn-primary" style="flex:1; background:#07220E; color:#E2B13C; border:none; cursor:pointer;">Soumettre pour validation</button>
+                            <button type="button" onclick="closeSubmitPlaceModal()" class="btn btn-outline" style="border-color:#CBD5E1; color:#07220E; cursor:pointer;">Annuler</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="place-submit-success" style="display:none; text-align:center; padding:18px 8px;">
+                    <span style="display:inline-block; background:#ECFDF5; color:#065F46; border:1px solid #A7F3D0; padding:6px 16px; border-radius:999px; font-size:0.78rem; font-weight:800; letter-spacing:1px; text-transform:uppercase; margin-bottom:12px;">EN INSTANCE DE VALIDATION</span>
+                    <h4 style="font-size:1.35rem; font-weight:800; color:#07220E; margin:0 0 10px;">Lieu bien transmis !</h4>
+                    <p style="font-size:0.95rem; color:#475569; line-height:1.6; max-width:460px; margin:0 auto 20px;">
+                        Merci ! Votre proposition est désormais <strong>en attente de validation</strong> dans l'espace administrateur et sera publiée dans la rubrique correspondante dès approbation.
+                    </p>
+                    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                        <button type="button" onclick="closeSubmitPlaceModal()" class="btn btn-primary" style="background:#07220E; color:#E2B13C; border:none; cursor:pointer;">Fermer</button>
+                        <button type="button" onclick="resetSubmitPlaceForm()" class="btn btn-outline" style="border-color:#CBD5E1; color:#07220E; cursor:pointer;">Soumettre un autre lieu</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Premium Royal Green Footer -->
     <footer class="footer-premium">
         <div class="footer-pattern-overlay"></div>
         <div class="container footer-container-inner">
             <div class="footer-main-grid">
-                <!-- Col 1: Marque & Mission -->
                 <div class="footer-brand-col">
                     <a href="index.html" class="footer-logo-link">
                         <img decoding="async" src="assets/images/logo.webp" alt="Explore Parakou" class="footer-logo-img">
@@ -235,37 +574,33 @@
                     <div class="footer-social-links">
                         <a href="https://www.facebook.com/exploreparakou" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="Facebook"></a>
                         <a href="https://www.instagram.com/exploreparakou/" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="Instagram"></a>
-                        <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="YouTube"></a>
                         <a href="https://www.linkedin.com/company/explore-parakou/" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="LinkedIn"></a>
                         <a href="https://wa.me/2290152818100" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="WhatsApp"></a>
                     </div>
                 </div>
 
-                <!-- Col 2: Patrimoine & Visite -->
                 <div class="footer-col">
                     <h3 class="footer-col-title">Patrimoine & Visite</h3>
                     <ul class="footer-links-list">
                         <li><a href="index.html">Accueil général</a></li>
                         <li><a href="histoire.html">Histoire & Dynasties</a></li>
-                        <li><a href="tourisme.html">Sites & Écotourisme</a></li>
+                        <li><a href="tourisme.html">Sites, Hôtels & Restos</a></li>
                         <li><a href="culture.html">Culture & Traditions</a></li>
                         <li><a href="carte.html">Carte interactive</a></li>
                     </ul>
                 </div>
 
-                <!-- Col 3: Acteurs & Rayonnement -->
                 <div class="footer-col">
                     <h3 class="footer-col-title">Acteurs & Rayonnement</h3>
                     <ul class="footer-links-list">
                         <li><a href="talents.html">Talents & Savoir-Faire</a></li>
                         <li><a href="agenda.html">Agenda des Événements</a></li>
                         <li><a href="investir.html">Investir à Parakou</a></li>
-                        <li><a href="medias.html">Galerie & Vidéothèque</a></li>
+                        <li><a href="medias.html">Reportages & Actualités</a></li>
                         <li><a href="contact.html">Contact & Partenariats</a></li>
                     </ul>
                 </div>
 
-                <!-- Col 4: Permanence & Contact -->
                 <div class="footer-col">
                     <h3 class="footer-col-title">Permanence & Échange</h3>
                     <div class="footer-badge-kbr">
@@ -282,13 +617,12 @@
                             <span>+229 01 52 81 81 00</span>
                         </div>
                     </div>
-                    <a href="contact.html?type=talent" class="footer-contact-cta">
-                        Proposer un talent / lieu
+                    <a href="contact.html" class="footer-contact-cta">
+                        Nous contacter
                     </a>
                 </div>
             </div>
 
-            <!-- Bottom Bar -->
             <div class="footer-bottom-bar">
                 <div class="footer-bottom-left">
                     <span>&copy; <span class="secret-admin-trigger">2026</span> <strong>Explore Parakou</strong>. Tous droits réservés. Une initiative propulsée par <strong>ITA INNOVATE</strong>.</span>
@@ -300,68 +634,121 @@
             </div>
         </div>
     </footer>
-    <script src="assets/js/script.js"></script>
-    <script>
-        // Simple sticky header interaction
-        window.addEventListener('scroll', () => {
-            const header = document.querySelector('.header');
-            if (window.scrollY > 50) {
-                header.classList.add('scrolled');
-            } else {
-                header.classList.remove('scrolled');
-            }
-        });
-    </script>
 
-    <!-- Supabase Configuration -->
+    <script src="assets/js/script.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script defer src="assets/js/supabaseClient.js"></script>
-        <script>
+
+    <script>
+        // Navigation fluide systématique vers la section demandée
+        window.jumpToTourismeSection = function (sectionId, ev) {
+            if (ev) ev.preventDefault();
+            const target = document.getElementById(sectionId);
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            document.querySelectorAll('.tourisme-jump-btn[data-target]').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-target') === sectionId);
+            });
+        };
+
         document.addEventListener('DOMContentLoaded', () => {
-            const visiterGrid = document.getElementById('visiter-grid');
-            const sejournerGrid = document.getElementById('sejourner-grid');
+            const sitesGrid = document.getElementById('sites-grid');
+            const hotelsGrid = document.getElementById('hotels-grid');
+            const restaurantsGrid = document.getElementById('restaurants-grid');
 
-            if (!visiterGrid || !sejournerGrid) return;
-
-            window.renderTourisme = function(data) {
-                if (!data || data.length === 0) {
-                    visiterGrid.innerHTML = '<p>Aucun lieu touristique trouvé.</p>';
-                    sejournerGrid.innerHTML = '<p>Aucun hébergement ou restaurant trouvé.</p>';
-                    return;
+            function classifyTourismeItem(item) {
+                const cat = (item.category || '').toLowerCase();
+                if (cat.includes('hôtel') || cat.includes('hotel') || cat.includes('hébergement') || cat.includes('hebergement') || cat.includes('résidence') || cat.includes('auberge')) {
+                    return 'hotel';
                 }
+                if (cat.includes('resto') || cat.includes('restaurant') || cat.includes('gastronomie') || cat.includes('maquis') || cat.includes('bar') || cat.includes('café') || cat.includes('cuisine')) {
+                    return 'restaurant';
+                }
+                return 'site';
+            }
 
-                let visiterHtml = '';
-                let sejournerHtml = '';
+            function parsePlaceInfo(rawDesc) {
+                const text = (rawDesc || '').trim();
+                const idx = text.indexOf('--- Infos lieu ---');
+                if (idx === -1) return { desc: text, location: '', contact: '' };
+                const desc = text.slice(0, idx).trim();
+                const block = text.slice(idx);
+                const locM = block.match(/Localisation\s*:\s*(.+)/i);
+                const cM = block.match(/Contact(?:s)?\s*:\s*(.+)/i);
+                return {
+                    desc,
+                    location: locM ? locM[1].trim() : '',
+                    contact: cM ? cM[1].trim() : ''
+                };
+            }
+
+            function buildPlaceCard(item, fallbackImg) {
+                const parsed = parsePlaceInfo(item.description);
+                const infoHtml = (parsed.location || parsed.contact)
+                    ? `<div class="place-meta-pills">
+                        ${parsed.location ? `<div><strong>Localisation :</strong> ${parsed.location}</div>` : ''}
+                        ${parsed.contact ? `<div><strong>Contact :</strong> <a href="tel:${parsed.contact.replace(/[^\d+]/g, '')}" style="color:#07220E; font-weight:700;">${parsed.contact}</a></div>` : ''}
+                       </div>`
+                    : '';
+
+                const detailsBtn = item.link_details && item.link_details.trim() && item.link_details.trim() !== '#'
+                    ? `<a href="${item.link_details.trim()}" class="btn btn-primary" style="padding:9px 18px; font-size:0.88rem; font-weight:700;">Découvrir</a>`
+                    : '';
+                const mapBtn = item.link_map && item.link_map.trim()
+                    ? `<a href="${item.link_map.trim()}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="padding:9px 16px; font-size:0.86rem; border-color:#07220E; color:#07220E;">Google Maps →</a>`
+                    : '';
+
+                return `
+                    <div class="listing-card">
+                        <img loading="lazy" decoding="async" src="${item.image_url || fallbackImg}" alt="${item.title || 'Lieu à Parakou'}" class="listing-img" onerror="this.src='${fallbackImg}'">
+                        <div class="listing-content">
+                            <div class="listing-category" style="display:inline-flex; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">${item.category || 'Tourisme'}</div>
+                            <h3 class="card-title" style="font-size:1.28rem; font-weight:700; color:#07220E; margin-bottom:0.5rem;">${item.title || ''}</h3>
+                            <p style="color:#334155; font-size:0.95rem; line-height:1.6; margin-bottom:12px;">${parsed.desc}</p>
+                            ${infoHtml}
+                            ${(detailsBtn || mapBtn) ? `<div class="listing-actions" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:auto;">${detailsBtn}${mapBtn}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+
+            window.renderTourisme = function (data) {
+                if (!Array.isArray(data)) return;
+
+                let sitesHtml = '';
+                let hotelsHtml = '';
+                let restosHtml = '';
 
                 data.forEach(item => {
-                    const catLower = (item.category || '').toLowerCase();
-                    const isSejourner = catLower.includes('hôtel') || catLower.includes('hotel') || catLower.includes('resto') || catLower.includes('restaurant');
-
-                    const cardHtml = `
-                        <div class="listing-card">
-                            <img loading="lazy" decoding="async" src="${item.image_url}" alt="${item.title}" class="listing-img" onerror="this.src='assets/images/tourisme-hero.webp'">
-                            <div class="listing-content">
-                                <div class="listing-category" style="display:inline-flex; align-items:center; gap:5px; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">${item.category}</div>
-                                <h3 class="card-title" style="font-size:1.35rem; font-weight:700; color:var(--color-primary); margin-bottom:0.6rem; font-family:var(--font-heading);">${item.title}</h3>
-                                <p style="color: #334155; font-size:1rem; line-height:1.65; margin-bottom:14px;">${item.description}</p>
-                                <div class="listing-actions" style="display:flex; align-items:center; gap:12px;">
-                                    ${item.link_details ? `<a href="${item.link_details}" class="btn btn-primary" style="padding:9px 22px; font-size:0.92rem; font-weight:700; display:inline-flex; align-items:center; gap:6px;">Découvrir le site</a>` : ''}
-                                    ${item.link_map ? `<a href="${item.link_map}" target="_blank" class="action-icon" title="Itinéraire Google Maps" style="width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#F1F5F9; color:var(--color-primary); font-size:1.2rem; transition:all 0.2s;"></a>` : ''}
-                                </div>
-                            </div>
-                        </div>
-                    `;
-
-                    if (isSejourner) {
-                        sejournerHtml += cardHtml;
+                    const kind = classifyTourismeItem(item);
+                    if (kind === 'hotel') {
+                        hotelsHtml += buildPlaceCard(item, 'assets/images/cat-hotels.webp');
+                    } else if (kind === 'restaurant') {
+                        restosHtml += buildPlaceCard(item, 'assets/images/cat-food.webp');
                     } else {
-                        visiterHtml += cardHtml;
+                        sitesHtml += buildPlaceCard(item, 'assets/images/tourisme-hero.webp');
                     }
                 });
 
-                visiterGrid.innerHTML = visiterHtml || '<p>Aucun lieu touristique trouvé.</p>';
-                sejournerGrid.innerHTML = sejournerHtml || '<p>Aucun hébergement ou restaurant trouvé.</p>';
-            }
+                if (sitesGrid && sitesHtml) {
+                    sitesGrid.innerHTML = sitesHtml;
+                }
+                if (hotelsGrid) {
+                    hotelsGrid.innerHTML = hotelsHtml || `
+                        <div class="tourisme-empty-box">
+                            <p style="margin:0 0 12px;">Aucun hôtel enregistré pour le moment. Soyez le premier à proposer un établissement !</p>
+                            <button type="button" class="btn-submit-place" onclick="openSubmitPlaceModal('Hôtel')">+ Soumettre un hôtel</button>
+                        </div>`;
+                }
+                if (restaurantsGrid) {
+                    restaurantsGrid.innerHTML = restosHtml || `
+                        <div class="tourisme-empty-box">
+                            <p style="margin:0 0 12px;">Aucun restaurant enregistré pour le moment. Proposez une bonne adresse à Parakou !</p>
+                            <button type="button" class="btn-submit-place" onclick="openSubmitPlaceModal('Restaurant')">+ Soumettre un restaurant</button>
+                        </div>`;
+                }
+            };
 
             if (window.fastSupabaseFetch && window.supabase) {
                 window.fastSupabaseFetch('tourisme', () => {
@@ -370,6 +757,183 @@
             } else if (window.supabase) {
                 window.supabase.from('tourisme').select('*').order('created_at', { ascending: false }).then(({ data, error }) => {
                     if (!error && data) window.renderTourisme(data);
+                });
+            }
+
+            // =========================================================================
+            // MODAL SOUMISSION DE LIEU (SITES TOURISTIQUES, HÔTEL, RESTAURANT)
+            // =========================================================================
+            const modal = document.getElementById('submit-tourisme-modal');
+            const formWrapper = document.getElementById('place-form-wrapper');
+            const successBox = document.getElementById('place-submit-success');
+            const form = document.getElementById('public-place-submit-form');
+            const catSelect = document.getElementById('sub-p-cat');
+            const modalTitle = document.getElementById('submit-place-title');
+            const imgInput = document.getElementById('sub-p-img');
+            const imgPreview = document.getElementById('sub-p-img-preview');
+
+            window.openSubmitPlaceModal = function (categoryName) {
+                if (!modal) return;
+                if (catSelect && categoryName) catSelect.value = categoryName;
+                if (modalTitle) modalTitle.textContent = categoryName ? `Soumettre : ${categoryName}` : 'Soumettre un lieu à Parakou';
+                if (formWrapper) formWrapper.style.display = 'block';
+                if (successBox) successBox.style.display = 'none';
+                modal.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            };
+
+            window.closeSubmitPlaceModal = function () {
+                if (!modal) return;
+                modal.classList.remove('open');
+                document.body.style.overflow = '';
+            };
+
+            window.resetSubmitPlaceForm = function () {
+                if (form) form.reset();
+                if (imgPreview) { imgPreview.style.display = 'none'; imgPreview.innerHTML = ''; }
+                if (formWrapper) formWrapper.style.display = 'block';
+                if (successBox) successBox.style.display = 'none';
+            };
+
+            if (modal) {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) closeSubmitPlaceModal();
+                });
+            }
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && modal && modal.classList.contains('open')) closeSubmitPlaceModal();
+            });
+
+            function convertPlacePhotoToWebP(file, maxDim = 1280, quality = 0.84) {
+                if (!file || !file.type.startsWith('image/')) return Promise.resolve(file);
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            let w = img.width, h = img.height;
+                            if (w > maxDim || h > maxDim) {
+                                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w; canvas.height = h;
+                            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                            canvas.toBlob((blob) => {
+                                if (!blob) { resolve(file); return; }
+                                const webpName = (file.name || 'lieu').replace(/\.[^/.]+$/, '') + '.webp';
+                                resolve(new File([blob], webpName, { type: 'image/webp' }));
+                            }, 'image/webp', quality);
+                        };
+                        img.onerror = () => resolve(file);
+                        img.src = ev.target.result;
+                    };
+                    reader.onerror = () => resolve(file);
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            if (imgInput && imgPreview) {
+                imgInput.addEventListener('change', async function () {
+                    if (this.files && this.files[0]) {
+                        const webpFile = await convertPlacePhotoToWebP(this.files[0]);
+                        const reader = new FileReader();
+                        reader.onload = (evt) => {
+                            const kb = Math.round(webpFile.size / 1024);
+                            imgPreview.style.display = 'flex';
+                            imgPreview.innerHTML = `<img src="${evt.target.result}" alt="Aperçu"><div><div style="font-size:0.84rem; font-weight:700; color:#07220E;">Photo prête (WebP ~${kb} Ko)</div></div>`;
+                        };
+                        reader.readAsDataURL(webpFile);
+                    } else {
+                        imgPreview.style.display = 'none';
+                        imgPreview.innerHTML = '';
+                    }
+                });
+            }
+
+            if (form) {
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const btn = document.getElementById('btn-submit-place-form');
+                    if (btn) { btn.disabled = true; btn.textContent = 'Envoi en cours...'; }
+
+                    const category = document.getElementById('sub-p-cat').value;
+                    const title = document.getElementById('sub-p-title').value.trim();
+                    const contact = document.getElementById('sub-p-contact').value.trim();
+                    const location = document.getElementById('sub-p-location').value.trim();
+                    const link_map = document.getElementById('sub-p-map').value.trim();
+                    const description = document.getElementById('sub-p-desc').value.trim();
+
+                    let image_url = category === 'Hôtel'
+                        ? 'assets/images/cat-hotels.webp'
+                        : (category === 'Restaurant' ? 'assets/images/cat-food.webp' : 'assets/images/cat-sites.webp');
+
+                    if (imgInput && imgInput.files && imgInput.files[0]) {
+                        try {
+                            const webpFile = await convertPlacePhotoToWebP(imgInput.files[0]);
+                            let uploaded = false;
+                            if (window.supabase && window.supabase.storage) {
+                                const filePath = `photos/pending_tourisme_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.webp`;
+                                const { error: upErr } = await window.supabase.storage.from('talents').upload(filePath, webpFile, {
+                                    contentType: 'image/webp',
+                                    upsert: true
+                                });
+                                if (!upErr) {
+                                    const { data: pub } = window.supabase.storage.from('talents').getPublicUrl(filePath);
+                                    if (pub && pub.publicUrl) {
+                                        image_url = pub.publicUrl;
+                                        uploaded = true;
+                                    }
+                                }
+                            }
+                            if (!uploaded) {
+                                image_url = await new Promise((resolve) => {
+                                    const r = new FileReader();
+                                    r.onload = (ev) => resolve(ev.target.result);
+                                    r.readAsDataURL(webpFile);
+                                });
+                            }
+                        } catch (err) {
+                            console.warn('[Tourisme Submit] Image fallback:', err);
+                        }
+                    }
+
+                    const payload = {
+                        pending_id: 'pend_tour_' + Date.now(),
+                        status: 'pending',
+                        category,
+                        title,
+                        contact,
+                        location,
+                        link_map,
+                        description,
+                        image_url,
+                        submitted_at: new Date().toISOString()
+                    };
+
+                    try {
+                        if (window.supabase) {
+                            await window.supabase.from('messages').insert([{
+                                type: 'tourisme_pending',
+                                contact_email: contact,
+                                payload
+                            }]);
+                        }
+                    } catch (supErr) {
+                        console.warn('[Tourisme Submit] Supabase notice:', supErr);
+                    }
+
+                    try {
+                        const existing = JSON.parse(localStorage.getItem('ep_pending_tourisme') || '[]');
+                        existing.unshift(payload);
+                        localStorage.setItem('ep_pending_tourisme', JSON.stringify(existing));
+                    } catch (_) {}
+
+                    if (btn) { btn.disabled = false; btn.textContent = 'Soumettre pour validation'; }
+                    form.reset();
+                    if (imgPreview) { imgPreview.style.display = 'none'; imgPreview.innerHTML = ''; }
+                    if (formWrapper) formWrapper.style.display = 'none';
+                    if (successBox) successBox.style.display = 'block';
                 });
             }
         });

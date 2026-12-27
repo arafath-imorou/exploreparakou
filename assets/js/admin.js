@@ -157,6 +157,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function loadAllData() {
         if (typeof window.loadPendingTalents === 'function') window.loadPendingTalents();
         if (typeof window.loadTalents === 'function') window.loadTalents();
+        if (typeof window.loadPendingTourisme === 'function') window.loadPendingTourisme();
         if (typeof window.loadTourisme === 'function') window.loadTourisme();
         if (typeof window.loadCulture === 'function') window.loadCulture();
         if (typeof window.loadPendingAgenda === 'function') window.loadPendingAgenda();
@@ -713,8 +714,191 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     // =========================================================================
-    // 4. MODULE TOURISME & HÔTELS
+    // 4. MODULE TOURISME, HÔTELS & RESTAURANTS + VALIDATION SOUMISSIONS
     // =========================================================================
+    let pendingTourismeItems = [];
+
+    function updatePendingTourismeBadges(count) {
+        const sideBadge = document.getElementById('sidebar-pending-tourisme-badge');
+        const panelBadge = document.getElementById('pending-tourisme-count');
+        if (sideBadge) {
+            sideBadge.innerText = String(count);
+            sideBadge.style.display = count > 0 ? 'inline-block' : 'none';
+        }
+        if (panelBadge) {
+            panelBadge.innerText = count <= 1 ? `${count} en attente` : `${count} en attente`;
+        }
+    }
+
+    function buildTourismeFullDesc(item) {
+        let base = (item.description || '').trim();
+        if (base.includes('--- Infos lieu ---')) return base;
+        const extras = [];
+        if (item.location && item.location !== '-') extras.push(`Localisation : ${item.location}`);
+        if (item.contact && item.contact !== '-') extras.push(`Contact : ${item.contact}`);
+        if (extras.length > 0) base += `\n\n--- Infos lieu ---\n` + extras.join('\n');
+        return base;
+    }
+
+    async function removePendingTourismeSource(item) {
+        if (item.supabase_msg_id && window.supabase) {
+            try { await window.supabase.from('messages').delete().eq('id', item.supabase_msg_id); } catch (_) {}
+        }
+        try {
+            const localList = JSON.parse(localStorage.getItem('ep_pending_tourisme') || '[]');
+            const filtered = localList.filter(p => p.pending_id !== item.pending_id && p.title !== item.title);
+            localStorage.setItem('ep_pending_tourisme', JSON.stringify(filtered));
+        } catch (_) {}
+    }
+
+    window.loadPendingTourisme = async function () {
+        const tbody = document.getElementById('pending-tourisme-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Chargement...</td></tr>';
+
+        const merged = [];
+        const seen = new Set();
+
+        try {
+            if (window.supabase) {
+                const res = await window.supabase.from('messages').select('*').eq('type', 'tourisme_pending').order('created_at', { ascending: false });
+                if (!res.error && Array.isArray(res.data)) {
+                    res.data.forEach(row => {
+                        const p = row.payload || {};
+                        const key = p.pending_id || `${p.title}_${p.category}`;
+                        if (!seen.has(key)) {
+                            seen.add(key);
+                            merged.push({
+                                supabase_msg_id: row.id,
+                                pending_id: p.pending_id || ('sup_tour_' + row.id),
+                                title: p.title || 'Sans nom',
+                                category: p.category || 'Site touristique',
+                                description: p.description || '',
+                                location: p.location || 'Parakou',
+                                contact: p.contact || row.contact_email || '-',
+                                link_map: p.link_map || '',
+                                image_url: p.image_url || 'assets/images/tourisme-hero.webp'
+                            });
+                        }
+                    });
+                }
+            }
+        } catch (_) {}
+
+        try {
+            const localList = JSON.parse(localStorage.getItem('ep_pending_tourisme') || '[]');
+            if (Array.isArray(localList)) {
+                localList.forEach(p => {
+                    const key = p.pending_id || `${p.title}_${p.category}`;
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        merged.push({
+                            supabase_msg_id: null,
+                            pending_id: p.pending_id || ('loc_tour_' + Date.now()),
+                            title: p.title || 'Sans nom',
+                            category: p.category || 'Site touristique',
+                            description: p.description || '',
+                            location: p.location || 'Parakou',
+                            contact: p.contact || '-',
+                            link_map: p.link_map || '',
+                            image_url: p.image_url || 'assets/images/tourisme-hero.webp'
+                        });
+                    }
+                });
+            }
+        } catch (_) {}
+
+        pendingTourismeItems = merged;
+        updatePendingTourismeBadges(merged.length);
+
+        if (merged.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748B;">Aucun lieu en attente de validation.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = '';
+        merged.forEach((item, idx) => {
+            const descShort = item.description.length > 70 ? item.description.slice(0, 70) + '...' : item.description;
+            tbody.innerHTML += `
+                <tr>
+                    <td><img src="${item.image_url}" style="width:48px; height:48px; border-radius:8px; object-fit:cover;"></td>
+                    <td><strong>${item.title}</strong><br><small style="color:#0E813F; font-weight:700;">${item.category}</small></td>
+                    <td><small style="color:#475569;">${descShort}</small></td>
+                    <td><strong>${item.location}</strong><br><small style="color:#475569;">${item.contact}</small></td>
+                    <td>
+                        <div style="display:flex; flex-direction:column; gap:6px; min-width:130px;">
+                            <button type="button" class="action-btn" style="background:#07220E; color:#E2B13C; border:1px solid #07220E; font-weight:700; padding:6px 10px; border-radius:6px; cursor:pointer;" onclick="approvePendingTourisme(${idx})">Valider & Publier</button>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="action-btn edit" style="flex:1; margin:0;" onclick="editPendingTourisme(${idx})">Éditer</button>
+                                <button type="button" class="action-btn del" style="flex:1;" onclick="rejectPendingTourisme(${idx})">Refuser</button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>`;
+        });
+    };
+
+    window.approvePendingTourisme = async function (idx) {
+        const item = pendingTourismeItems[idx];
+        if (!item) return;
+
+        const newRecord = {
+            title: item.title,
+            category: item.category,
+            description: buildTourismeFullDesc(item),
+            link_details: '',
+            link_map: item.link_map || '',
+            image_url: item.image_url || 'assets/images/tourisme-hero.webp'
+        };
+
+        let savedRow = { id: 'tour_' + Date.now(), ...newRecord };
+        try {
+            if (window.supabase) {
+                const res = await window.supabase.from('tourisme').insert([newRecord]).select().single();
+                if (res.error) {
+                    alert("Erreur lors de la publication sur Supabase : " + res.error.message);
+                    return;
+                }
+                if (res.data) savedRow = res.data;
+            }
+        } catch (err) {
+            alert("Erreur réseau lors de la validation : " + err.message);
+            return;
+        }
+
+        syncLiveWebsite('tourisme', savedRow, 'upsert');
+        await removePendingTourismeSource(item);
+        showToast("Lieu validé et publié sur la page Tourisme !");
+        window.loadPendingTourisme();
+        window.loadTourisme();
+    };
+
+    window.editPendingTourisme = function (idx) {
+        const item = pendingTourismeItems[idx];
+        if (!item) return;
+        document.getElementById('tour-id').value = '';
+        const pendSrc = document.getElementById('tour-pending-source-id');
+        if (pendSrc) pendSrc.value = String(idx);
+        document.getElementById('tour-title').value = item.title;
+        document.getElementById('tour-cat').value = item.category;
+        document.getElementById('tour-desc').value = buildTourismeFullDesc(item);
+        document.getElementById('tour-link').value = '';
+        document.getElementById('tour-map').value = item.link_map || '';
+        setEditPreview('tour', item.image_url);
+        const f = document.getElementById('tourisme-form');
+        if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast("Proposition chargée dans le formulaire. Enregistrez pour publier.");
+    };
+
+    window.rejectPendingTourisme = async function (idx) {
+        const item = pendingTourismeItems[idx];
+        if (!item) return;
+        if (!confirm(`Refuser et supprimer la proposition "${item.title}" ?`)) return;
+        await removePendingTourismeSource(item);
+        showToast("Proposition refusée et retirée.");
+        window.loadPendingTourisme();
+    };
+
     let loadedTourisme = [];
     window.loadTourisme = async function () {
         const tbody = document.getElementById('tourisme-tbody');
@@ -760,13 +944,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (tourForm) {
         tourForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            saveRecord('tour', 'tourisme', {
+            const pendSrc = document.getElementById('tour-pending-source-id');
+            const pendIdx = pendSrc && pendSrc.value !== '' ? parseInt(pendSrc.value, 10) : -1;
+
+            await saveRecord('tour', 'tourisme', {
                 title: document.getElementById('tour-title').value,
                 category: document.getElementById('tour-cat').value,
                 description: document.getElementById('tour-desc').value,
                 link_details: document.getElementById('tour-link').value,
                 link_map: document.getElementById('tour-map').value
             }, 'tour-img-upload', 'tour-img-old', 'btn-save-tour', loadTourisme);
+
+            if (pendIdx >= 0 && pendingTourismeItems[pendIdx]) {
+                await removePendingTourismeSource(pendingTourismeItems[pendIdx]);
+                if (pendSrc) pendSrc.value = '';
+                window.loadPendingTourisme();
+            }
         });
     }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v48-official-outros-3-formats';
+const CACHE_NAME = 'explore-parakou-v49-tourisme-3sections-submit';
 
 const PRECACHE_ASSETS = [
     './',

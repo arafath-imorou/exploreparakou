@@ -292,7 +292,7 @@
             <h2>Explore Panneau</h2>
             <ul class="admin-menu">
                 <li><a href="#" class="nav-link active" data-target="panel-talents" style="justify-content:space-between;"><span>Talents</span><span id="sidebar-pending-talents-badge" style="display:none; background:#D4A017; color:#07220E; font-size:0.74rem; font-weight:800; padding:2px 8px; border-radius:999px;">0</span></a></li>
-                <li><a href="#" class="nav-link" data-target="panel-tourisme">Tourisme</a>
+                <li><a href="#" class="nav-link" data-target="panel-tourisme" style="justify-content:space-between;"><span>Tourisme</span><span id="sidebar-pending-tourisme-badge" style="display:none; background:#D4A017; color:#07220E; font-size:0.74rem; font-weight:800; padding:2px 8px; border-radius:999px;">0</span></a>
                 </li>
                 <li><a href="#" class="nav-link" data-target="panel-culture">Culture</a></li>
                 <li><a href="#" class="nav-link" data-target="panel-agenda" style="justify-content:space-between;"><span>Agenda</span><span id="sidebar-pending-agenda-badge" style="display:none; background:#D4A017; color:#07220E; font-size:0.74rem; font-weight:800; padding:2px 8px; border-radius:999px;">0</span></a>
@@ -453,16 +453,53 @@
 
             <!-- PANEL TOURISME -->
             <div class="admin-panel" id="panel-tourisme">
-                <h3 class="admin-title">Gestion du Tourisme</h3>
-                <p>Gérez les sites touristiques et historiques de la ville.</p>
+                <h3 class="admin-title">Gestion du Tourisme (Sites, Hôtels & Restaurants)</h3>
+                <p>Validez les lieux proposés par les visiteurs et gérez les sites touristiques, hôtels et restaurants de Parakou.</p>
+
+                <!-- File de validation des lieux soumis -->
+                <div style="background:#FFFBEB; border:1px solid #FDE68A; border-left:5px solid #D4A017; padding: 20px; border-radius: 10px; margin-bottom: 2rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom: 12px;">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <h4 style="margin:0; color:#07220E;">Lieux en instance de validation (Sites, Hôtels, Restaurants)</h4>
+                            <span id="pending-tourisme-count" style="background:#07220E; color:#E2B13C; font-size:0.78rem; font-weight:800; padding:3px 10px; border-radius:999px;">0 en attente</span>
+                        </div>
+                        <button type="button" class="btn btn-outline" style="padding:6px 14px; font-size:0.85rem;" onclick="loadPendingTourisme()">Actualiser</button>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table class="data-table" style="background:#fff; border-radius:8px; overflow:hidden;">
+                            <thead>
+                                <tr>
+                                    <th>Photo</th>
+                                    <th>Nom & Catégorie</th>
+                                    <th>Descriptif</th>
+                                    <th>Localisation & Contact</th>
+                                    <th>Validation</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pending-tourisme-tbody">
+                                <tr>
+                                    <td colspan="5" style="text-align:center; color:#64748B;">Vérification des propositions...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <div style="background:#f9f9f9; padding: 20px; border-radius: 8px; margin-bottom: 2rem;">
-                    <h4>Ajouter un Visuel Tourisme</h4>
+                    <h4>Ajouter ou Modifier un Lieu (Site touristique, Hôtel ou Restaurant)</h4>
                     <form id="tourisme-form" style="margin-top: 15px;">
                         <input type="hidden" id="tour-id">
-                        <div class="form-group"><label>Titre (Ex: Musée Ethnographique)</label><input type="text"
+                        <input type="hidden" id="tour-pending-source-id">
+                        <div class="form-group"><label>Nom du lieu (Ex: Musée de Plein Air, Hôtel Kobourou...)</label><input type="text"
                                 id="tour-title" required></div>
-                        <div class="form-group"><label>Catégorie (Ex: Musée • Culture)</label><input type="text"
-                                id="tour-cat" required></div>
+                        <div class="form-group"><label>Catégorie (Site touristique, Hôtel ou Restaurant)</label><input type="text"
+                                id="tour-cat" list="tourisme-cat-list" required>
+                            <datalist id="tourisme-cat-list">
+                                <option value="Site touristique">
+                                <option value="Hôtel">
+                                <option value="Restaurant">
+                            </datalist>
+                        </div>
                         <div class="form-group"><label>Description courte</label><textarea id="tour-desc" rows="3"
                                 required></textarea></div>
                         <div class="form-group"><label>Lien de page de détail (Ex: tourisme-musee.html)</label><input
