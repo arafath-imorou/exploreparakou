@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v47-partner-logo-auto-bg-remove';
+const CACHE_NAME = 'explore-parakou-v48-official-outros-3-formats';
 
 const PRECACHE_ASSETS = [
     './',

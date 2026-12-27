@@ -30,6 +30,9 @@
         logoWhite: null,
         logoBlack: null,
         footerBanner: null,
+        outro9x16: null,
+        outro1x1: null,
+        outro16x9: null,
         partnerLogo: null,
         aiLogoVariant: 'white',
         aiLastAnalyzeTs: 0,
@@ -95,19 +98,29 @@
     }
 
     async function ensureOfficialLogos() {
-        if (state.logoColor && state.logoWhite && state.logoBlack && state.footerBanner) return;
-        const srcColor = (window.EP_OFFICIAL_LOGOS && window.EP_OFFICIAL_LOGOS.color) || 'assets/images/logos/logo-couleur.png';
-        const srcWhite = (window.EP_OFFICIAL_LOGOS && window.EP_OFFICIAL_LOGOS.white) || 'assets/images/logos/logo-blanc.png';
-        const srcBlack = (window.EP_OFFICIAL_LOGOS && window.EP_OFFICIAL_LOGOS.black) || 'assets/images/logos/logo-noir.png';
-        const srcBanner = (window.EP_OFFICIAL_LOGOS && window.EP_OFFICIAL_LOGOS.footerBanner) || 'assets/images/logos/bas-image.png';
+        if (state.logoColor && state.logoWhite && state.logoBlack && state.footerBanner && state.outro16x9) return;
+        const EP = window.EP_OFFICIAL_LOGOS || {};
+        const srcColor = EP.color || 'assets/images/logos/logo-couleur.png';
+        const srcWhite = EP.white || 'assets/images/logos/logo-blanc.png';
+        const srcBlack = EP.black || 'assets/images/logos/logo-noir.png';
+        const srcBanner = EP.footerBanner || 'assets/images/logos/bas-image.png';
+        const srcO9 = EP.outro_9x16 || 'assets/images/logos/outro-9x16.png';
+        const srcO1 = EP.outro_1x1 || 'assets/images/logos/outro-1x1.png';
+        const srcO16 = EP.outro_16x9 || 'assets/images/logos/outro-16x9.png';
         try {
-            const [c, w, k, b] = await Promise.all([loadImg(srcColor), loadImg(srcWhite), loadImg(srcBlack), loadImg(srcBanner)]);
+            const [c, w, k, b, o9, o1, o16] = await Promise.all([
+                loadImg(srcColor), loadImg(srcWhite), loadImg(srcBlack), loadImg(srcBanner),
+                loadImg(srcO9), loadImg(srcO1), loadImg(srcO16)
+            ]);
             state.logoColor = c;
             state.logoWhite = w;
             state.logoBlack = k;
             state.footerBanner = b;
+            state.outro9x16 = o9;
+            state.outro1x1 = o1;
+            state.outro16x9 = o16;
         } catch (err) {
-            console.warn('[Studio Vidéo] Logos officiels notice:', err);
+            console.warn('[Studio Vidéo] Logos/Outros officiels notice:', err);
         }
     }
 
@@ -396,15 +409,25 @@
         drawLabelsOnCanvas(ctx, w, h, isExport);
     }
 
+    function pickOfficialOutroForDimensions(w, h) {
+        const ratio = w / Math.max(1, h);
+        if (ratio < 0.85) return state.outro9x16 || state.outro1x1 || state.outro16x9;
+        if (ratio > 1.25) return state.outro16x9 || state.outro1x1 || state.outro9x16;
+        return state.outro1x1 || state.outro9x16 || state.outro16x9;
+    }
+
     function drawOutroSlide(ctx, w, h, alpha = 1) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
 
-        if (state.outroMode === 'custom' && state.customOutroImg) {
-            const im = state.customOutroImg;
+        const targetImg = (state.outroMode === 'custom' && state.customOutroImg)
+            ? state.customOutroImg
+            : pickOfficialOutroForDimensions(w, h);
+
+        if (targetImg) {
             const cr = w / h;
-            const ir = im.naturalWidth / im.naturalHeight;
-            ctx.fillStyle = '#07220E';
+            const ir = targetImg.naturalWidth / targetImg.naturalHeight;
+            ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(0, 0, w, h);
             let dw = w, dh = h, dx = 0, dy = 0;
             if (ir > cr) {
@@ -414,57 +437,14 @@
                 dw = h * ir;
                 dx = (w - dw) / 2;
             }
-            ctx.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, dx, dy, dw, dh);
+            ctx.drawImage(targetImg, 0, 0, targetImg.naturalWidth, targetImg.naturalHeight, dx, dy, dw, dh);
             ctx.restore();
             return;
         }
 
-        const minSide = Math.min(w, h);
-        const grad = ctx.createLinearGradient(0, 0, w, h);
-        grad.addColorStop(0, '#07220E');
-        grad.addColorStop(1, '#0F3D1C');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
-
-        const m = Math.round(minSide * 0.045);
-        ctx.strokeStyle = '#D4A017';
-        ctx.lineWidth = Math.max(2, Math.round(minSide * 0.004));
-        ctx.strokeRect(m, m, w - m * 2, h - m * 2);
-
-        const logo = state.logoWhite || state.logoColor;
-        const centerX = w / 2;
-        let curY = h * 0.24;
-
-        if (logo) {
-            const lw = Math.round(minSide * 0.48);
-            const lh = Math.round(lw * (logo.naturalHeight / logo.naturalWidth));
-            ctx.drawImage(logo, centerX - lw / 2, curY, lw, lh);
-            curY += lh + Math.round(minSide * 0.06);
-        } else {
-            curY = h * 0.42;
-        }
-
-        const lineW = Math.round(minSide * 0.24);
-        ctx.fillStyle = '#E2B13C';
-        ctx.fillRect(centerX - lineW / 2, curY, lineW, Math.max(3, Math.round(minSide * 0.005)));
-        curY += Math.round(minSide * 0.065);
-
-        const slogan = (state.outroSubtitle || 'Parakou, le Cœur battant du Bénin').trim();
-        ctx.fillStyle = '#E2B13C';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = `700 ${Math.max(20, Math.round(minSide * 0.045))}px Aptos, Segoe UI, sans-serif`;
-        ctx.fillText(slogan, centerX, curY);
-        curY += Math.round(minSide * 0.075);
-
+        // Secours si l'image n'était pas encore chargée
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = `600 ${Math.max(14, Math.round(minSide * 0.028))}px Aptos, Segoe UI, sans-serif`;
-        ctx.fillText('www.exploreparakou.bj   •   @exploreparakou', centerX, curY);
-        curY += Math.round(minSide * 0.048);
-        ctx.fillStyle = 'rgba(255,255,255,0.82)';
-        ctx.font = `400 ${Math.max(13, Math.round(minSide * 0.024))}px Aptos, Segoe UI, sans-serif`;
-        ctx.fillText('Tél / WhatsApp : +229 01 52 81 81 00', centerX, curY);
-
+        ctx.fillRect(0, 0, w, h);
         ctx.restore();
     }
 
@@ -1438,10 +1418,14 @@
             previewCanvas.addEventListener('pointercancel', endDrag);
         }
 
-        if (outroModeSelect) {
-            outroModeSelect.addEventListener('change', () => {
-                state.outroMode = outroModeSelect.value;
-                if (customOutroWrap) customOutroWrap.style.display = state.outroMode === 'custom' ? 'block' : 'none';
+        const outroEnableCheck = document.getElementById('vs-outro-enable');
+        if (outroEnableCheck) {
+            outroEnableCheck.addEventListener('change', () => {
+                if (!outroEnableCheck.checked) {
+                    state.outroMode = 'none';
+                } else {
+                    state.outroMode = state.customOutroImg ? 'custom' : 'official';
+                }
                 updateTotalDurationUI();
             });
         }
@@ -1452,8 +1436,9 @@
                 if (!f) return;
                 state.customOutroImg = await loadFileAsImage(f);
                 state.outroMode = 'custom';
-                if (outroModeSelect) outroModeSelect.value = 'custom';
+                if (outroEnableCheck) outroEnableCheck.checked = true;
                 renderPreviewFrame(true);
+                updateTotalDurationUI();
             });
         }
 

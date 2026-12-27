@@ -1081,27 +1081,34 @@
                                 </div>
                             </div>
 
-                            <!-- 3. Image de Fin Personnalisée (Outro) -->
+                            <!-- 3. Image de Fin Officielle (Adaptée automatiquement au format) -->
                             <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:14px 16px;">
-                                <div style="font-size:0.86rem; font-weight:800; color:#07220E; margin-bottom:10px;">3. Image de Fin Personnalisée (Outro)</div>
-                                <select id="vs-outro-mode" style="width:100%; padding:8px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.86rem; margin-bottom:10px;">
-                                    <option value="official" selected>Image de Fin Officielle Explore Parakou</option>
-                                    <option value="custom">Importer ma propre image de fin (PNG / JPG)</option>
-                                    <option value="none">Aucune image de fin</option>
-                                </select>
-                                <div id="vs-custom-outro-wrap" style="display:none; margin-bottom:10px;">
-                                    <label for="vs-custom-outro-input" style="display:block; font-size:0.78rem; font-weight:700; color:#475569; margin-bottom:4px;">Choisir l'image de fin (PNG / JPG)</label>
-                                    <input type="file" id="vs-custom-outro-input" accept="image/*" style="width:100%; font-size:0.82rem;">
+                                <div style="font-size:0.86rem; font-weight:800; color:#07220E; margin-bottom:10px;">3. Image de Fin Explore Parakou (Format Auto)</div>
+                                <label style="display:flex; align-items:center; gap:10px; font-size:0.86rem; font-weight:700; color:#07220E; cursor:pointer; margin-bottom:10px;">
+                                    <input type="checkbox" id="vs-outro-enable" checked style="width:18px; height:18px; accent-color:#07220E;">
+                                    Ajouter l'image de fin officielle (9:16, 1:1 ou 16:9 auto)
+                                </label>
+                                <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:6px;">
+                                    <div style="text-align:center;">
+                                        <img src="assets/images/logos/outro-9x16.png" alt="Fin 9:16" style="height:46px; width:auto; border:1px solid #CBD5E1; border-radius:4px;">
+                                        <div style="font-size:0.68rem; color:#475569; font-weight:700;">Vertical 9:16</div>
+                                    </div>
+                                    <div style="text-align:center;">
+                                        <img src="assets/images/logos/outro-1x1.png" alt="Fin 1:1" style="height:46px; width:auto; border:1px solid #CBD5E1; border-radius:4px;">
+                                        <div style="font-size:0.68rem; color:#475569; font-weight:700;">Carré 1:1</div>
+                                    </div>
+                                    <div style="text-align:center;">
+                                        <img src="assets/images/logos/outro-16x9.png" alt="Fin 16:9" style="height:46px; width:auto; border:1px solid #CBD5E1; border-radius:4px;">
+                                        <div style="font-size:0.68rem; color:#475569; font-weight:700;">Paysage 16:9</div>
+                                    </div>
                                 </div>
-                                <div style="display:grid; grid-template-columns:1fr 1.2fr; gap:10px; align-items:end;">
-                                    <div>
+                                <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                                    <div style="flex:1; min-width:130px;">
                                         <label for="vs-outro-dur" style="display:block; font-size:0.78rem; font-weight:700; color:#475569;">Durée fin : <span id="vs-outro-dur-val" style="color:#B45309;">3 s</span></label>
                                         <input type="range" id="vs-outro-dur" min="1" max="6" step="0.5" value="3" style="width:100%; accent-color:#07220E;">
                                     </div>
-                                    <div>
-                                        <label for="vs-outro-text" style="display:block; font-size:0.78rem; font-weight:700; color:#475569; margin-bottom:4px;">Texte de fin</label>
-                                        <input type="text" id="vs-outro-text" value="Parakou, le Cœur battant du Bénin" style="width:100%; padding:7px 9px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.82rem;">
-                                    </div>
+                                    <label for="vs-custom-outro-input" style="font-size:0.75rem; font-weight:700; color:#475569; text-decoration:underline; cursor:pointer;">Remplacer par une autre image</label>
+                                    <input type="file" id="vs-custom-outro-input" accept="image/*" style="display:none;">
                                 </div>
                             </div>
 
