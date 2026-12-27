@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v36-official-logos-studio';
+const CACHE_NAME = 'explore-parakou-v37-studio-logo-instant-fix';
 
 const PRECACHE_ASSETS = [
     './',
@@ -68,6 +68,7 @@ self.addEventListener('fetch', (event) => {
         url.pathname.includes('admin.html') ||
         url.pathname.includes('admin.js') ||
         url.pathname.includes('watermarkStudio.js') ||
+        url.pathname.includes('officialLogosData.js') ||
         url.pathname.includes('restaurer.html')
     ) {
         return;

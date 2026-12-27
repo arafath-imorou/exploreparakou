@@ -47,33 +47,36 @@
     function loadImageFromUrl(url) {
         return new Promise((resolve, reject) => {
             const img = new Image();
-            img.crossOrigin = 'anonymous';
             img.onload = () => resolve(img);
-            img.onerror = reject;
+            img.onerror = (e) => reject(e);
             img.src = url;
         });
     }
 
     function loadImageFromFile(file) {
         return new Promise((resolve, reject) => {
-            const url = URL.createObjectURL(file);
-            const img = new Image();
-            img.onload = () => resolve({ img, objectUrl: url });
-            img.onerror = (err) => {
-                URL.revokeObjectURL(url);
-                reject(err);
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => resolve({ img, objectUrl: null });
+                img.onerror = (err) => reject(err);
+                img.src = ev.target.result;
             };
-            img.src = url;
+            reader.onerror = (err) => reject(err);
+            reader.readAsDataURL(file);
         });
     }
 
     async function ensureDefaultLogosLoaded() {
         if (state.logos.color && state.logos.white && state.logos.black) return true;
+        const sources = (window.EP_OFFICIAL_LOGOS && window.EP_OFFICIAL_LOGOS.color)
+            ? window.EP_OFFICIAL_LOGOS
+            : OFFICIAL_LOGOS;
         try {
             const [imColor, imWhite, imBlack] = await Promise.all([
-                loadImageFromUrl(OFFICIAL_LOGOS.color),
-                loadImageFromUrl(OFFICIAL_LOGOS.white),
-                loadImageFromUrl(OFFICIAL_LOGOS.black)
+                loadImageFromUrl(sources.color),
+                loadImageFromUrl(sources.white),
+                loadImageFromUrl(sources.black)
             ]);
             state.logos.color = imColor;
             state.logos.white = imWhite;
@@ -452,12 +455,25 @@
         const statusEl = document.getElementById('wm-status-msg');
         if (statusEl) {
             statusEl.style.display = 'block';
+            statusEl.style.background = '#ECFDF5';
+            statusEl.style.color = '#065F46';
             statusEl.textContent = `Analyse IA de ${fileList.length} photo(s) en cours...`;
         }
 
-        await ensureDefaultLogosLoaded();
+        const logosOk = await ensureDefaultLogosLoaded();
+        if (!logosOk && statusEl) {
+            statusEl.style.background = '#FEF2F2';
+            statusEl.style.color = '#991B1B';
+            statusEl.textContent = 'Impossible de charger les logos officiels. Rafraîchissez la page (Ctrl + F5).';
+            return;
+        }
 
-        const validFiles = Array.from(fileList).filter(f => f.type && f.type.startsWith('image/'));
+        const validFiles = Array.from(fileList).filter(f =>
+            (f.type && f.type.startsWith('image/')) ||
+            /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name || '')
+        );
+
+        let addedCount = 0;
         for (const file of validFiles) {
             try {
                 const { img, objectUrl } = await loadImageFromFile(file);
@@ -474,17 +490,38 @@
                     aiReason: ai.reason,
                     manualChoice: null
                 });
+                addedCount++;
             } catch (err) {
                 console.warn('[Studio Logo] Image ignorée:', file.name, err);
             }
         }
 
         if (statusEl) {
-            statusEl.textContent = `${validFiles.length} photo(s) traitée(s) en quelques secondes — Qualité native préservée à 100 %.`;
-            setTimeout(() => { statusEl.style.display = 'none'; }, 4500);
+            if (addedCount > 0) {
+                statusEl.textContent = `${addedCount} photo(s) personnalisée(s) avec succès — Qualité native préservée à 100 %.`;
+                setTimeout(() => { statusEl.style.display = 'none'; }, 5000);
+            } else {
+                statusEl.style.background = '#FEF2F2';
+                statusEl.style.color = '#991B1B';
+                statusEl.textContent = 'Aucune image compatible détectée. Choisissez des fichiers JPG, PNG ou WebP.';
+            }
         }
 
-        refreshAllPreviews();
+        try {
+            refreshAllPreviews();
+            const toolbar = document.getElementById('wm-batch-toolbar');
+            if (addedCount > 0 && toolbar) {
+                toolbar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        } catch (renderErr) {
+            console.error('[Studio Logo] Render error:', renderErr);
+            if (statusEl) {
+                statusEl.style.display = 'block';
+                statusEl.style.background = '#FEF2F2';
+                statusEl.style.color = '#991B1B';
+                statusEl.textContent = 'Erreur de rendu aperçu : ' + renderErr.message;
+            }
+        }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
