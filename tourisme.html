@@ -202,6 +202,64 @@
             border-color: #07220E;
         }
 
+        .place-rating-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #07220E;
+            margin-bottom: 8px;
+        }
+
+        .place-rating-stars {
+            color: #D4A017;
+            letter-spacing: 1px;
+            font-size: 0.96rem;
+        }
+
+        .reviews-section {
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 1.5px solid #E2E8F0;
+        }
+
+        .star-picker {
+            display: inline-flex;
+            gap: 6px;
+            margin: 6px 0 12px;
+        }
+
+        .star-pick-btn {
+            background: #F8FAFC;
+            border: 1.5px solid #CBD5E1;
+            border-radius: 8px;
+            width: 40px;
+            height: 40px;
+            font-size: 1.35rem;
+            line-height: 1;
+            color: #CBD5E1;
+            cursor: pointer;
+            transition: transform 0.15s, color 0.15s, border-color 0.15s;
+        }
+
+        .star-pick-btn.active {
+            color: #D4A017;
+            border-color: #D4A017;
+            background: #FEF9E7;
+        }
+
+        .star-pick-btn:hover {
+            transform: scale(1.08);
+        }
+
+        .review-item-card {
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+
         .place-meta-pills {
             display: flex;
             flex-direction: column;
@@ -623,6 +681,35 @@
                     <a id="pd-page-btn" href="#" class="btn btn-primary" style="display:none; background:#07220E; color:#E2B13C; border:none;">Page complète &rarr;</a>
                     <button type="button" onclick="closePlaceDetailModal()" class="btn btn-outline" style="border-color:#CBD5E1; color:#07220E; cursor:pointer; margin-left:auto;">Fermer</button>
                 </div>
+
+                <!-- Section Avis, Étoiles & Commentaires des Visiteurs -->
+                <div class="reviews-section">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                        <h4 style="margin:0; font-size:1.08rem; font-weight:800; color:#07220E;">Avis & Notes des Visiteurs</h4>
+                        <div id="pd-rating-summary" style="font-size:0.9rem; font-weight:700; color:#07220E;"></div>
+                    </div>
+
+                    <form id="place-review-form" style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:14px; margin-bottom:16px;">
+                        <div style="font-size:0.84rem; font-weight:700; color:#07220E;">Donnez votre note (1 à 5 étoiles) *</div>
+                        <div class="star-picker" id="pd-star-picker" role="radiogroup" aria-label="Note en étoiles">
+                            <button type="button" class="star-pick-btn active" data-star="1" aria-label="1 étoile">&#9733;</button>
+                            <button type="button" class="star-pick-btn active" data-star="2" aria-label="2 étoiles">&#9733;</button>
+                            <button type="button" class="star-pick-btn active" data-star="3" aria-label="3 étoiles">&#9733;</button>
+                            <button type="button" class="star-pick-btn active" data-star="4" aria-label="4 étoiles">&#9733;</button>
+                            <button type="button" class="star-pick-btn active" data-star="5" aria-label="5 étoiles">&#9733;</button>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr; gap:10px;">
+                            <input type="text" id="pd-rev-author" required placeholder="Votre nom / prénom *" style="width:100%; padding:10px 12px; border:1.5px solid #CBD5E1; border-radius:9px; font-size:16px;">
+                            <textarea id="pd-rev-comment" rows="2" required placeholder="Partagez votre avis ou expérience sur ce lieu *" style="width:100%; padding:10px 12px; border:1.5px solid #CBD5E1; border-radius:9px; font-size:16px; font-family:inherit;"></textarea>
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                                <button type="submit" id="pd-rev-submit-btn" class="btn btn-primary" style="background:#07220E; color:#E2B13C; border:none; padding:10px 20px; font-weight:700; cursor:pointer;">Publier mon avis</button>
+                                <span id="pd-rev-feedback" style="font-size:0.84rem; font-weight:700; color:#065F46;"></span>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div id="pd-reviews-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -758,6 +845,180 @@
             }
 
             window._placeDetailsList = [];
+            let allPlaceReviews = [];
+            let currentOpenPlaceKey = '';
+            let selectedStarRating = 5;
+
+            function makePlaceKey(title) {
+                return (title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+            }
+
+            function renderStarsText(avg) {
+                const rounded = Math.round(avg || 0);
+                return '★'.repeat(rounded) + '☆'.repeat(Math.max(0, 5 - rounded));
+            }
+
+            function getReviewsForPlace(placeKey) {
+                return allPlaceReviews.filter(r => r.place_key === placeKey);
+            }
+
+            function getRatingSummaryHtml(placeKey) {
+                const list = getReviewsForPlace(placeKey);
+                if (list.length === 0) {
+                    return `<span class="place-rating-stars">☆☆☆☆☆</span> <span style="color:#64748B; font-weight:600;">Noter / Avis</span>`;
+                }
+                const sum = list.reduce((acc, r) => acc + (Number(r.rating) || 5), 0);
+                const avg = (sum / list.length).toFixed(1);
+                return `<span class="place-rating-stars">${renderStarsText(sum / list.length)}</span> <span>${avg}/5 (${list.length} avis)</span>`;
+            }
+
+            function refreshCardRatingBadges() {
+                document.querySelectorAll('[data-rating-place-key]').forEach(el => {
+                    const key = el.getAttribute('data-rating-place-key');
+                    el.innerHTML = getRatingSummaryHtml(key);
+                });
+            }
+
+            function renderModalReviews(placeKey) {
+                const summaryEl = document.getElementById('pd-rating-summary');
+                const listEl = document.getElementById('pd-reviews-list');
+                if (summaryEl) summaryEl.innerHTML = getRatingSummaryHtml(placeKey);
+                if (!listEl) return;
+
+                const list = getReviewsForPlace(placeKey);
+                if (list.length === 0) {
+                    listEl.innerHTML = '<div style="font-size:0.88rem; color:#64748B; text-align:center; padding:12px;">Aucun commentaire pour le moment. Soyez le premier à donner votre avis !</div>';
+                    return;
+                }
+                listEl.innerHTML = list.map(r => {
+                    const dateStr = r.created_at ? new Date(r.created_at).toLocaleDateString('fr-FR') : '';
+                    return `
+                        <div class="review-item-card">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+                                <strong style="color:#07220E; font-size:0.9rem;">${(r.author || 'Visiteur').replace(/</g, '&lt;')}</strong>
+                                <span style="color:#D4A017; font-size:0.9rem; font-weight:700;">${renderStarsText(r.rating)} <small style="color:#64748B; font-weight:500;">${dateStr}</small></span>
+                            </div>
+                            <p style="margin:0; font-size:0.9rem; color:#334155; line-height:1.5; white-space:pre-line;">${(r.comment || '').replace(/</g, '&lt;')}</p>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            async function loadAllTourismeReviews() {
+                const merged = [];
+                const seen = new Set();
+                try {
+                    if (window.supabase) {
+                        const { data, error } = await window.supabase
+                            .from('messages')
+                            .select('id, created_at, payload')
+                            .eq('type', 'tourisme_review')
+                            .order('created_at', { ascending: false })
+                            .limit(300);
+                        if (!error && Array.isArray(data)) {
+                            data.forEach(row => {
+                                const p = row.payload || {};
+                                const uid = p.review_id || row.id;
+                                if (!seen.has(uid) && p.place_key) {
+                                    seen.add(uid);
+                                    merged.push({
+                                        review_id: uid,
+                                        place_key: p.place_key,
+                                        author: p.author || 'Visiteur',
+                                        rating: Number(p.rating) || 5,
+                                        comment: p.comment || '',
+                                        created_at: p.created_at || row.created_at
+                                    });
+                                }
+                            });
+                        }
+                    }
+                } catch (_) {}
+
+                try {
+                    const localRevs = JSON.parse(localStorage.getItem('ep_tourisme_reviews') || '[]');
+                    if (Array.isArray(localRevs)) {
+                        localRevs.forEach(p => {
+                            if (p.place_key && !seen.has(p.review_id)) {
+                                seen.add(p.review_id);
+                                merged.push(p);
+                            }
+                        });
+                    }
+                } catch (_) {}
+
+                allPlaceReviews = merged;
+                refreshCardRatingBadges();
+                if (currentOpenPlaceKey) renderModalReviews(currentOpenPlaceKey);
+            }
+
+            // Sélecteur interactif d'étoiles (1 à 5)
+            const starBtns = document.querySelectorAll('#pd-star-picker .star-pick-btn');
+            function updateStarPickerUI(val) {
+                selectedStarRating = val;
+                starBtns.forEach(b => {
+                    const s = parseInt(b.getAttribute('data-star'), 10);
+                    b.classList.toggle('active', s <= val);
+                });
+            }
+            starBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    updateStarPickerUI(parseInt(btn.getAttribute('data-star'), 10) || 5);
+                });
+            });
+
+            const reviewForm = document.getElementById('place-review-form');
+            if (reviewForm) {
+                reviewForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (!currentOpenPlaceKey) return;
+                    const author = document.getElementById('pd-rev-author').value.trim();
+                    const comment = document.getElementById('pd-rev-comment').value.trim();
+                    const submitBtn = document.getElementById('pd-rev-submit-btn');
+                    const fb = document.getElementById('pd-rev-feedback');
+                    if (!author || !comment) return;
+
+                    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Publication...'; }
+
+                    const reviewObj = {
+                        review_id: 'rev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        place_key: currentOpenPlaceKey,
+                        place_title: document.getElementById('pd-modal-title').textContent || '',
+                        author,
+                        rating: selectedStarRating,
+                        comment,
+                        created_at: new Date().toISOString()
+                    };
+
+                    try {
+                        if (window.supabase) {
+                            await window.supabase.from('messages').insert([{
+                                type: 'tourisme_review',
+                                contact_email: author,
+                                payload: reviewObj
+                            }]);
+                        }
+                    } catch (_) {}
+
+                    try {
+                        const localRevs = JSON.parse(localStorage.getItem('ep_tourisme_reviews') || '[]');
+                        localRevs.unshift(reviewObj);
+                        localStorage.setItem('ep_tourisme_reviews', JSON.stringify(localRevs.slice(0, 200)));
+                    } catch (_) {}
+
+                    allPlaceReviews.unshift(reviewObj);
+                    renderModalReviews(currentOpenPlaceKey);
+                    refreshCardRatingBadges();
+
+                    reviewForm.reset();
+                    updateStarPickerUI(5);
+                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Publier mon avis'; }
+                    if (fb) {
+                        fb.textContent = 'Merci pour votre avis !';
+                        setTimeout(() => { fb.textContent = ''; }, 3500);
+                    }
+                });
+            }
 
             function formatPlaceWaUrl(phone) {
                 if (!phone) return '';
@@ -771,6 +1032,7 @@
                 const dModal = document.getElementById('place-detail-modal');
                 if (!entry || !dModal) return;
 
+                currentOpenPlaceKey = entry.placeKey;
                 document.getElementById('pd-modal-cat').textContent = entry.category || 'Tourisme • Parakou';
                 document.getElementById('pd-modal-title').textContent = entry.title || 'Lieu à Parakou';
                 document.getElementById('pd-desc').textContent = entry.desc || '';
@@ -814,6 +1076,7 @@
                 if (entry.link_details && entry.link_details !== '#') { pageBtn.href = entry.link_details; pageBtn.style.display = 'inline-flex'; }
                 else { pageBtn.style.display = 'none'; }
 
+                renderModalReviews(entry.placeKey);
                 dModal.classList.add('open');
                 document.body.style.overflow = 'hidden';
             };
@@ -821,6 +1084,7 @@
             window.closePlaceDetailModal = function () {
                 const dModal = document.getElementById('place-detail-modal');
                 if (dModal) dModal.classList.remove('open');
+                currentOpenPlaceKey = '';
                 document.body.style.overflow = '';
             };
 
@@ -835,8 +1099,10 @@
                 const parsed = parsePlaceInfo(item.description);
                 const mainSrc = item.image_url || fallbackImg;
                 const allPhotos = [mainSrc, ...parsed.gallery.filter(u => u !== mainSrc)].slice(0, 7);
+                const placeKey = makePlaceKey(item.title || item.id);
 
                 const pIdx = window._placeDetailsList.push({
+                    placeKey,
                     title: item.title || '',
                     category: item.category || 'Tourisme',
                     desc: parsed.desc,
@@ -848,7 +1114,7 @@
                 }) - 1;
 
                 const locLine = parsed.location
-                    ? `<div style="font-size:0.82rem; font-weight:700; color:#64748B; margin-bottom:8px;">${parsed.location}</div>`
+                    ? `<div style="font-size:0.82rem; font-weight:700; color:#64748B; margin-bottom:6px;">${parsed.location}</div>`
                     : '';
 
                 return `
@@ -857,16 +1123,19 @@
                         <div class="listing-content" style="display:flex; flex-direction:column; flex:1;">
                             <div class="listing-category" style="display:inline-flex; align-self:flex-start; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">${item.category || 'Tourisme'}</div>
                             <h3 class="card-title" style="font-size:1.25rem; font-weight:700; color:#07220E; margin-bottom:0.35rem;">${item.title || ''}</h3>
+                            <div class="place-rating-row" data-rating-place-key="${placeKey}">${getRatingSummaryHtml(placeKey)}</div>
                             ${locLine}
                             <p class="place-card-excerpt">${parsed.desc}</p>
                             <button type="button" onclick="openPlaceDetailModal(${pIdx})" class="place-voir-plus-btn">
-                                <span>Voir plus</span>
+                                <span>Voir plus & Avis</span>
                                 <span>&rarr;</span>
                             </button>
                         </div>
                     </div>
                 `;
             }
+
+            loadAllTourismeReviews();
 
             window.renderTourisme = function (data) {
                 if (!Array.isArray(data)) return;

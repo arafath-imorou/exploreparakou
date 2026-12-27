@@ -1974,7 +1974,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 if (!error && Array.isArray(data)) {
                     data.forEach(m => {
-                        if (m.type === 'agenda_pending' || m.type === 'talent_pending' || m.type === 'media_reportage' || m.type === 'media_pending') return;
+                        if (m.type === 'agenda_pending' || m.type === 'talent_pending' || m.type === 'media_reportage' || m.type === 'media_pending' || m.type === 'tourisme_pending' || m.type === 'tourisme_review') return;
                         const p = m.payload || {};
                         const key = p.msg_id || String(m.id);
                         if (!seen.has(key)) {
