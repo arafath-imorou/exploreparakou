@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v38-filelist-clone-fix';
+const CACHE_NAME = 'explore-parakou-v39-studio-auto-purge';
 
 const PRECACHE_ASSETS = [
     './',

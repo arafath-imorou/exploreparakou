@@ -325,6 +325,25 @@
         return { mime: 'image/jpeg', quality: 0.98, filename: `${baseName}_ExploreParakou.jpg` };
     }
 
+    // Purge complète de la mémoire : aucune photo ne reste sur la plateforme
+    function purgeItemMemory(item) {
+        if (!item) return;
+        try {
+            if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
+            if (item.img) item.img.src = '';
+            item.img = null;
+            item.file = null;
+        } catch (_) {}
+    }
+
+    function purgeAllItems() {
+        state.items.forEach(purgeItemMemory);
+        state.items = [];
+        const fileInput = document.getElementById('wm-files-input');
+        if (fileInput) fileInput.value = '';
+        refreshAllPreviews();
+    }
+
     function downloadSingleItem(item) {
         return new Promise((resolve) => {
             const fullCanvas = renderWatermarkedCanvas(item, 0); // 100% résolution native !
@@ -429,21 +448,29 @@
                 const i = parseInt(e.target.getAttribute('data-wm-dl'), 10);
                 const item = state.items[i];
                 if (!item) return;
-                const orig = btn.textContent;
+                const itemName = item.name;
                 btn.disabled = true;
                 btn.textContent = 'Export...';
                 await downloadSingleItem(item);
-                btn.disabled = false;
-                btn.textContent = orig;
+                // Purge immédiate de la photo après téléchargement (ne reste pas sur la plateforme)
+                purgeItemMemory(item);
+                state.items.splice(i, 1);
+                refreshAllPreviews();
+                const statusEl = document.getElementById('wm-status-msg');
+                if (statusEl) {
+                    statusEl.style.display = 'block';
+                    statusEl.style.background = '#ECFDF5';
+                    statusEl.style.color = '#065F46';
+                    statusEl.textContent = `« ${itemName} » téléchargée et immédiatement retirée de la plateforme.`;
+                    setTimeout(() => { statusEl.style.display = 'none'; }, 4000);
+                }
             });
         });
 
         grid.querySelectorAll('[data-wm-rm]').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const i = parseInt(e.target.getAttribute('data-wm-rm'), 10);
-                if (state.items[i] && state.items[i].objectUrl) {
-                    URL.revokeObjectURL(state.items[i].objectUrl);
-                }
+                if (state.items[i]) purgeItemMemory(state.items[i]);
                 state.items.splice(i, 1);
                 refreshAllPreviews();
             });
@@ -635,37 +662,48 @@
         if (dlAllBtn) {
             dlAllBtn.addEventListener('click', async () => {
                 if (state.items.length === 0) return;
+                const total = state.items.length;
                 const origText = dlAllBtn.textContent;
                 dlAllBtn.disabled = true;
                 const progressEl = document.getElementById('wm-status-msg');
-                if (progressEl) progressEl.style.display = 'block';
+                if (progressEl) {
+                    progressEl.style.display = 'block';
+                    progressEl.style.background = '#ECFDF5';
+                    progressEl.style.color = '#065F46';
+                }
 
                 for (let i = 0; i < state.items.length; i++) {
                     if (progressEl) {
-                        progressEl.textContent = `Téléchargement haute qualité : photo ${i + 1} / ${state.items.length}...`;
+                        progressEl.textContent = `Téléchargement haute qualité : photo ${i + 1} / ${total}...`;
                     }
                     await downloadSingleItem(state.items[i]);
-                    // Pause légère pour que le navigateur enregistre chaque fichier dans Téléchargements sans en bloquer aucun
                     if (i < state.items.length - 1) {
                         await new Promise(r => setTimeout(r, 320));
                     }
                 }
 
+                // Purge totale et immédiate : aucune photo ne reste sur la plateforme ni en mémoire
+                purgeAllItems();
+
                 dlAllBtn.disabled = false;
                 dlAllBtn.textContent = origText;
                 if (progressEl) {
-                    progressEl.textContent = `${state.items.length} photo(s) enregistrée(s) dans votre dossier Téléchargements !`;
-                    setTimeout(() => { progressEl.style.display = 'none'; }, 5000);
+                    progressEl.style.display = 'block';
+                    progressEl.textContent = `${total} photo(s) enregistrée(s) dans votre dossier Téléchargements ! Toutes les photos ont été automatiquement effacées de la plateforme.`;
+                    setTimeout(() => { progressEl.style.display = 'none'; }, 6000);
                 }
             });
         }
 
         if (clearAllBtn) {
             clearAllBtn.addEventListener('click', () => {
-                state.items.forEach(it => { if (it.objectUrl) URL.revokeObjectURL(it.objectUrl); });
-                state.items = [];
-                refreshAllPreviews();
+                purgeAllItems();
             });
         }
+
+        window.addEventListener('pagehide', () => {
+            state.items.forEach(purgeItemMemory);
+            state.items = [];
+        });
     });
 })();
