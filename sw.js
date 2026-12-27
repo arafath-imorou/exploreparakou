@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v34-data-stability';
+const CACHE_NAME = 'explore-parakou-v35-watermark-studio';
 
 const PRECACHE_ASSETS = [
     './',
@@ -67,6 +67,7 @@ self.addEventListener('fetch', (event) => {
         url.hostname.includes('supabase.co') ||
         url.pathname.includes('admin.html') ||
         url.pathname.includes('admin.js') ||
+        url.pathname.includes('watermarkStudio.js') ||
         url.pathname.includes('restaurer.html')
     ) {
         return;
