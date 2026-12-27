@@ -451,13 +451,15 @@
     }
 
     async function handleFilesAdded(fileList) {
-        if (!fileList || fileList.length === 0) return;
+        // Cloner immédiatement la FileList AVANT tout await (sinon fileInput.value = '' la vide !)
+        const filesArray = Array.from(fileList || []);
+        if (filesArray.length === 0) return;
         const statusEl = document.getElementById('wm-status-msg');
         if (statusEl) {
             statusEl.style.display = 'block';
             statusEl.style.background = '#ECFDF5';
             statusEl.style.color = '#065F46';
-            statusEl.textContent = `Analyse IA de ${fileList.length} photo(s) en cours...`;
+            statusEl.textContent = `Analyse IA de ${filesArray.length} photo(s) en cours...`;
         }
 
         const logosOk = await ensureDefaultLogosLoaded();
@@ -468,9 +470,9 @@
             return;
         }
 
-        const validFiles = Array.from(fileList).filter(f =>
+        const validFiles = filesArray.filter(f =>
             (f.type && f.type.startsWith('image/')) ||
-            /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name || '')
+            /\.(jpe?g|png|webp|gif|bmp|avif|jfif)$/i.test(f.name || '')
         );
 
         let addedCount = 0;
@@ -545,8 +547,11 @@
 
         if (fileInput) {
             fileInput.addEventListener('change', (e) => {
-                handleFilesAdded(e.target.files);
+                const selectedFiles = Array.from(e.target.files || []);
                 fileInput.value = '';
+                if (selectedFiles.length > 0) {
+                    handleFilesAdded(selectedFiles);
+                }
             });
         }
 

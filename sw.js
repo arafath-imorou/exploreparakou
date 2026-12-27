@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v37-studio-logo-instant-fix';
+const CACHE_NAME = 'explore-parakou-v38-filelist-clone-fix';
 
 const PRECACHE_ASSETS = [
     './',
