@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v42-video-multiclip-split';
+const CACHE_NAME = 'explore-parakou-v43-video-official-footer-banner';
 
 const PRECACHE_ASSETS = [
     './',

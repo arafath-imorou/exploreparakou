@@ -28,6 +28,7 @@
         customAudioVol: 0.85,
         logoColor: null,
         logoWhite: null,
+        footerBanner: null,
         isExporting: false,
         previewRaf: null
     };
@@ -89,13 +90,15 @@
     }
 
     async function ensureOfficialLogos() {
-        if (state.logoColor && state.logoWhite) return;
+        if (state.logoColor && state.logoWhite && state.footerBanner) return;
         const srcColor = (window.EP_OFFICIAL_LOGOS && window.EP_OFFICIAL_LOGOS.color) || 'assets/images/logos/logo-couleur.png';
         const srcWhite = (window.EP_OFFICIAL_LOGOS && window.EP_OFFICIAL_LOGOS.white) || 'assets/images/logos/logo-blanc.png';
+        const srcBanner = (window.EP_OFFICIAL_LOGOS && window.EP_OFFICIAL_LOGOS.footerBanner) || 'assets/images/logos/bas-image.png';
         try {
-            const [c, w] = await Promise.all([loadImg(srcColor), loadImg(srcWhite)]);
+            const [c, w, b] = await Promise.all([loadImg(srcColor), loadImg(srcWhite), loadImg(srcBanner)]);
             state.logoColor = c;
             state.logoWhite = w;
+            state.footerBanner = b;
         } catch (err) {
             console.warn('[Studio Vidéo] Logos officiels notice:', err);
         }
@@ -225,25 +228,34 @@
     function drawOverlayFrame(ctx, w, h, isExport = false) {
         if (state.frameMode === 'custom' && state.customFrameImg) {
             ctx.drawImage(state.customFrameImg, 0, 0, w, h);
-        } else if (state.frameMode === 'official') {
-            const minSide = Math.min(w, h);
-            const pad = Math.round(minSide * 0.028);
-
+        } else if (state.frameMode === 'official' || state.frameMode === 'official_with_logo') {
             ctx.save();
-            ctx.strokeStyle = 'rgba(226, 177, 60, 0.85)';
-            ctx.lineWidth = Math.max(2, Math.round(minSide * 0.004));
-            ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+            // 1. Bandeau bas officiel Explore Parakou (Bas d'image.png — ratio exact 1080x100 respecté)
+            if (state.footerBanner) {
+                const bw = w;
+                const bh = Math.round(bw * (state.footerBanner.naturalHeight / state.footerBanner.naturalWidth));
+                const by = h - bh;
+                // Fond blanc net + fin filet Or Kobourou au-dessus du bandeau
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, by, bw, bh);
+                ctx.drawImage(state.footerBanner, 0, by, bw, bh);
+                ctx.fillStyle = '#D4A017';
+                ctx.fillRect(0, by - 3, bw, 3);
+            }
 
-            const logo = state.logoWhite || state.logoColor;
-            if (logo) {
-                const lw = Math.round(minSide * 0.21);
-                const lh = Math.round(lw * (logo.naturalHeight / logo.naturalWidth));
-                const lx = pad + Math.round(minSide * 0.025);
-                const ly = pad + Math.round(minSide * 0.022);
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-                ctx.shadowBlur = Math.max(6, Math.round(lw * 0.08));
-                ctx.drawImage(logo, lx, ly, lw, lh);
-                ctx.shadowColor = 'transparent';
+            // 2. Optionnel : logo discret en haut à gauche si "official_with_logo" est choisi
+            if (state.frameMode === 'official_with_logo') {
+                const minSide = Math.min(w, h);
+                const pad = Math.round(minSide * 0.028);
+                const logo = state.logoWhite || state.logoColor;
+                if (logo) {
+                    const lw = Math.round(minSide * 0.19);
+                    const lh = Math.round(lw * (logo.naturalHeight / logo.naturalWidth));
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+                    ctx.shadowBlur = Math.max(6, Math.round(lw * 0.08));
+                    ctx.drawImage(logo, pad, pad, lw, lh);
+                    ctx.shadowColor = 'transparent';
+                }
             }
             ctx.restore();
         }
