@@ -605,7 +605,7 @@
                             value="${(slot.title || '').replace(/"/g, '&quot;')}"
                             placeholder="Titre de la photo (ex : Salle de fête, Salle de réunion, Chambres, Restaurant...)">
                         <input type="file" class="slot-file-input" accept="image/*">
-                        <div class="img-preview slot-preview" style="display:${slot.previewUrl ? 'flex' : 'none'}; margin-top:2px;">
+                        <div class="img-preview slot-preview" data-slot-preview="${slot.id}" style="display:${slot.previewUrl ? 'flex' : 'none'}; margin-top:2px;">
                             ${slot.previewUrl ? `<img src="${slot.previewUrl}" alt="Aperçu"><div><div style="font-size:0.84rem; font-weight:700; color:#07220E;">Photo prête (WebP ~${slot.sizeKb} Ko)</div></div>` : ''}
                         </div>
                     `;
@@ -621,24 +621,36 @@
                     });
 
                     const fInput = card.querySelector('.slot-file-input');
-                    const prevBox = card.querySelector('.slot-preview');
                     fInput.addEventListener('change', async function () {
-                        if (this.files && this.files[0]) {
-                            slot.file = this.files[0];
-                            const webpF = await convertToWebP(slot.file, 680, 0.70);
+                        const chosen = this.files && this.files[0];
+                        if (chosen) {
+                            slot.file = chosen;
+                            slot.previewUrl = '';
+                            const liveBox = galleryList.querySelector(`[data-slot-preview="${slot.id}"]`);
+                            if (liveBox) {
+                                liveBox.style.display = 'flex';
+                                liveBox.innerHTML = `<div style="font-size:0.84rem; font-weight:700; color:#B45309;">Optimisation de la photo en WebP...</div>`;
+                            }
+                            const webpF = await convertToWebP(chosen, 680, 0.70);
                             slot.sizeKb = Math.max(1, Math.round(webpF.size / 1024));
                             const reader = new FileReader();
                             reader.onload = (evt) => {
                                 slot.previewUrl = evt.target.result;
-                                prevBox.style.display = 'flex';
-                                prevBox.innerHTML = `<img src="${slot.previewUrl}" alt="Aperçu"><div><div style="font-size:0.84rem; font-weight:700; color:#07220E;">Photo prête (WebP ~${slot.sizeKb} Ko)</div></div>`;
+                                const curBox = galleryList.querySelector(`[data-slot-preview="${slot.id}"]`);
+                                if (curBox) {
+                                    curBox.style.display = 'flex';
+                                    curBox.innerHTML = `<img src="${slot.previewUrl}" alt="Aperçu"><div><div style="font-size:0.84rem; font-weight:700; color:#07220E;">Photo prête (WebP ~${slot.sizeKb} Ko)</div></div>`;
+                                }
                             };
                             reader.readAsDataURL(webpF);
                         } else {
                             slot.file = null;
                             slot.previewUrl = '';
-                            prevBox.style.display = 'none';
-                            prevBox.innerHTML = '';
+                            const curBox = galleryList.querySelector(`[data-slot-preview="${slot.id}"]`);
+                            if (curBox) {
+                                curBox.style.display = 'none';
+                                curBox.innerHTML = '';
+                            }
                         }
                     });
 

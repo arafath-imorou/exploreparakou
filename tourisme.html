@@ -1280,7 +1280,7 @@
                         </div>
                         <input type="text" class="m-slot-title" list="sub-p-photo-title-suggestions" value="${(slot.title || '').replace(/"/g, '&quot;')}" placeholder="Titre de la photo (ex : Salle de fête, Salle de réunion, Chambres, Restaurant...)">
                         <input type="file" class="m-slot-file" accept="image/*">
-                        <div class="place-img-preview m-slot-preview" style="display:${slot.previewUrl ? 'flex' : 'none'}; margin-top:2px;">
+                        <div class="place-img-preview m-slot-preview" data-mslot-preview="${slot.id}" style="display:${slot.previewUrl ? 'flex' : 'none'}; margin-top:2px;">
                             ${slot.previewUrl ? `<img src="${slot.previewUrl}" alt="Aperçu"><div style="font-size:0.8rem; font-weight:700; color:#07220E;">Photo prête (WebP ~${slot.sizeKb} Ko)</div>` : ''}
                         </div>
                     `;
@@ -1293,24 +1293,36 @@
                         slot.title = ev.target.value;
                     });
                     const fInput = card.querySelector('.m-slot-file');
-                    const prevBox = card.querySelector('.m-slot-preview');
                     fInput.addEventListener('change', async function () {
-                        if (this.files && this.files[0]) {
-                            slot.file = this.files[0];
-                            const webpF = await convertPlacePhotoToWebP(slot.file, 680, 0.70);
+                        const chosen = this.files && this.files[0];
+                        if (chosen) {
+                            slot.file = chosen;
+                            slot.previewUrl = '';
+                            const liveBox = galleryList.querySelector(`[data-mslot-preview="${slot.id}"]`);
+                            if (liveBox) {
+                                liveBox.style.display = 'flex';
+                                liveBox.innerHTML = `<div style="font-size:0.8rem; font-weight:700; color:#B45309;">Optimisation WebP...</div>`;
+                            }
+                            const webpF = await convertPlacePhotoToWebP(chosen, 680, 0.70);
                             slot.sizeKb = Math.max(1, Math.round(webpF.size / 1024));
                             const r = new FileReader();
                             r.onload = (evt) => {
                                 slot.previewUrl = evt.target.result;
-                                prevBox.style.display = 'flex';
-                                prevBox.innerHTML = `<img src="${slot.previewUrl}" alt="Aperçu"><div style="font-size:0.8rem; font-weight:700; color:#07220E;">Photo prête (WebP ~${slot.sizeKb} Ko)</div>`;
+                                const curBox = galleryList.querySelector(`[data-mslot-preview="${slot.id}"]`);
+                                if (curBox) {
+                                    curBox.style.display = 'flex';
+                                    curBox.innerHTML = `<img src="${slot.previewUrl}" alt="Aperçu"><div style="font-size:0.8rem; font-weight:700; color:#07220E;">Photo prête (WebP ~${slot.sizeKb} Ko)</div>`;
+                                }
                             };
                             r.readAsDataURL(webpF);
                         } else {
                             slot.file = null;
                             slot.previewUrl = '';
-                            prevBox.style.display = 'none';
-                            prevBox.innerHTML = '';
+                            const curBox = galleryList.querySelector(`[data-mslot-preview="${slot.id}"]`);
+                            if (curBox) {
+                                curBox.style.display = 'none';
+                                curBox.innerHTML = '';
+                            }
                         }
                     });
                     galleryList.appendChild(card);
@@ -1429,22 +1441,12 @@
                     const link_map = document.getElementById('sub-p-map').value.trim();
                     const description = document.getElementById('sub-p-desc').value.trim();
 
-                    async function uploadOnePlacePhoto(file, prefix) {
+                    async function uploadOnePlacePhoto(file) {
                         const webpFile = await convertPlacePhotoToWebP(file, 720, 0.74);
-                        if (window.supabase && window.supabase.storage) {
-                            const filePath = `photos/${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.webp`;
-                            const { error: upErr } = await window.supabase.storage.from('talents').upload(filePath, webpFile, {
-                                contentType: 'image/webp',
-                                upsert: true
-                            });
-                            if (!upErr) {
-                                const { data: pub } = window.supabase.storage.from('talents').getPublicUrl(filePath);
-                                if (pub && pub.publicUrl) return pub.publicUrl;
-                            }
-                        }
                         return await new Promise((resolve) => {
                             const r = new FileReader();
                             r.onload = (ev) => resolve(ev.target.result);
+                            r.onerror = () => resolve('');
                             r.readAsDataURL(webpFile);
                         });
                     }
@@ -1455,7 +1457,8 @@
 
                     if (imgInput && imgInput.files && imgInput.files[0]) {
                         try {
-                            image_url = await uploadOnePlacePhoto(imgInput.files[0], 'pending_tourisme');
+                            const u = await uploadOnePlacePhoto(imgInput.files[0]);
+                            if (u) image_url = u;
                         } catch (err) {
                             console.warn('[Tourisme Submit] Main image fallback:', err);
                         }
@@ -1465,7 +1468,7 @@
                     for (const slot of modalGallerySlots.slice(0, MAX_MODAL_GALLERY)) {
                         if (!slot.file && !slot.previewUrl) continue;
                         try {
-                            const u = slot.previewUrl || await uploadOnePlacePhoto(slot.file, 'pending_tourisme_gal');
+                            const u = slot.previewUrl || await uploadOnePlacePhoto(slot.file);
                             if (u) {
                                 galleryItems.push({
                                     title: (slot.title || '').trim(),
@@ -1490,15 +1493,20 @@
                     };
 
                     try {
-                        if (window.supabase) {
-                            await window.supabase.from('messages').insert([{
-                                type: 'tourisme_pending',
-                                contact_email: contact,
-                                payload
-                            }]);
+                        if (!window.supabase) {
+                            throw new Error('Connexion au serveur indisponible.');
                         }
+                        const { error } = await window.supabase.from('messages').insert([{
+                            type: 'tourisme_pending',
+                            contact_email: contact,
+                            payload
+                        }]);
+                        if (error) throw new Error(error.message || 'Erreur serveur');
                     } catch (supErr) {
-                        console.warn('[Tourisme Submit] Supabase notice:', supErr);
+                        console.error('[Tourisme Submit] Supabase error:', supErr);
+                        if (btn) { btn.disabled = false; btn.textContent = 'Soumettre pour validation'; }
+                        alert('Impossible d’envoyer la proposition pour le moment : ' + (supErr.message || 'erreur réseau') + '. Veuillez réessayer.');
+                        return;
                     }
 
                     try {

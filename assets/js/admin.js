@@ -739,7 +739,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (Array.isArray(item.gallery) && item.gallery.length > 0) {
             const serialized = item.gallery.slice(0, 6).map(g => {
                 if (g && typeof g === 'object' && g.url) {
-                    const cleanTitle = String(g.title || '').replace(/[|]/g, '-').replace(/::/g, ':').trim();
+                    const cleanTitle = String(g.title || '').replace(/[|]/g, '-').replace(/::/g, ':').replace(/[\r\n]+/g, ' ').trim();
                     return cleanTitle ? `${cleanTitle}::${g.url}` : g.url;
                 }
                 return typeof g === 'string' ? g : '';
@@ -833,9 +833,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         tbody.innerHTML = '';
         merged.forEach((item, idx) => {
             const descShort = item.description.length > 70 ? item.description.slice(0, 70) + '...' : item.description;
+            const galTitles = (item.gallery || [])
+                .map(g => (g && typeof g === 'object' ? (g.title || '').trim() : ''))
+                .filter(Boolean);
+            const galBadge = item.gallery && item.gallery.length
+                ? `<br><small style="color:#B45309; font-weight:700;">+${item.gallery.length} photo(s)${galTitles.length ? ' : ' + galTitles.slice(0, 3).join(', ') + (galTitles.length > 3 ? '…' : '') : ''}</small>`
+                : '';
             tbody.innerHTML += `
                 <tr>
-                    <td><img src="${item.image_url}" style="width:48px; height:48px; border-radius:8px; object-fit:cover;">${item.gallery && item.gallery.length ? `<br><small style="color:#B45309; font-weight:700;">+${item.gallery.length} photo(s)</small>` : ''}</td>
+                    <td><img src="${item.image_url}" style="width:48px; height:48px; border-radius:8px; object-fit:cover;">${galBadge}</td>
                     <td><strong>${item.title}</strong><br><small style="color:#0E813F; font-weight:700;">${item.category}</small></td>
                     <td><small style="color:#475569;">${descShort}</small></td>
                     <td><strong>${item.location}</strong><br><small style="color:#475569;">${item.contact}</small></td>
