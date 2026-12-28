@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v53-talents-speed-boost';
+const CACHE_NAME = 'explore-parakou-v54-whatsapp-universal-mp4';
 
 const PRECACHE_ASSETS = [
     './',
@@ -68,6 +68,7 @@ self.addEventListener('fetch', (event) => {
         url.pathname.includes('admin.html') ||
         url.pathname.includes('admin.js') ||
         url.pathname.includes('watermarkStudio.js') ||
+        url.pathname.includes('mp4-muxer.min.js') ||
         url.pathname.includes('videoStudio.js') ||
         url.pathname.includes('officialLogosData.js') ||
         url.pathname.includes('restaurer.html')

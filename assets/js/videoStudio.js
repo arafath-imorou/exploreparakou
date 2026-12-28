@@ -722,6 +722,338 @@
         return 'video/webm';
     }
 
+    async function pickSupportedH264Config(width, height, fps) {
+        if (typeof VideoEncoder === 'undefined') return null;
+        const codecs = [
+            'avc1.420028', // Constrained Baseline L4.0 (ultra compatible WhatsApp Android/iPhone)
+            'avc1.4d0028', // Main L4.0
+            'avc1.640028', // High L4.0
+            'avc1.42001f', // Constrained Baseline L3.1
+            'avc1.42E01E'  // Baseline L3.0
+        ];
+        const bitrate = Math.min(4500000, Math.max(2200000, Math.round(width * height * 2.2)));
+        for (const codec of codecs) {
+            for (const hw of ['prefer-hardware', 'no-preference', 'prefer-software']) {
+                const cfg = {
+                    codec,
+                    width,
+                    height,
+                    bitrate,
+                    framerate: fps,
+                    hardwareAcceleration: hw,
+                    avc: { format: 'avc' }
+                };
+                try {
+                    const res = await VideoEncoder.isConfigSupported(cfg);
+                    if (res && res.supported) return cfg;
+                } catch (_) {}
+            }
+        }
+        return null;
+    }
+
+    async function renderMixedAudioBuffer(totalDuration, sampleRate, progressLabel) {
+        const needVideoAudio = state.keepVideoAudio && state.videoAudioVol > 0;
+        const needCustomAudio = Boolean(state.customAudioFile) && state.customAudioVol > 0;
+        if (!needVideoAudio && !needCustomAudio) return null;
+
+        const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!OfflineCtx) return null;
+
+        const totalSamples = Math.max(sampleRate, Math.ceil(totalDuration * sampleRate));
+        const offlineCtx = new OfflineCtx(2, totalSamples, sampleRate);
+        const decodedCache = new Map();
+        let hasAnyAudio = false;
+
+        if (progressLabel) progressLabel.textContent = 'Préparation & mixage audio AAC universel...';
+
+        if (needVideoAudio) {
+            let offsetSec = 0;
+            for (let i = 0; i < state.clips.length; i++) {
+                const clip = state.clips[i];
+                const clipDur = Math.max(0.1, clip.trimEnd - clip.trimStart);
+                try {
+                    let audioBuf = decodedCache.get(clip.url);
+                    if (audioBuf === undefined) {
+                        const arrBuf = await clip.file.arrayBuffer();
+                        audioBuf = await offlineCtx.decodeAudioData(arrBuf.slice(0));
+                        decodedCache.set(clip.url, audioBuf);
+                    }
+                    if (audioBuf && audioBuf.duration > 0) {
+                        const src = offlineCtx.createBufferSource();
+                        src.buffer = audioBuf;
+                        const gain = offlineCtx.createGain();
+                        gain.gain.value = state.videoAudioVol;
+                        src.connect(gain);
+                        gain.connect(offlineCtx.destination);
+                        const safeStart = Math.min(clip.trimStart, Math.max(0, audioBuf.duration - 0.05));
+                        const safeDur = Math.min(clipDur, Math.max(0.05, audioBuf.duration - safeStart));
+                        src.start(offsetSec, safeStart, safeDur);
+                        hasAnyAudio = true;
+                    }
+                } catch (_) {
+                    decodedCache.set(clip.url, null);
+                }
+                offsetSec += clipDur;
+            }
+        }
+
+        if (needCustomAudio && state.customAudioFile) {
+            try {
+                const arrBuf = await state.customAudioFile.arrayBuffer();
+                const customBuf = await offlineCtx.decodeAudioData(arrBuf.slice(0));
+                if (customBuf && customBuf.duration > 0) {
+                    const src = offlineCtx.createBufferSource();
+                    src.buffer = customBuf;
+                    src.loop = true;
+                    const gain = offlineCtx.createGain();
+                    gain.gain.setValueAtTime(state.customAudioVol, 0);
+                    if (totalDuration > 0.6) {
+                        gain.gain.setValueAtTime(state.customAudioVol, Math.max(0, totalDuration - 0.45));
+                        gain.gain.linearRampToValueAtTime(0.001, totalDuration);
+                    }
+                    src.connect(gain);
+                    gain.connect(offlineCtx.destination);
+                    src.start(0, 0, totalDuration);
+                    hasAnyAudio = true;
+                }
+            } catch (err) {
+                console.warn('[Studio Vidéo] Audio personnalisé non décodable:', err);
+            }
+        }
+
+        if (!hasAnyAudio) return null;
+        return await offlineCtx.startRendering();
+    }
+
+    async function seekVideoExact(videoEl, timeSec) {
+        const clamped = Math.max(0, Math.min(timeSec, Math.max(0, (videoEl.duration || timeSec) - 0.015)));
+        if (Math.abs(videoEl.currentTime - clamped) < 0.004 && videoEl.readyState >= 2) return;
+        await new Promise((resolve) => {
+            let done = false;
+            const finish = () => {
+                if (done) return;
+                done = true;
+                videoEl.removeEventListener('seeked', finish);
+                resolve();
+            };
+            videoEl.addEventListener('seeked', finish, { once: true });
+            videoEl.currentTime = clamped;
+            setTimeout(finish, 300);
+        });
+    }
+
+    async function exportWithWebCodecsMp4(exportCanvas, ctx, w, h, progressBar, progressLabel) {
+        if (typeof VideoEncoder === 'undefined' || typeof Mp4Muxer === 'undefined') {
+            return null;
+        }
+
+        const fps = 25;
+        const frameDurationUs = Math.round(1000000 / fps);
+        const videoConfig = await pickSupportedH264Config(w, h, fps);
+        if (!videoConfig) return null;
+
+        const totalClipsDur = getTotalClipsDuration();
+        const outroDur = state.outroMode === 'none' ? 0 : Math.max(0, state.outroDuration);
+        const totalDuration = totalClipsDur + outroDur;
+
+        // 1. Mixage audio hors-ligne + vérification encodeur AAC universel
+        const sampleRate = 44100;
+        let aacSupported = false;
+        const audioConfig = {
+            codec: 'mp4a.40.2',
+            sampleRate,
+            numberOfChannels: 2,
+            bitrate: 128000
+        };
+        if (typeof AudioEncoder !== 'undefined') {
+            try {
+                const aRes = await AudioEncoder.isConfigSupported(audioConfig);
+                aacSupported = Boolean(aRes && aRes.supported);
+            } catch (_) {}
+        }
+
+        let mixedAudio = null;
+        if (aacSupported) {
+            try {
+                mixedAudio = await renderMixedAudioBuffer(totalDuration, sampleRate, progressLabel);
+            } catch (aErr) {
+                console.warn('[Studio Vidéo] Mixage audio ignoré:', aErr);
+                mixedAudio = null;
+            }
+        }
+
+        const hasAudioTrack = Boolean(mixedAudio && aacSupported);
+
+        // 2. Initialisation du muxer MP4 standard (fastStart = moov au début → compatible WhatsApp/iPhone/Android)
+        const muxerOptions = {
+            target: new Mp4Muxer.ArrayBufferTarget(),
+            video: {
+                codec: 'avc',
+                width: w,
+                height: h
+            },
+            fastStart: 'in-memory',
+            firstTimestampBehavior: 'offset'
+        };
+        if (hasAudioTrack) {
+            muxerOptions.audio = {
+                codec: 'aac',
+                numberOfChannels: 2,
+                sampleRate
+            };
+        }
+
+        const muxer = new Mp4Muxer.Muxer(muxerOptions);
+
+        let encoderError = null;
+        const videoEncoder = new VideoEncoder({
+            output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+            error: (err) => { encoderError = err; }
+        });
+        videoEncoder.configure(videoConfig);
+
+        let audioEncoder = null;
+        if (hasAudioTrack) {
+            audioEncoder = new AudioEncoder({
+                output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+                error: (err) => { console.warn('[Studio Vidéo] AudioEncoder warning:', err); }
+            });
+            audioEncoder.configure(audioConfig);
+        }
+
+        // 3. Encodage vidéo image par image (déterministe, fluide, aucune perte de trame)
+        const totalFramesEst = Math.max(1, Math.round(totalDuration * fps));
+        let frameIndex = 0;
+        let lastRenderedVideo = null;
+
+        for (let cIdx = 0; cIdx < state.clips.length; cIdx++) {
+            const clip = state.clips[cIdx];
+            const recVideo = document.createElement('video');
+            recVideo.src = clip.url;
+            recVideo.playsInline = true;
+            recVideo.preload = 'auto';
+            recVideo.muted = true;
+
+            await new Promise((resolve, reject) => {
+                recVideo.onloadeddata = resolve;
+                recVideo.onerror = reject;
+            });
+
+            const clipDur = Math.max(0.1, clip.trimEnd - clip.trimStart);
+            const clipFrames = Math.max(1, Math.round(clipDur * fps));
+            lastRenderedVideo = recVideo;
+
+            for (let f = 0; f < clipFrames; f++) {
+                if (encoderError) throw encoderError;
+
+                const targetTime = clip.trimStart + (f / fps);
+                await seekVideoExact(recVideo, targetTime);
+
+                drawVideoFrame(ctx, w, h, recVideo);
+                drawOverlayFrame(ctx, w, h, true);
+
+                const vFrame = new VideoFrame(exportCanvas, {
+                    timestamp: frameIndex * frameDurationUs,
+                    duration: frameDurationUs
+                });
+                videoEncoder.encode(vFrame, { keyFrame: frameIndex % 50 === 0 });
+                vFrame.close();
+                frameIndex++;
+
+                while (videoEncoder.encodeQueueSize > 8) {
+                    await new Promise(r => setTimeout(r, 15));
+                }
+
+                if (f % 3 === 0 || f === clipFrames - 1) {
+                    const pct = Math.min(92, Math.round((frameIndex / totalFramesEst) * 92));
+                    if (progressBar) progressBar.style.width = pct + '%';
+                    if (progressLabel) progressLabel.textContent = `${pct}% — Encodage MP4 universel (Clip ${cIdx + 1}/${state.clips.length})...`;
+                    await new Promise(r => setTimeout(r, 0));
+                }
+            }
+        }
+
+        // 4. Phase Outro Explore Parakou avec fondu doux
+        if (outroDur > 0) {
+            const outroFrames = Math.max(1, Math.round(outroDur * fps));
+            const fadeFrames = Math.max(1, Math.round(0.5 * fps));
+
+            for (let f = 0; f < outroFrames; f++) {
+                if (encoderError) throw encoderError;
+
+                const fadeAlpha = Math.min(1, f / fadeFrames);
+                if (fadeAlpha < 1 && lastRenderedVideo) {
+                    drawVideoFrame(ctx, w, h, lastRenderedVideo);
+                    drawOverlayFrame(ctx, w, h, true);
+                }
+                drawOutroSlide(ctx, w, h, fadeAlpha);
+
+                const vFrame = new VideoFrame(exportCanvas, {
+                    timestamp: frameIndex * frameDurationUs,
+                    duration: frameDurationUs
+                });
+                videoEncoder.encode(vFrame, { keyFrame: f === 0 || frameIndex % 50 === 0 });
+                vFrame.close();
+                frameIndex++;
+
+                while (videoEncoder.encodeQueueSize > 8) {
+                    await new Promise(r => setTimeout(r, 15));
+                }
+
+                if (f % 4 === 0 || f === outroFrames - 1) {
+                    const pct = Math.min(95, Math.round((frameIndex / totalFramesEst) * 95));
+                    if (progressBar) progressBar.style.width = pct + '%';
+                    if (progressLabel) progressLabel.textContent = `${pct}% — Encodage de l'image de fin Explore Parakou...`;
+                    await new Promise(r => setTimeout(r, 0));
+                }
+            }
+        }
+
+        // 5. Encodage de la piste audio AAC
+        if (hasAudioTrack && audioEncoder && mixedAudio) {
+            if (progressLabel) progressLabel.textContent = '96% — Encodage audio AAC haute compatibilité...';
+            const left = mixedAudio.getChannelData(0);
+            const right = mixedAudio.numberOfChannels > 1 ? mixedAudio.getChannelData(1) : left;
+            const totalSamples = left.length;
+            const chunkSize = 1024;
+
+            for (let offset = 0; offset < totalSamples; offset += chunkSize) {
+                const len = Math.min(chunkSize, totalSamples - offset);
+                const planar = new Float32Array(len * 2);
+                planar.set(left.subarray(offset, offset + len), 0);
+                planar.set(right.subarray(offset, offset + len), len);
+
+                const audioData = new AudioData({
+                    format: 'f32-planar',
+                    sampleRate,
+                    numberOfFrames: len,
+                    numberOfChannels: 2,
+                    timestamp: Math.round((offset / sampleRate) * 1000000),
+                    data: planar
+                });
+                audioEncoder.encode(audioData);
+                audioData.close();
+
+                if (audioEncoder.encodeQueueSize > 16) {
+                    await new Promise(r => setTimeout(r, 10));
+                }
+            }
+            await audioEncoder.flush();
+            audioEncoder.close();
+        }
+
+        if (progressBar) progressBar.style.width = '98%';
+        if (progressLabel) progressLabel.textContent = '98% — Finalisation du fichier MP4 universel...';
+
+        await videoEncoder.flush();
+        videoEncoder.close();
+        if (encoderError) throw encoderError;
+
+        muxer.finalize();
+        return new Blob([muxer.target.buffer], { type: 'video/mp4' });
+    }
+
     async function exportEditedVideo() {
         if (state.clips.length === 0 || state.isExporting) return;
 
@@ -738,180 +1070,194 @@
 
         if (exportBtn) {
             exportBtn.disabled = true;
-            exportBtn.textContent = 'Montage & Assemblage HD en cours...';
+            exportBtn.textContent = 'Encodage MP4 Universel en cours...';
         }
         if (statusEl) {
             statusEl.style.display = 'block';
             statusEl.style.background = '#FEF9E7';
             statusEl.style.color = '#854D0E';
-            statusEl.textContent = `Assemblage de ${state.clips.length} séquence(s) en cours... Merci de laisser cet onglet ouvert.`;
+            statusEl.textContent = `Assemblage de ${state.clips.length} séquence(s) en MP4 universel (WhatsApp, TikTok, Instagram, Facebook)... Merci de laisser cet onglet ouvert.`;
         }
         if (progressBarWrap) progressBarWrap.style.display = 'block';
 
         const dims = getCanvasDimensions();
+        const evenW = dims.w % 2 === 0 ? dims.w : dims.w - 1;
+        const evenH = dims.h % 2 === 0 ? dims.h : dims.h - 1;
         const exportCanvas = document.createElement('canvas');
-        exportCanvas.width = dims.w;
-        exportCanvas.height = dims.h;
+        exportCanvas.width = evenW;
+        exportCanvas.height = evenH;
         const ctx = exportCanvas.getContext('2d');
 
-        const streamTracks = [];
-        const canvasStream = exportCanvas.captureStream(30);
-        canvasStream.getVideoTracks().forEach(t => streamTracks.push(t));
+        let blob = null;
+        let ext = 'mp4';
 
-        let audioCtx = null;
-        let destNode = null;
-        let customAudioEl = null;
-        const needAudio = state.keepVideoAudio || Boolean(state.customAudioUrl);
+        // Priorité 1 : Export MP4 universel H.264 + AAC + faststart (100% lisible sur WhatsApp Android/iPhone & partout)
+        try {
+            blob = await exportWithWebCodecsMp4(exportCanvas, ctx, evenW, evenH, progressBar, progressLabel);
+        } catch (wcErr) {
+            console.warn('[Studio Vidéo] WebCodecs MP4 indisponible, bascule MediaRecorder:', wcErr);
+            blob = null;
+        }
 
-        if (needAudio) {
-            try {
-                const AudioContextCls = window.AudioContext || window.webkitAudioContext;
-                audioCtx = new AudioContextCls();
-                destNode = audioCtx.createMediaStreamDestination();
+        // Secours uniquement si navigateur ancien sans WebCodecs
+        if (!blob) {
+            const streamTracks = [];
+            const canvasStream = exportCanvas.captureStream(30);
+            canvasStream.getVideoTracks().forEach(t => streamTracks.push(t));
 
-                if (state.customAudioUrl) {
-                    customAudioEl = new Audio(state.customAudioUrl);
-                    customAudioEl.loop = true;
-                    await new Promise((resolve) => {
-                        customAudioEl.oncanplaythrough = resolve;
-                        customAudioEl.onerror = resolve;
-                        setTimeout(resolve, 1500);
-                    });
-                    const aSource = audioCtx.createMediaElementSource(customAudioEl);
-                    const aGain = audioCtx.createGain();
-                    aGain.gain.value = state.customAudioVol;
-                    aSource.connect(aGain);
-                    aGain.connect(destNode);
+            let audioCtx = null;
+            let destNode = null;
+            let customAudioEl = null;
+            const needAudio = state.keepVideoAudio || Boolean(state.customAudioUrl);
+
+            if (needAudio) {
+                try {
+                    const AudioContextCls = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContextCls();
+                    destNode = audioCtx.createMediaStreamDestination();
+
+                    if (state.customAudioUrl) {
+                        customAudioEl = new Audio(state.customAudioUrl);
+                        customAudioEl.loop = true;
+                        await new Promise((resolve) => {
+                            customAudioEl.oncanplaythrough = resolve;
+                            customAudioEl.onerror = resolve;
+                            setTimeout(resolve, 1500);
+                        });
+                        const aSource = audioCtx.createMediaElementSource(customAudioEl);
+                        const aGain = audioCtx.createGain();
+                        aGain.gain.value = state.customAudioVol;
+                        aSource.connect(aGain);
+                        aGain.connect(destNode);
+                    }
+
+                    destNode.stream.getAudioTracks().forEach(t => streamTracks.push(t));
+                } catch (audioErr) {
+                    console.warn('[Studio Vidéo] Audio init notice:', audioErr);
+                }
+            }
+
+            const combinedStream = new MediaStream(streamTracks);
+            const mimeType = pickBestVideoMimeType();
+            ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+            const chunks = [];
+
+            const recorder = new MediaRecorder(combinedStream, {
+                mimeType,
+                videoBitsPerSecond: 6500000
+            });
+            recorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) chunks.push(e.data);
+            };
+
+            const totalClipsDur = getTotalClipsDuration();
+            const outroDur = state.outroMode === 'none' ? 0 : Math.max(0, state.outroDuration);
+            const totalDuration = totalClipsDur + outroDur;
+
+            recorder.start(250);
+            if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
+            if (customAudioEl) {
+                customAudioEl.currentTime = 0;
+                customAudioEl.play().catch(() => {});
+            }
+
+            let accumulatedTime = 0;
+            let lastRenderedVideo = null;
+
+            for (let cIdx = 0; cIdx < state.clips.length; cIdx++) {
+                const clip = state.clips[cIdx];
+                const recVideo = document.createElement('video');
+                recVideo.src = clip.url;
+                recVideo.playsInline = true;
+                recVideo.preload = 'auto';
+                recVideo.muted = !state.keepVideoAudio;
+
+                await new Promise((resolve, reject) => {
+                    recVideo.onloadeddata = resolve;
+                    recVideo.onerror = reject;
+                });
+
+                if (state.keepVideoAudio && audioCtx && destNode) {
+                    try {
+                        const vSource = audioCtx.createMediaElementSource(recVideo);
+                        const vGain = audioCtx.createGain();
+                        vGain.gain.value = state.videoAudioVol;
+                        vSource.connect(vGain);
+                        vGain.connect(destNode);
+                    } catch (_) {}
                 }
 
-                destNode.stream.getAudioTracks().forEach(t => streamTracks.push(t));
-            } catch (audioErr) {
-                console.warn('[Studio Vidéo] Audio init notice:', audioErr);
-            }
-        }
+                recVideo.currentTime = clip.trimStart;
+                await new Promise((resolve) => {
+                    recVideo.onseeked = resolve;
+                    setTimeout(resolve, 400);
+                });
 
-        const combinedStream = new MediaStream(streamTracks);
-        const mimeType = pickBestVideoMimeType();
-        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
-        const chunks = [];
+                await recVideo.play();
+                lastRenderedVideo = recVideo;
 
-        const recorder = new MediaRecorder(combinedStream, {
-            mimeType,
-            videoBitsPerSecond: 6500000
-        });
-        recorder.ondataavailable = (e) => {
-            if (e.data && e.data.size > 0) chunks.push(e.data);
-        };
+                await new Promise((resolve) => {
+                    const drawStep = () => {
+                        const clipElapsed = Math.max(0, recVideo.currentTime - clip.trimStart);
+                        drawVideoFrame(ctx, evenW, evenH, recVideo);
+                        drawOverlayFrame(ctx, evenW, evenH, true);
 
-        const totalClipsDur = getTotalClipsDuration();
-        const outroDur = state.outroMode === 'none' ? 0 : Math.max(0, state.outroDuration);
-        const totalDuration = totalClipsDur + outroDur;
+                        const globalElapsed = accumulatedTime + clipElapsed;
+                        const pct = Math.min(99, Math.round((globalElapsed / totalDuration) * 100));
+                        if (progressBar) progressBar.style.width = pct + '%';
+                        if (progressLabel) progressLabel.textContent = `${pct}% — Clip ${cIdx + 1}/${state.clips.length} (${formatTime(globalElapsed)} / ${formatTime(totalDuration)})`;
 
-        recorder.start(250);
-        if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
-        if (customAudioEl) {
-            customAudioEl.currentTime = 0;
-            customAudioEl.play().catch(() => {});
-        }
-
-        let accumulatedTime = 0;
-        let lastRenderedVideo = null;
-
-        // Phase 1 : Enchaînement séquentiel de tous les clips collés
-        for (let cIdx = 0; cIdx < state.clips.length; cIdx++) {
-            const clip = state.clips[cIdx];
-            const recVideo = document.createElement('video');
-            recVideo.src = clip.url;
-            recVideo.playsInline = true;
-            recVideo.preload = 'auto';
-            recVideo.muted = !state.keepVideoAudio;
-
-            await new Promise((resolve, reject) => {
-                recVideo.onloadeddata = resolve;
-                recVideo.onerror = reject;
-            });
-
-            if (state.keepVideoAudio && audioCtx && destNode) {
-                try {
-                    const vSource = audioCtx.createMediaElementSource(recVideo);
-                    const vGain = audioCtx.createGain();
-                    vGain.gain.value = state.videoAudioVol;
-                    vSource.connect(vGain);
-                    vGain.connect(destNode);
-                } catch (_) {}
-            }
-
-            recVideo.currentTime = clip.trimStart;
-            await new Promise((resolve) => {
-                recVideo.onseeked = resolve;
-                setTimeout(resolve, 400);
-            });
-
-            await recVideo.play();
-            lastRenderedVideo = recVideo;
-
-            await new Promise((resolve) => {
-                const drawStep = () => {
-                    const clipElapsed = Math.max(0, recVideo.currentTime - clip.trimStart);
-                    drawVideoFrame(ctx, dims.w, dims.h, recVideo);
-                    drawOverlayFrame(ctx, dims.w, dims.h, true);
-
-                    const globalElapsed = accumulatedTime + clipElapsed;
-                    const pct = Math.min(99, Math.round((globalElapsed / totalDuration) * 100));
-                    if (progressBar) progressBar.style.width = pct + '%';
-                    if (progressLabel) progressLabel.textContent = `${pct}% — Clip ${cIdx + 1}/${state.clips.length} (${formatTime(globalElapsed)} / ${formatTime(totalDuration)})`;
-
-                    if (recVideo.currentTime >= clip.trimEnd || recVideo.ended) {
-                        recVideo.pause();
-                        resolve();
-                        return;
-                    }
+                        if (recVideo.currentTime >= clip.trimEnd || recVideo.ended) {
+                            recVideo.pause();
+                            resolve();
+                            return;
+                        }
+                        requestAnimationFrame(drawStep);
+                    };
                     requestAnimationFrame(drawStep);
-                };
-                requestAnimationFrame(drawStep);
-            });
+                });
 
-            accumulatedTime += Math.max(0.1, clip.trimEnd - clip.trimStart);
-        }
+                accumulatedTime += Math.max(0.1, clip.trimEnd - clip.trimStart);
+            }
 
-        // Phase 2 : Image de fin personnalisée (Outro Explore Parakou) avec fondu doux
-        if (outroDur > 0) {
-            const outroStartTs = performance.now();
-            const outroMs = outroDur * 1000;
-            await new Promise((resolve) => {
-                const drawOutroStep = (now) => {
-                    const dt = now - outroStartTs;
-                    const fadeAlpha = Math.min(1, dt / 500);
-                    if (fadeAlpha < 1 && lastRenderedVideo) {
-                        drawVideoFrame(ctx, dims.w, dims.h, lastRenderedVideo);
-                        drawOverlayFrame(ctx, dims.w, dims.h, true);
-                    }
-                    drawOutroSlide(ctx, dims.w, dims.h, fadeAlpha);
+            if (outroDur > 0) {
+                const outroStartTs = performance.now();
+                const outroMs = outroDur * 1000;
+                await new Promise((resolve) => {
+                    const drawOutroStep = (now) => {
+                        const dt = now - outroStartTs;
+                        const fadeAlpha = Math.min(1, dt / 500);
+                        if (fadeAlpha < 1 && lastRenderedVideo) {
+                            drawVideoFrame(ctx, evenW, evenH, lastRenderedVideo);
+                            drawOverlayFrame(ctx, evenW, evenH, true);
+                        }
+                        drawOutroSlide(ctx, evenW, evenH, fadeAlpha);
 
-                    const globalElapsed = totalClipsDur + (dt / 1000);
-                    const pct = Math.min(99, Math.round((globalElapsed / totalDuration) * 100));
-                    if (progressBar) progressBar.style.width = pct + '%';
-                    if (progressLabel) progressLabel.textContent = `${pct}% — Ajout de l'image de fin Explore Parakou...`;
+                        const globalElapsed = totalClipsDur + (dt / 1000);
+                        const pct = Math.min(99, Math.round((globalElapsed / totalDuration) * 100));
+                        if (progressBar) progressBar.style.width = pct + '%';
+                        if (progressLabel) progressLabel.textContent = `${pct}% — Ajout de l'image de fin Explore Parakou...`;
 
-                    if (dt >= outroMs) {
-                        resolve();
-                        return;
-                    }
+                        if (dt >= outroMs) {
+                            resolve();
+                            return;
+                        }
+                        requestAnimationFrame(drawOutroStep);
+                    };
                     requestAnimationFrame(drawOutroStep);
-                };
-                requestAnimationFrame(drawOutroStep);
+                });
+            }
+
+            if (customAudioEl) customAudioEl.pause();
+
+            blob = await new Promise((resolve) => {
+                recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+                recorder.stop();
             });
-        }
 
-        if (customAudioEl) customAudioEl.pause();
-
-        const blob = await new Promise((resolve) => {
-            recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
-            recorder.stop();
-        });
-
-        if (audioCtx) {
-            try { await audioCtx.close(); } catch (_) {}
+            if (audioCtx) {
+                try { await audioCtx.close(); } catch (_) {}
+            }
         }
 
         const firstBase = (state.clips[0].name || 'montage').replace(/\.[^/.]+$/, '');
@@ -929,7 +1275,7 @@
         setTimeout(() => URL.revokeObjectURL(dlUrl), 6000);
 
         if (progressBar) progressBar.style.width = '100%';
-        if (progressLabel) progressLabel.textContent = '100% — Montage enregistré dans Téléchargements !';
+        if (progressLabel) progressLabel.textContent = '100% — Vidéo MP4 universelle enregistrée dans Téléchargements !';
 
         // Purge totale : aucune vidéo ne reste sur la plateforme
         purgeVideoStudioMemory();
@@ -943,7 +1289,7 @@
             statusEl.style.display = 'block';
             statusEl.style.background = '#ECFDF5';
             statusEl.style.color = '#065F46';
-            statusEl.textContent = `Vidéo « ${outName} » téléchargée ! Tous les clips ont été automatiquement effacés de la plateforme (zéro stockage).`;
+            statusEl.textContent = `Vidéo MP4 universelle « ${outName} » téléchargée (compatible WhatsApp, TikTok, Instagram, Facebook, PC & mobile) ! Tous les clips ont été effacés de la plateforme.`;
         }
         setTimeout(() => {
             if (progressBarWrap) progressBarWrap.style.display = 'none';
