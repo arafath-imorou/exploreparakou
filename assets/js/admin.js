@@ -737,7 +737,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (item.location && item.location !== '-') extras.push(`Localisation : ${item.location}`);
         if (item.contact && item.contact !== '-') extras.push(`Contact : ${item.contact}`);
         if (Array.isArray(item.gallery) && item.gallery.length > 0) {
-            extras.push(`Galerie : ${item.gallery.slice(0, 6).join(' | ')}`);
+            const serialized = item.gallery.slice(0, 6).map(g => {
+                if (g && typeof g === 'object' && g.url) {
+                    const cleanTitle = String(g.title || '').replace(/[|]/g, '-').replace(/::/g, ':').trim();
+                    return cleanTitle ? `${cleanTitle}::${g.url}` : g.url;
+                }
+                return typeof g === 'string' ? g : '';
+            }).filter(Boolean);
+            if (serialized.length > 0) {
+                extras.push(`Galerie : ${serialized.join(' | ')}`);
+            }
         }
         if (extras.length > 0) base += `\n\n--- Infos lieu ---\n` + extras.join('\n');
         return base;
@@ -805,7 +814,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                             location: p.location || 'Parakou',
                             contact: p.contact || '-',
                             link_map: p.link_map || '',
-                            image_url: p.image_url || 'assets/images/tourisme-hero.webp'
+                            image_url: p.image_url || 'assets/images/tourisme-hero.webp',
+                            gallery: Array.isArray(p.gallery) ? p.gallery.slice(0, 6) : []
                         });
                     }
                 });

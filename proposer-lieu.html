@@ -196,19 +196,72 @@
             flex-shrink: 0;
         }
 
-        .gallery-preview {
-            display: none;
-            grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-            gap: 8px;
-            margin-top: 8px;
+        .gallery-slots-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 6px;
         }
 
-        .gallery-preview img {
-            width: 100%;
-            height: 66px;
-            object-fit: cover;
+        .gallery-slot-card {
+            background: #F8FAFC;
+            border: 1.5px solid #CBD5E1;
+            border-radius: 12px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .gallery-slot-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .gallery-slot-num {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #07220E;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .gallery-slot-remove {
+            padding: 4px 10px;
             border-radius: 8px;
-            border: 1px solid #CBD5E1;
+            border: 1px solid #FCA5A5;
+            background: #FEF2F2;
+            color: #B91C1C;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .gallery-add-btn {
+            align-self: flex-start;
+            margin-top: 6px;
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: 1.5px dashed #07220E;
+            background: #ECFDF5;
+            color: #07220E;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .gallery-add-btn:hover:not(:disabled) {
+            background: #D1FAE5;
+        }
+
+        .gallery-add-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
         }
 
         .submit-btn {
@@ -385,10 +438,24 @@
                             </div>
 
                             <div class="field full">
-                                <label for="dp-gallery">Autres photos du lieu <span style="color:#B45309;">(optionnel — 6 photos maximum)</span></label>
-                                <input type="file" id="dp-gallery" accept="image/*" multiple>
-                                <small id="dp-gallery-counter" style="color:#475569; font-weight:600;"></small>
-                                <div class="gallery-preview" id="dp-gallery-preview"></div>
+                                <label>Autres photos du lieu avec titre <span style="color:#B45309;">(optionnel — 6 photos maximum, une par une)</span></label>
+                                <small style="color:#475569;">Ajoutez chaque espace séparément avec son titre (ex : <em>Chambres, Salle de fête, Salle de réunion, Restaurant, Piscine, Réception, Terrasse...</em>).</small>
+                                <datalist id="dp-photo-title-suggestions">
+                                    <option value="Chambres">
+                                    <option value="Salle de fête">
+                                    <option value="Salle de réunion">
+                                    <option value="Restaurant">
+                                    <option value="Réception / Hall">
+                                    <option value="Piscine">
+                                    <option value="Terrasse / Jardin">
+                                    <option value="Bar / Lounge">
+                                    <option value="Façade extérieure">
+                                    <option value="Plats & Spécialités">
+                                    <option value="Vue panoramique">
+                                    <option value="Espace détente">
+                                </datalist>
+                                <div class="gallery-slots-list" id="dp-gallery-list"></div>
+                                <button type="button" class="gallery-add-btn" id="dp-add-photo-btn">+ Ajouter une photo (0/6)</button>
                             </div>
                         </div>
 
@@ -428,14 +495,14 @@
             const catSelect = document.getElementById('dp-cat');
             const imgInput = document.getElementById('dp-img');
             const imgPreview = document.getElementById('dp-img-preview');
-            const galleryInput = document.getElementById('dp-gallery');
-            const galleryPreview = document.getElementById('dp-gallery-preview');
-            const galleryCounter = document.getElementById('dp-gallery-counter');
+            const galleryList = document.getElementById('dp-gallery-list');
+            const addPhotoBtn = document.getElementById('dp-add-photo-btn');
             const errorBox = document.getElementById('dp-error-box');
             const submitBtn = document.getElementById('dp-submit-btn');
             const resetBtn = document.getElementById('dp-reset-btn');
 
-            let selectedGalleryFiles = [];
+            const MAX_GALLERY = 6;
+            let gallerySlots = []; // [{ id, title, file, previewUrl, sizeKb }]
 
             // Pré-sélection optionnelle via URL (?type=hotel | restaurant | site)
             try {
@@ -512,33 +579,87 @@
                 }
             });
 
-            galleryInput.addEventListener('change', async function () {
-                const raw = Array.from(this.files || []).filter(f => (f.type && f.type.startsWith('image/')) || /\.(jpe?g|png|webp)$/i.test(f.name || ''));
-                if (raw.length > 6) {
-                    alert('Maximum 6 photos supplémentaires autorisées. Seules les 6 premières ont été retenues.');
+            function updateAddPhotoButton() {
+                if (!addPhotoBtn) return;
+                const count = gallerySlots.length;
+                if (count >= MAX_GALLERY) {
+                    addPhotoBtn.disabled = true;
+                    addPhotoBtn.textContent = `Maximum atteint (${MAX_GALLERY}/${MAX_GALLERY} photos)`;
+                } else {
+                    addPhotoBtn.disabled = false;
+                    addPhotoBtn.textContent = `+ Ajouter une photo (${count}/${MAX_GALLERY})`;
                 }
-                selectedGalleryFiles = raw.slice(0, 6);
-                galleryCounter.textContent = selectedGalleryFiles.length > 0
-                    ? `${selectedGalleryFiles.length} / 6 photo(s) supplémentaire(s) sélectionnée(s)`
-                    : '';
+            }
 
-                if (selectedGalleryFiles.length === 0) {
-                    galleryPreview.style.display = 'none';
-                    galleryPreview.innerHTML = '';
-                    return;
-                }
+            function renderGallerySlots() {
+                galleryList.innerHTML = '';
+                gallerySlots.forEach((slot, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'gallery-slot-card';
+                    card.innerHTML = `
+                        <div class="gallery-slot-head">
+                            <span class="gallery-slot-num">Photo supplémentaire ${idx + 1} / ${MAX_GALLERY}</span>
+                            <button type="button" class="gallery-slot-remove">Retirer</button>
+                        </div>
+                        <input type="text" class="slot-title-input" list="dp-photo-title-suggestions"
+                            value="${(slot.title || '').replace(/"/g, '&quot;')}"
+                            placeholder="Titre de la photo (ex : Salle de fête, Salle de réunion, Chambres, Restaurant...)">
+                        <input type="file" class="slot-file-input" accept="image/*">
+                        <div class="img-preview slot-preview" style="display:${slot.previewUrl ? 'flex' : 'none'}; margin-top:2px;">
+                            ${slot.previewUrl ? `<img src="${slot.previewUrl}" alt="Aperçu"><div><div style="font-size:0.84rem; font-weight:700; color:#07220E;">Photo prête (WebP ~${slot.sizeKb} Ko)</div></div>` : ''}
+                        </div>
+                    `;
 
-                galleryPreview.style.display = 'grid';
-                galleryPreview.innerHTML = '';
-                for (const f of selectedGalleryFiles) {
-                    const webpF = await convertToWebP(f, 720, 0.72);
-                    const url = URL.createObjectURL(webpF);
-                    const im = document.createElement('img');
-                    im.src = url;
-                    im.alt = 'Photo supplémentaire';
-                    galleryPreview.appendChild(im);
-                }
-            });
+                    card.querySelector('.gallery-slot-remove').addEventListener('click', () => {
+                        gallerySlots.splice(idx, 1);
+                        renderGallerySlots();
+                        updateAddPhotoButton();
+                    });
+
+                    card.querySelector('.slot-title-input').addEventListener('input', (ev) => {
+                        slot.title = ev.target.value;
+                    });
+
+                    const fInput = card.querySelector('.slot-file-input');
+                    const prevBox = card.querySelector('.slot-preview');
+                    fInput.addEventListener('change', async function () {
+                        if (this.files && this.files[0]) {
+                            slot.file = this.files[0];
+                            const webpF = await convertToWebP(slot.file, 680, 0.70);
+                            slot.sizeKb = Math.max(1, Math.round(webpF.size / 1024));
+                            const reader = new FileReader();
+                            reader.onload = (evt) => {
+                                slot.previewUrl = evt.target.result;
+                                prevBox.style.display = 'flex';
+                                prevBox.innerHTML = `<img src="${slot.previewUrl}" alt="Aperçu"><div><div style="font-size:0.84rem; font-weight:700; color:#07220E;">Photo prête (WebP ~${slot.sizeKb} Ko)</div></div>`;
+                            };
+                            reader.readAsDataURL(webpF);
+                        } else {
+                            slot.file = null;
+                            slot.previewUrl = '';
+                            prevBox.style.display = 'none';
+                            prevBox.innerHTML = '';
+                        }
+                    });
+
+                    galleryList.appendChild(card);
+                });
+                updateAddPhotoButton();
+            }
+
+            if (addPhotoBtn) {
+                addPhotoBtn.addEventListener('click', () => {
+                    if (gallerySlots.length >= MAX_GALLERY) return;
+                    gallerySlots.push({
+                        id: 'slot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                        title: '',
+                        file: null,
+                        previewUrl: '',
+                        sizeKb: 0
+                    });
+                    renderGallerySlots();
+                });
+            }
 
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
@@ -569,11 +690,17 @@
                         if (dataUrl) image_url = dataUrl;
                     }
 
-                    const galleryUrls = [];
-                    for (const gf of selectedGalleryFiles.slice(0, 6)) {
+                    const galleryItems = [];
+                    for (const slot of gallerySlots.slice(0, MAX_GALLERY)) {
+                        if (!slot.file && !slot.previewUrl) continue;
                         try {
-                            const gUrl = await compressToDataUrl(gf, 680, 0.70);
-                            if (gUrl) galleryUrls.push(gUrl);
+                            const gUrl = slot.previewUrl || await compressToDataUrl(slot.file, 680, 0.70);
+                            if (gUrl) {
+                                galleryItems.push({
+                                    title: (slot.title || '').trim(),
+                                    url: gUrl
+                                });
+                            }
                         } catch (_) {}
                     }
 
@@ -587,7 +714,7 @@
                         link_map,
                         description,
                         image_url,
-                        gallery: galleryUrls,
+                        gallery: galleryItems,
                         source: 'direct_link',
                         submitted_at: new Date().toISOString()
                     };
@@ -613,12 +740,10 @@
                     } catch (_) {}
 
                     form.reset();
-                    selectedGalleryFiles = [];
+                    gallerySlots = [];
+                    renderGallerySlots();
                     imgPreview.style.display = 'none';
                     imgPreview.innerHTML = '';
-                    galleryPreview.style.display = 'none';
-                    galleryPreview.innerHTML = '';
-                    galleryCounter.textContent = '';
 
                     formWrap.style.display = 'none';
                     successBox.style.display = 'block';

@@ -629,10 +629,23 @@
                                 <div class="place-img-preview" id="sub-p-img-preview"></div>
                             </div>
                             <div class="place-field full">
-                                <label for="sub-p-gallery">Autres photos du lieu <span style="color:#B45309; font-weight:700;">(optionnel — 6 photos maximum)</span></label>
-                                <input type="file" id="sub-p-gallery" accept="image/*" multiple>
-                                <small id="sub-p-gallery-counter" style="color:#475569; font-weight:600;"></small>
-                                <div id="sub-p-gallery-preview" style="display:none; grid-template-columns:repeat(auto-fill, minmax(72px, 1fr)); gap:8px; margin-top:6px;"></div>
+                                <label>Autres photos du lieu avec titre <span style="color:#B45309; font-weight:700;">(optionnel — 6 photos maximum, une par une)</span></label>
+                                <small style="color:#475569;">Ex : <em>Chambres, Salle de fête, Salle de réunion, Restaurant, Piscine, Réception...</em></small>
+                                <datalist id="sub-p-photo-title-suggestions">
+                                    <option value="Chambres">
+                                    <option value="Salle de fête">
+                                    <option value="Salle de réunion">
+                                    <option value="Restaurant">
+                                    <option value="Réception / Hall">
+                                    <option value="Piscine">
+                                    <option value="Terrasse / Jardin">
+                                    <option value="Bar / Lounge">
+                                    <option value="Façade extérieure">
+                                    <option value="Plats & Spécialités">
+                                    <option value="Vue panoramique">
+                                </datalist>
+                                <div id="sub-p-gallery-list" style="display:flex; flex-direction:column; gap:10px; margin-top:6px;"></div>
+                                <button type="button" id="sub-p-add-photo-btn" style="align-self:flex-start; margin-top:6px; padding:9px 14px; border-radius:10px; border:1.5px dashed #07220E; background:#ECFDF5; color:#07220E; font-weight:700; font-size:0.86rem; cursor:pointer;">+ Ajouter une photo (0/6)</button>
                             </div>
                         </div>
                         <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:20px;">
@@ -666,10 +679,11 @@
                 <h3 id="pd-modal-title" style="margin:0; font-size:1.45rem; color:#FFFFFF; padding-right:105px;">Nom du lieu</h3>
             </div>
             <div class="place-modal-body">
-                <div style="background:#07220E; border-radius:12px; overflow:hidden; height:340px; max-height:48vh; display:flex; align-items:center; justify-content:center; margin-bottom:12px;">
+                <div style="background:#07220E; border-radius:12px; overflow:hidden; height:340px; max-height:48vh; display:flex; align-items:center; justify-content:center; margin-bottom:8px; position:relative;">
                     <img id="pd-main-img" src="" alt="Photo du lieu" style="width:100%; height:100%; object-fit:contain;">
+                    <div id="pd-main-caption" style="display:none; position:absolute; left:12px; bottom:12px; background:rgba(7,34,14,0.86); color:#E2B13C; padding:6px 14px; border-radius:999px; font-size:0.84rem; font-weight:700; border:1px solid rgba(226,177,60,0.45); max-width:90%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
                 </div>
-                <div id="pd-thumbs" style="display:none; grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:8px; margin-bottom:18px;"></div>
+                <div id="pd-thumbs" style="display:none; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:10px; margin-bottom:18px;"></div>
 
                 <p id="pd-desc" style="font-size:1rem; line-height:1.72; color:#334155; margin:0 0 18px; white-space:pre-line;"></p>
 
@@ -834,7 +848,19 @@
                 const cM = block.match(/Contact(?:s)?\s*:\s*(.+)/i);
                 const gM = block.match(/Galerie\s*:\s*(.+)/i);
                 const gallery = gM
-                    ? gM[1].split('|').map(s => s.trim()).filter(Boolean).slice(0, 6)
+                    ? gM[1].split('|').map(raw => {
+                        const s = raw.trim();
+                        if (!s) return null;
+                        const sep = s.indexOf('::');
+                        if (sep > 0) {
+                            const maybeTitle = s.slice(0, sep).trim();
+                            const maybeUrl = s.slice(sep + 2).trim();
+                            if (maybeUrl.startsWith('data:') || maybeUrl.startsWith('http') || maybeUrl.startsWith('assets/')) {
+                                return { title: maybeTitle, url: maybeUrl };
+                            }
+                        }
+                        return { title: '', url: s };
+                    }).filter(Boolean).slice(0, 6)
                     : [];
                 return {
                     desc,
@@ -1038,14 +1064,39 @@
                 document.getElementById('pd-desc').textContent = entry.desc || '';
 
                 const mainImg = document.getElementById('pd-main-img');
+                const mainCaption = document.getElementById('pd-main-caption');
                 const thumbs = document.getElementById('pd-thumbs');
-                mainImg.src = entry.photos[0];
+
+                function selectModalPhoto(photoObj) {
+                    mainImg.src = photoObj.url;
+                    if (mainCaption) {
+                        if (photoObj.title) {
+                            mainCaption.textContent = photoObj.title;
+                            mainCaption.style.display = 'inline-block';
+                        } else {
+                            mainCaption.textContent = '';
+                            mainCaption.style.display = 'none';
+                        }
+                    }
+                }
+
+                selectModalPhoto(entry.photos[0]);
 
                 if (entry.photos.length > 1) {
                     thumbs.style.display = 'grid';
-                    thumbs.innerHTML = entry.photos.map((src, i) =>
-                        `<img src="${src}" alt="Photo ${i + 1}" onclick="document.getElementById('pd-main-img').src=this.src" style="width:100%; height:64px; object-fit:cover; border-radius:8px; cursor:pointer; border:2px solid #D4A017;">`
-                    ).join('');
+                    thumbs.innerHTML = '';
+                    entry.photos.forEach((pObj, i) => {
+                        const card = document.createElement('button');
+                        card.type = 'button';
+                        card.style.cssText = 'padding:0; border:2px solid #D4A017; border-radius:10px; overflow:hidden; background:#FFFFFF; cursor:pointer; text-align:left; display:flex; flex-direction:column;';
+                        const safeTitle = (pObj.title || (i === 0 ? 'Photo principale' : `Photo ${i + 1}`)).replace(/</g, '&lt;');
+                        card.innerHTML = `
+                            <img src="${pObj.url}" alt="${safeTitle}" style="width:100%; height:64px; object-fit:cover; display:block;">
+                            <span style="padding:4px 6px; font-size:0.72rem; font-weight:700; color:#07220E; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; display:block; background:#F8FAFC;">${safeTitle}</span>
+                        `;
+                        card.addEventListener('click', () => selectModalPhoto(pObj));
+                        thumbs.appendChild(card);
+                    });
                 } else {
                     thumbs.style.display = 'none';
                     thumbs.innerHTML = '';
@@ -1098,7 +1149,10 @@
             function buildPlaceCard(item, fallbackImg) {
                 const parsed = parsePlaceInfo(item.description);
                 const mainSrc = item.image_url || fallbackImg;
-                const allPhotos = [mainSrc, ...parsed.gallery.filter(u => u !== mainSrc)].slice(0, 7);
+                const allPhotos = [
+                    { title: 'Photo principale', url: mainSrc },
+                    ...parsed.gallery.filter(g => g && g.url && g.url !== mainSrc)
+                ].slice(0, 7);
                 const placeKey = makePlaceKey(item.title || item.id);
 
                 const pIdx = window._placeDetailsList.push({
@@ -1196,10 +1250,87 @@
             const modalTitle = document.getElementById('submit-place-title');
             const imgInput = document.getElementById('sub-p-img');
             const imgPreview = document.getElementById('sub-p-img-preview');
-            const galleryInput = document.getElementById('sub-p-gallery');
-            const galleryPreview = document.getElementById('sub-p-gallery-preview');
-            const galleryCounter = document.getElementById('sub-p-gallery-counter');
-            let selectedGalleryFiles = [];
+            const galleryList = document.getElementById('sub-p-gallery-list');
+            const addPhotoBtn = document.getElementById('sub-p-add-photo-btn');
+            const MAX_MODAL_GALLERY = 6;
+            let modalGallerySlots = []; // [{ id, title, file, previewUrl, sizeKb }]
+
+            function updateModalAddPhotoBtn() {
+                if (!addPhotoBtn) return;
+                const count = modalGallerySlots.length;
+                if (count >= MAX_MODAL_GALLERY) {
+                    addPhotoBtn.disabled = true;
+                    addPhotoBtn.textContent = `Maximum atteint (${MAX_MODAL_GALLERY}/${MAX_MODAL_GALLERY} photos)`;
+                } else {
+                    addPhotoBtn.disabled = false;
+                    addPhotoBtn.textContent = `+ Ajouter une photo (${count}/${MAX_MODAL_GALLERY})`;
+                }
+            }
+
+            function renderModalGallerySlots() {
+                if (!galleryList) return;
+                galleryList.innerHTML = '';
+                modalGallerySlots.forEach((slot, idx) => {
+                    const card = document.createElement('div');
+                    card.style.cssText = 'background:#F8FAFC; border:1.5px solid #CBD5E1; border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:8px;';
+                    card.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <span style="font-size:0.78rem; font-weight:700; color:#07220E; text-transform:uppercase;">Photo supplémentaire ${idx + 1} / ${MAX_MODAL_GALLERY}</span>
+                            <button type="button" class="m-slot-remove" style="padding:3px 9px; border-radius:6px; border:1px solid #FCA5A5; background:#FEF2F2; color:#B91C1C; font-size:0.75rem; font-weight:700; cursor:pointer;">Retirer</button>
+                        </div>
+                        <input type="text" class="m-slot-title" list="sub-p-photo-title-suggestions" value="${(slot.title || '').replace(/"/g, '&quot;')}" placeholder="Titre de la photo (ex : Salle de fête, Salle de réunion, Chambres, Restaurant...)">
+                        <input type="file" class="m-slot-file" accept="image/*">
+                        <div class="place-img-preview m-slot-preview" style="display:${slot.previewUrl ? 'flex' : 'none'}; margin-top:2px;">
+                            ${slot.previewUrl ? `<img src="${slot.previewUrl}" alt="Aperçu"><div style="font-size:0.8rem; font-weight:700; color:#07220E;">Photo prête (WebP ~${slot.sizeKb} Ko)</div>` : ''}
+                        </div>
+                    `;
+                    card.querySelector('.m-slot-remove').addEventListener('click', () => {
+                        modalGallerySlots.splice(idx, 1);
+                        renderModalGallerySlots();
+                        updateModalAddPhotoBtn();
+                    });
+                    card.querySelector('.m-slot-title').addEventListener('input', (ev) => {
+                        slot.title = ev.target.value;
+                    });
+                    const fInput = card.querySelector('.m-slot-file');
+                    const prevBox = card.querySelector('.m-slot-preview');
+                    fInput.addEventListener('change', async function () {
+                        if (this.files && this.files[0]) {
+                            slot.file = this.files[0];
+                            const webpF = await convertPlacePhotoToWebP(slot.file, 680, 0.70);
+                            slot.sizeKb = Math.max(1, Math.round(webpF.size / 1024));
+                            const r = new FileReader();
+                            r.onload = (evt) => {
+                                slot.previewUrl = evt.target.result;
+                                prevBox.style.display = 'flex';
+                                prevBox.innerHTML = `<img src="${slot.previewUrl}" alt="Aperçu"><div style="font-size:0.8rem; font-weight:700; color:#07220E;">Photo prête (WebP ~${slot.sizeKb} Ko)</div>`;
+                            };
+                            r.readAsDataURL(webpF);
+                        } else {
+                            slot.file = null;
+                            slot.previewUrl = '';
+                            prevBox.style.display = 'none';
+                            prevBox.innerHTML = '';
+                        }
+                    });
+                    galleryList.appendChild(card);
+                });
+                updateModalAddPhotoBtn();
+            }
+
+            if (addPhotoBtn) {
+                addPhotoBtn.addEventListener('click', () => {
+                    if (modalGallerySlots.length >= MAX_MODAL_GALLERY) return;
+                    modalGallerySlots.push({
+                        id: 'mslot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                        title: '',
+                        file: null,
+                        previewUrl: '',
+                        sizeKb: 0
+                    });
+                    renderModalGallerySlots();
+                });
+            }
 
             window.openSubmitPlaceModal = function (categoryName) {
                 if (!modal) return;
@@ -1219,10 +1350,9 @@
 
             window.resetSubmitPlaceForm = function () {
                 if (form) form.reset();
-                selectedGalleryFiles = [];
+                modalGallerySlots = [];
+                renderModalGallerySlots();
                 if (imgPreview) { imgPreview.style.display = 'none'; imgPreview.innerHTML = ''; }
-                if (galleryPreview) { galleryPreview.style.display = 'none'; galleryPreview.innerHTML = ''; }
-                if (galleryCounter) galleryCounter.textContent = '';
                 if (formWrapper) formWrapper.style.display = 'block';
                 if (successBox) successBox.style.display = 'none';
             };
@@ -1286,35 +1416,6 @@
                 });
             }
 
-            if (galleryInput && galleryPreview) {
-                galleryInput.addEventListener('change', async function () {
-                    const raw = Array.from(this.files || []).filter(f => (f.type && f.type.startsWith('image/')) || /\.(jpe?g|png|webp)$/i.test(f.name || ''));
-                    if (raw.length > 6) {
-                        alert('Maximum 6 photos supplémentaires autorisées. Seules les 6 premières ont été retenues.');
-                    }
-                    selectedGalleryFiles = raw.slice(0, 6);
-                    if (galleryCounter) {
-                        galleryCounter.textContent = selectedGalleryFiles.length > 0 ? `${selectedGalleryFiles.length} / 6 photo(s) supplémentaire(s) sélectionnée(s)` : '';
-                    }
-                    if (selectedGalleryFiles.length === 0) {
-                        galleryPreview.style.display = 'none';
-                        galleryPreview.innerHTML = '';
-                        return;
-                    }
-                    galleryPreview.style.display = 'grid';
-                    galleryPreview.innerHTML = '';
-                    for (const f of selectedGalleryFiles) {
-                        const webpF = await convertPlacePhotoToWebP(f, 1080, 0.8);
-                        const url = URL.createObjectURL(webpF);
-                        const im = document.createElement('img');
-                        im.src = url;
-                        im.alt = 'Photo supplémentaire';
-                        im.style.cssText = 'width:100%; height:62px; object-fit:cover; border-radius:8px; border:1px solid #CBD5E1;';
-                        galleryPreview.appendChild(im);
-                    }
-                });
-            }
-
             if (form) {
                 form.addEventListener('submit', async (e) => {
                     e.preventDefault();
@@ -1329,7 +1430,7 @@
                     const description = document.getElementById('sub-p-desc').value.trim();
 
                     async function uploadOnePlacePhoto(file, prefix) {
-                        const webpFile = await convertPlacePhotoToWebP(file, 1200, 0.82);
+                        const webpFile = await convertPlacePhotoToWebP(file, 720, 0.74);
                         if (window.supabase && window.supabase.storage) {
                             const filePath = `photos/${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.webp`;
                             const { error: upErr } = await window.supabase.storage.from('talents').upload(filePath, webpFile, {
@@ -1360,11 +1461,17 @@
                         }
                     }
 
-                    const galleryUrls = [];
-                    for (const gf of selectedGalleryFiles.slice(0, 6)) {
+                    const galleryItems = [];
+                    for (const slot of modalGallerySlots.slice(0, MAX_MODAL_GALLERY)) {
+                        if (!slot.file && !slot.previewUrl) continue;
                         try {
-                            const u = await uploadOnePlacePhoto(gf, 'pending_tourisme_gal');
-                            if (u) galleryUrls.push(u);
+                            const u = slot.previewUrl || await uploadOnePlacePhoto(slot.file, 'pending_tourisme_gal');
+                            if (u) {
+                                galleryItems.push({
+                                    title: (slot.title || '').trim(),
+                                    url: u
+                                });
+                            }
                         } catch (_) {}
                     }
 
@@ -1378,7 +1485,7 @@
                         link_map,
                         description,
                         image_url,
-                        gallery: galleryUrls,
+                        gallery: galleryItems,
                         submitted_at: new Date().toISOString()
                     };
 
@@ -1402,10 +1509,9 @@
 
                     if (btn) { btn.disabled = false; btn.textContent = 'Soumettre pour validation'; }
                     form.reset();
-                    selectedGalleryFiles = [];
+                    modalGallerySlots = [];
+                    renderModalGallerySlots();
                     if (imgPreview) { imgPreview.style.display = 'none'; imgPreview.innerHTML = ''; }
-                    if (galleryPreview) { galleryPreview.style.display = 'none'; galleryPreview.innerHTML = ''; }
-                    if (galleryCounter) galleryCounter.textContent = '';
                     if (formWrapper) formWrapper.style.display = 'none';
                     if (successBox) successBox.style.display = 'block';
                 });
