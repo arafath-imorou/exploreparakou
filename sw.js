@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v54-whatsapp-universal-mp4';
+const CACHE_NAME = 'explore-parakou-v55-proposer-lieu-direct';
 
 const PRECACHE_ASSETS = [
     './',

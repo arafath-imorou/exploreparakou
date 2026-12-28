@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Référencer un Lieu | Explore Parakou</title>
+    <meta name="description" content="Formulaire officiel de référencement des Sites Touristiques, Hôtels et Restaurants sur Explore Parakou.">
+    <link rel="preload" href="assets/fonts/Aptos.woff" as="font" type="font/woff" crossorigin>
+    <link rel="preload" href="assets/fonts/Aptos-Bold.woff" as="font" type="font/woff" crossorigin>
+    <style>
+        @font-face {
+            font-family: 'Aptos';
+            src: url('assets/fonts/Aptos.woff') format('woff');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'Aptos';
+            src: url('assets/fonts/Aptos-Bold.woff') format('woff');
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Aptos', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(160deg, #07220E 0%, #0D3318 45%, #F4F7F4 45.2%, #F4F7F4 100%);
+            min-height: 100vh;
+            color: #1E293B;
+            padding: 28px 16px 48px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .standalone-wrap {
+            max-width: 740px;
+            margin: 0 auto;
+        }
+
+        .brand-top {
+            text-align: center;
+            margin-bottom: 24px;
+            color: #FFFFFF;
+        }
+
+        .brand-top img {
+            height: 58px;
+            width: auto;
+            display: inline-block;
+            margin-bottom: 12px;
+        }
+
+        .brand-pill {
+            display: inline-block;
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #E2B13C;
+            background: rgba(226, 177, 60, 0.14);
+            border: 1px solid rgba(226, 177, 60, 0.4);
+            padding: 5px 14px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+
+        .brand-top h1 {
+            margin: 0 0 8px;
+            font-size: clamp(1.55rem, 4vw, 2.15rem);
+            font-weight: 700;
+            line-height: 1.2;
+            color: #FFFFFF;
+        }
+
+        .brand-top p {
+            margin: 0 auto;
+            max-width: 580px;
+            font-size: 0.96rem;
+            color: rgba(255, 255, 255, 0.86);
+            line-height: 1.55;
+        }
+
+        .form-card {
+            background: #FFFFFF;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(7, 34, 14, 0.18);
+            overflow: hidden;
+            border: 1px solid rgba(7, 34, 14, 0.08);
+        }
+
+        .form-card-body {
+            padding: 30px 28px;
+        }
+
+        .info-banner {
+            background: #FEF9E7;
+            border: 1px solid rgba(212, 160, 23, 0.35);
+            border-left: 4px solid #D4A017;
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-size: 0.9rem;
+            color: #334155;
+            line-height: 1.55;
+            margin-bottom: 24px;
+        }
+
+        .info-banner strong {
+            color: #07220E;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field.full {
+            grid-column: 1 / -1;
+        }
+
+        .field label {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #07220E;
+        }
+
+        .field input[type="text"],
+        .field input[type="tel"],
+        .field input[type="url"],
+        .field select,
+        .field textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid #CBD5E1;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 16px;
+            color: #0F172A;
+            background: #FFFFFF;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .field input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 1.5px dashed #94A3B8;
+            border-radius: 10px;
+            background: #F8FAFC;
+            font-family: inherit;
+            font-size: 0.92rem;
+            cursor: pointer;
+        }
+
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            outline: none;
+            border-color: #07220E;
+            box-shadow: 0 0 0 3px rgba(7, 34, 14, 0.12);
+        }
+
+        .field textarea {
+            resize: vertical;
+            min-height: 110px;
+        }
+
+        .img-preview {
+            display: none;
+            align-items: center;
+            gap: 14px;
+            margin-top: 10px;
+            padding: 10px 12px;
+            background: #F0FDF4;
+            border: 1px solid #BBF7D0;
+            border-radius: 12px;
+        }
+
+        .img-preview img {
+            width: 64px;
+            height: 64px;
+            border-radius: 10px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .gallery-preview {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .gallery-preview img {
+            width: 100%;
+            height: 66px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid #CBD5E1;
+        }
+
+        .submit-btn {
+            width: 100%;
+            margin-top: 24px;
+            padding: 15px 24px;
+            border: none;
+            border-radius: 12px;
+            background: #07220E;
+            color: #E2B13C;
+            font-family: inherit;
+            font-size: 1.02rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            min-height: 52px;
+            touch-action: manipulation;
+            transition: background 0.2s, transform 0.15s;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            background: #0E3A19;
+            transform: translateY(-1px);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .error-box {
+            display: none;
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+            color: #991B1B;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+
+        .success-box {
+            display: none;
+            text-align: center;
+            padding: 24px 12px;
+        }
+
+        .success-badge {
+            display: inline-block;
+            background: #ECFDF5;
+            color: #065F46;
+            border: 1px solid #A7F3D0;
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .success-box h2 {
+            margin: 0 0 10px;
+            font-size: 1.5rem;
+            color: #07220E;
+        }
+
+        .success-box p {
+            margin: 0 auto 24px;
+            max-width: 480px;
+            font-size: 0.96rem;
+            color: #475569;
+            line-height: 1.6;
+        }
+
+        .btn-secondary {
+            display: inline-block;
+            padding: 13px 22px;
+            border-radius: 10px;
+            border: 1.5px solid #07220E;
+            background: #FFFFFF;
+            color: #07220E;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            min-height: 46px;
+        }
+
+        .btn-secondary:hover {
+            background: #07220E;
+            color: #E2B13C;
+        }
+
+        .mini-footer {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 0.84rem;
+            color: #64748B;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 20px 12px 36px;
+            }
+            .form-card-body {
+                padding: 22px 18px;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="standalone-wrap">
+        <div class="brand-top">
+            <img src="assets/images/logo.webp" alt="Explore Parakou">
+            <div><span class="brand-pill">Tourisme & Adresses • Explore Parakou</span></div>
+            <h1>Référencer votre Établissement ou Site</h1>
+            <p>Promoteurs d'hôtels, restaurants ou sites touristiques à Parakou : remplissez cette fiche pour être mis en lumière sur la plateforme officielle Explore Parakou.</p>
+        </div>
+
+        <section class="form-card" aria-label="Formulaire de référencement touristique">
+            <div class="form-card-body">
+                <div id="place-form-wrap">
+                    <div class="info-banner">
+                        <strong>Comment ça fonctionne ?</strong> Remplissez les informations de votre lieu ci-dessous et ajoutez vos plus belles photos. Votre fiche sera vérifiée par l'équipe <strong>Explore Parakou</strong> puis publiée dès validation.
+                    </div>
+
+                    <form id="direct-place-form" novalidate>
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="dp-cat">Catégorie *</label>
+                                <select id="dp-cat" required>
+                                    <option value="Site touristique">Site touristique</option>
+                                    <option value="Hôtel">Hôtel</option>
+                                    <option value="Restaurant">Restaurant</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label for="dp-title">Nom du lieu / établissement *</label>
+                                <input type="text" id="dp-title" required placeholder="Ex : Hôtel Kobourou, Restaurant Saveurs...">
+                            </div>
+
+                            <div class="field">
+                                <label for="dp-contact">Contacts (Téléphone / WhatsApp) *</label>
+                                <input type="tel" id="dp-contact" required placeholder="Ex : +229 01 XX XX XX XX">
+                            </div>
+
+                            <div class="field">
+                                <label for="dp-location">Localisation / Quartier à Parakou *</label>
+                                <input type="text" id="dp-location" required placeholder="Ex : Albarika, Zongo, Dépôt, Guéma...">
+                            </div>
+
+                            <div class="field full">
+                                <label for="dp-map">Lien Google Maps (optionnel)</label>
+                                <input type="url" id="dp-map" placeholder="https://maps.google.com/...">
+                            </div>
+
+                            <div class="field full">
+                                <label for="dp-desc">Présentation & points forts du lieu *</label>
+                                <textarea id="dp-desc" required placeholder="Décrivez votre établissement ou site : services proposés, spécialités, ambiance, horaires, tarifs indicatifs..."></textarea>
+                            </div>
+
+                            <div class="field full">
+                                <label for="dp-img">Photo principale du lieu (recommandée — optimisée auto en WebP)</label>
+                                <input type="file" id="dp-img" accept="image/*">
+                                <div class="img-preview" id="dp-img-preview"></div>
+                            </div>
+
+                            <div class="field full">
+                                <label for="dp-gallery">Autres photos du lieu <span style="color:#B45309;">(optionnel — 6 photos maximum)</span></label>
+                                <input type="file" id="dp-gallery" accept="image/*" multiple>
+                                <small id="dp-gallery-counter" style="color:#475569; font-weight:600;"></small>
+                                <div class="gallery-preview" id="dp-gallery-preview"></div>
+                            </div>
+                        </div>
+
+                        <div class="error-box" id="dp-error-box"></div>
+
+                        <button type="submit" id="dp-submit-btn" class="submit-btn">
+                            Envoyer ma fiche pour validation
+                        </button>
+                    </form>
+                </div>
+
+                <div class="success-box" id="place-success-box">
+                    <span class="success-badge">Fiche bien transmise</span>
+                    <h2>Merci pour votre soumission !</h2>
+                    <p>
+                        Votre établissement / site est désormais <strong>en attente de validation</strong> par l'équipe Explore Parakou. Dès approbation, il sera visible sur la page Tourisme officielle.
+                    </p>
+                    <button type="button" class="btn-secondary" id="dp-reset-btn">
+                        Soumettre un autre lieu
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <div class="mini-footer">
+            Explore Parakou • Parakou, Cœur Battant du Bénin
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="assets/js/supabaseClient.js"></script>
+    <script>
+        (function () {
+            const formWrap = document.getElementById('place-form-wrap');
+            const successBox = document.getElementById('place-success-box');
+            const form = document.getElementById('direct-place-form');
+            const catSelect = document.getElementById('dp-cat');
+            const imgInput = document.getElementById('dp-img');
+            const imgPreview = document.getElementById('dp-img-preview');
+            const galleryInput = document.getElementById('dp-gallery');
+            const galleryPreview = document.getElementById('dp-gallery-preview');
+            const galleryCounter = document.getElementById('dp-gallery-counter');
+            const errorBox = document.getElementById('dp-error-box');
+            const submitBtn = document.getElementById('dp-submit-btn');
+            const resetBtn = document.getElementById('dp-reset-btn');
+
+            let selectedGalleryFiles = [];
+
+            // Pré-sélection optionnelle via URL (?type=hotel | restaurant | site)
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const t = (params.get('type') || '').toLowerCase();
+                if (t.includes('hotel') || t.includes('hôtel')) catSelect.value = 'Hôtel';
+                else if (t.includes('rest')) catSelect.value = 'Restaurant';
+                else if (t.includes('site')) catSelect.value = 'Site touristique';
+            } catch (_) {}
+
+            function showError(msg) {
+                errorBox.textContent = msg;
+                errorBox.style.display = 'block';
+            }
+
+            function clearError() {
+                errorBox.textContent = '';
+                errorBox.style.display = 'none';
+            }
+
+            function convertToWebP(file, maxDim = 720, quality = 0.74) {
+                if (!file || !file.type.startsWith('image/')) return Promise.resolve(file);
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            let w = img.width, h = img.height;
+                            if (w > maxDim || h > maxDim) {
+                                if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w;
+                            canvas.height = h;
+                            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                            canvas.toBlob((blob) => {
+                                if (!blob) { resolve(file); return; }
+                                const webpName = (file.name || 'lieu').replace(/\.[^/.]+$/, '') + '.webp';
+                                resolve(new File([blob], webpName, { type: 'image/webp' }));
+                            }, 'image/webp', quality);
+                        };
+                        img.onerror = () => resolve(file);
+                        img.src = ev.target.result;
+                    };
+                    reader.onerror = () => resolve(file);
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            async function compressToDataUrl(file, maxDim = 720, quality = 0.74) {
+                const webpFile = await convertToWebP(file, maxDim, quality);
+                return await new Promise((resolve) => {
+                    const r = new FileReader();
+                    r.onload = (ev) => resolve(ev.target.result);
+                    r.onerror = () => resolve('');
+                    r.readAsDataURL(webpFile);
+                });
+            }
+
+            imgInput.addEventListener('change', async function () {
+                if (this.files && this.files[0]) {
+                    const webpFile = await convertToWebP(this.files[0], 720, 0.74);
+                    const reader = new FileReader();
+                    reader.onload = (evt) => {
+                        const kb = Math.round(webpFile.size / 1024);
+                        imgPreview.style.display = 'flex';
+                        imgPreview.innerHTML = `<img src="${evt.target.result}" alt="Aperçu"><div><div style="font-size:0.86rem; font-weight:700; color:#07220E;">Photo principale prête (WebP ~${kb} Ko)</div><div style="font-size:0.78rem; color:#475569;">Optimisée automatiquement pour un affichage rapide.</div></div>`;
+                    };
+                    reader.readAsDataURL(webpFile);
+                } else {
+                    imgPreview.style.display = 'none';
+                    imgPreview.innerHTML = '';
+                }
+            });
+
+            galleryInput.addEventListener('change', async function () {
+                const raw = Array.from(this.files || []).filter(f => (f.type && f.type.startsWith('image/')) || /\.(jpe?g|png|webp)$/i.test(f.name || ''));
+                if (raw.length > 6) {
+                    alert('Maximum 6 photos supplémentaires autorisées. Seules les 6 premières ont été retenues.');
+                }
+                selectedGalleryFiles = raw.slice(0, 6);
+                galleryCounter.textContent = selectedGalleryFiles.length > 0
+                    ? `${selectedGalleryFiles.length} / 6 photo(s) supplémentaire(s) sélectionnée(s)`
+                    : '';
+
+                if (selectedGalleryFiles.length === 0) {
+                    galleryPreview.style.display = 'none';
+                    galleryPreview.innerHTML = '';
+                    return;
+                }
+
+                galleryPreview.style.display = 'grid';
+                galleryPreview.innerHTML = '';
+                for (const f of selectedGalleryFiles) {
+                    const webpF = await convertToWebP(f, 720, 0.72);
+                    const url = URL.createObjectURL(webpF);
+                    const im = document.createElement('img');
+                    im.src = url;
+                    im.alt = 'Photo supplémentaire';
+                    galleryPreview.appendChild(im);
+                }
+            });
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                clearError();
+
+                const category = catSelect.value;
+                const title = document.getElementById('dp-title').value.trim();
+                const contact = document.getElementById('dp-contact').value.trim();
+                const location = document.getElementById('dp-location').value.trim();
+                const link_map = document.getElementById('dp-map').value.trim();
+                const description = document.getElementById('dp-desc').value.trim();
+
+                if (!title || !contact || !location || !description) {
+                    showError('Veuillez remplir tous les champs obligatoires marqués d’un astérisque (*).');
+                    return;
+                }
+
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Envoi en cours...';
+
+                try {
+                    let image_url = category === 'Hôtel'
+                        ? 'assets/images/cat-hotels.webp'
+                        : (category === 'Restaurant' ? 'assets/images/cat-food.webp' : 'assets/images/cat-sites.webp');
+
+                    if (imgInput.files && imgInput.files[0]) {
+                        const dataUrl = await compressToDataUrl(imgInput.files[0], 720, 0.74);
+                        if (dataUrl) image_url = dataUrl;
+                    }
+
+                    const galleryUrls = [];
+                    for (const gf of selectedGalleryFiles.slice(0, 6)) {
+                        try {
+                            const gUrl = await compressToDataUrl(gf, 680, 0.70);
+                            if (gUrl) galleryUrls.push(gUrl);
+                        } catch (_) {}
+                    }
+
+                    const payload = {
+                        pending_id: 'pend_tour_' + Date.now(),
+                        status: 'pending',
+                        category,
+                        title,
+                        contact,
+                        location,
+                        link_map,
+                        description,
+                        image_url,
+                        gallery: galleryUrls,
+                        source: 'direct_link',
+                        submitted_at: new Date().toISOString()
+                    };
+
+                    if (!window.supabase) {
+                        throw new Error('Connexion au serveur indisponible. Vérifiez votre connexion internet et réessayez.');
+                    }
+
+                    const { error } = await window.supabase.from('messages').insert([{
+                        type: 'tourisme_pending',
+                        contact_email: contact,
+                        payload
+                    }]);
+
+                    if (error) {
+                        throw new Error(error.message || 'Erreur lors de l’enregistrement.');
+                    }
+
+                    try {
+                        const existing = JSON.parse(localStorage.getItem('ep_pending_tourisme') || '[]');
+                        existing.unshift(payload);
+                        localStorage.setItem('ep_pending_tourisme', JSON.stringify(existing));
+                    } catch (_) {}
+
+                    form.reset();
+                    selectedGalleryFiles = [];
+                    imgPreview.style.display = 'none';
+                    imgPreview.innerHTML = '';
+                    galleryPreview.style.display = 'none';
+                    galleryPreview.innerHTML = '';
+                    galleryCounter.textContent = '';
+
+                    formWrap.style.display = 'none';
+                    successBox.style.display = 'block';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } catch (err) {
+                    console.error('[Proposer Lieu] Submit error:', err);
+                    showError('Impossible d’envoyer la fiche pour le moment : ' + (err.message || 'erreur réseau') + '. Veuillez réessayer.');
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Envoyer ma fiche pour validation';
+                }
+            });
+
+            resetBtn.addEventListener('click', () => {
+                clearError();
+                successBox.style.display = 'none';
+                formWrap.style.display = 'block';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        })();
+    </script>
+</body>
+
+</html>
