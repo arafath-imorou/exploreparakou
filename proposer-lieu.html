@@ -396,6 +396,7 @@
                     </div>
 
                     <form id="direct-place-form" novalidate>
+                        <input type="text" id="dp-hp-field" name="website" tabindex="-1" autocomplete="off" style="position:absolute; left:-9999px; opacity:0; pointer-events:none;" aria-hidden="true">
                         <div class="form-grid">
                             <div class="field">
                                 <label for="dp-cat">Catégorie *</label>
@@ -676,6 +677,17 @@
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 clearError();
+
+                // Protection anti-bot (honeypot + cooldown)
+                const hp = document.getElementById('dp-hp-field');
+                if (hp && hp.value.trim() !== '') return;
+                if (typeof window.epCheckFormCooldown === 'function') {
+                    const cd = window.epCheckFormCooldown('proposer_lieu', 15000);
+                    if (!cd.ok) {
+                        showError(`Veuillez patienter ${cd.waitSec} seconde(s) avant d'envoyer une nouvelle fiche.`);
+                        return;
+                    }
+                }
 
                 const category = catSelect.value;
                 const title = document.getElementById('dp-title').value.trim();

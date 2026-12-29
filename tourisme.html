@@ -998,6 +998,13 @@
                 reviewForm.addEventListener('submit', async (e) => {
                     e.preventDefault();
                     if (!currentOpenPlaceKey) return;
+                    if (typeof window.epCheckFormCooldown === 'function') {
+                        const cd = window.epCheckFormCooldown('tourisme_review', 12000);
+                        if (!cd.ok) {
+                            alert(`Veuillez patienter ${cd.waitSec} seconde(s) avant de publier un autre avis.`);
+                            return;
+                        }
+                    }
                     const author = document.getElementById('pd-rev-author').value.trim();
                     const comment = document.getElementById('pd-rev-comment').value.trim();
                     const submitBtn = document.getElementById('pd-rev-submit-btn');
@@ -1063,12 +1070,16 @@
                 document.getElementById('pd-modal-title').textContent = entry.title || 'Lieu à Parakou';
                 document.getElementById('pd-desc').textContent = entry.desc || '';
 
+                const esc = (v) => (typeof window.epEscapeHtml === 'function' ? window.epEscapeHtml(v) : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+                const safeUrl = (u) => (typeof window.epSanitizeUrl === 'function' ? window.epSanitizeUrl(u) : '');
+                const safeImg = (s, fb) => (typeof window.epSanitizeImgSrc === 'function' ? window.epSanitizeImgSrc(s, fb) : (s || fb || ''));
+
                 const mainImg = document.getElementById('pd-main-img');
                 const mainCaption = document.getElementById('pd-main-caption');
                 const thumbs = document.getElementById('pd-thumbs');
 
                 function selectModalPhoto(photoObj) {
-                    mainImg.src = photoObj.url;
+                    mainImg.src = safeImg(photoObj.url, 'assets/images/tourisme-hero.webp');
                     if (mainCaption) {
                         if (photoObj.title) {
                             mainCaption.textContent = photoObj.title;
@@ -1089,9 +1100,9 @@
                         const card = document.createElement('button');
                         card.type = 'button';
                         card.style.cssText = 'padding:0; border:2px solid #D4A017; border-radius:10px; overflow:hidden; background:#FFFFFF; cursor:pointer; text-align:left; display:flex; flex-direction:column;';
-                        const safeTitle = (pObj.title || (i === 0 ? 'Photo principale' : `Photo ${i + 1}`)).replace(/</g, '&lt;');
+                        const safeTitle = esc(pObj.title || (i === 0 ? 'Photo principale' : `Photo ${i + 1}`));
                         card.innerHTML = `
-                            <img src="${pObj.url}" alt="${safeTitle}" style="width:100%; height:64px; object-fit:cover; display:block;">
+                            <img src="${esc(safeImg(pObj.url, 'assets/images/tourisme-hero.webp'))}" alt="${safeTitle}" style="width:100%; height:64px; object-fit:cover; display:block;">
                             <span style="padding:4px 6px; font-size:0.72rem; font-weight:700; color:#07220E; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; display:block; background:#F8FAFC;">${safeTitle}</span>
                         `;
                         card.addEventListener('click', () => selectModalPhoto(pObj));
@@ -1106,8 +1117,8 @@
                 if (entry.location || entry.contact) {
                     infosEl.style.display = 'flex';
                     infosEl.innerHTML = `
-                        ${entry.location ? `<div><strong>Localisation :</strong> ${entry.location}</div>` : ''}
-                        ${entry.contact ? `<div><strong>Contact :</strong> <a href="tel:${entry.contact.replace(/[^\d+]/g, '')}" style="color:#07220E; font-weight:700;">${entry.contact}</a></div>` : ''}
+                        ${entry.location ? `<div><strong>Localisation :</strong> ${esc(entry.location)}</div>` : ''}
+                        ${entry.contact ? `<div><strong>Contact :</strong> <a href="tel:${esc(entry.contact.replace(/[^\d+]/g, ''))}" style="color:#07220E; font-weight:700;">${esc(entry.contact)}</a></div>` : ''}
                     `;
                 } else {
                     infosEl.style.display = 'none';
@@ -1120,11 +1131,13 @@
                 else { waBtn.style.display = 'none'; }
 
                 const mapBtn = document.getElementById('pd-map-btn');
-                if (entry.link_map) { mapBtn.href = entry.link_map; mapBtn.style.display = 'inline-flex'; }
+                const cleanMap = safeUrl(entry.link_map, false);
+                if (cleanMap) { mapBtn.href = cleanMap; mapBtn.style.display = 'inline-flex'; }
                 else { mapBtn.style.display = 'none'; }
 
                 const pageBtn = document.getElementById('pd-page-btn');
-                if (entry.link_details && entry.link_details !== '#') { pageBtn.href = entry.link_details; pageBtn.style.display = 'inline-flex'; }
+                const cleanPage = safeUrl(entry.link_details, true);
+                if (cleanPage && cleanPage !== '#') { pageBtn.href = cleanPage; pageBtn.style.display = 'inline-flex'; }
                 else { pageBtn.style.display = 'none'; }
 
                 renderModalReviews(entry.placeKey);
@@ -1147,8 +1160,10 @@
             }
 
             function buildPlaceCard(item, fallbackImg) {
+                const esc = (v) => (typeof window.epEscapeHtml === 'function' ? window.epEscapeHtml(v) : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+                const safeImg = (s, fb) => (typeof window.epSanitizeImgSrc === 'function' ? window.epSanitizeImgSrc(s, fb) : (s || fb || ''));
                 const parsed = parsePlaceInfo(item.description);
-                const mainSrc = item.image_url || fallbackImg;
+                const mainSrc = safeImg(item.image_url, fallbackImg);
                 const allPhotos = [
                     { title: 'Photo principale', url: mainSrc },
                     ...parsed.gallery.filter(g => g && g.url && g.url !== mainSrc)
@@ -1168,18 +1183,18 @@
                 }) - 1;
 
                 const locLine = parsed.location
-                    ? `<div style="font-size:0.82rem; font-weight:700; color:#64748B; margin-bottom:6px;">${parsed.location}</div>`
+                    ? `<div style="font-size:0.82rem; font-weight:700; color:#64748B; margin-bottom:6px;">${esc(parsed.location)}</div>`
                     : '';
 
                 return `
                     <div class="listing-card">
-                        <img loading="lazy" decoding="async" src="${mainSrc}" alt="${item.title || 'Lieu à Parakou'}" class="listing-img" onerror="this.src='${fallbackImg}'">
+                        <img loading="lazy" decoding="async" src="${esc(mainSrc)}" alt="${esc(item.title || 'Lieu à Parakou')}" class="listing-img" onerror="this.src='${fallbackImg}'">
                         <div class="listing-content" style="display:flex; flex-direction:column; flex:1;">
-                            <div class="listing-category" style="display:inline-flex; align-self:flex-start; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">${item.category || 'Tourisme'}</div>
-                            <h3 class="card-title" style="font-size:1.25rem; font-weight:700; color:#07220E; margin-bottom:0.35rem;">${item.title || ''}</h3>
-                            <div class="place-rating-row" data-rating-place-key="${placeKey}">${getRatingSummaryHtml(placeKey)}</div>
+                            <div class="listing-category" style="display:inline-flex; align-self:flex-start; background:rgba(212,160,23,0.12); color:#925C00; padding:4px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; margin-bottom:8px;">${esc(item.category || 'Tourisme')}</div>
+                            <h3 class="card-title" style="font-size:1.25rem; font-weight:700; color:#07220E; margin-bottom:0.35rem;">${esc(item.title || '')}</h3>
+                            <div class="place-rating-row" data-rating-place-key="${esc(placeKey)}">${getRatingSummaryHtml(placeKey)}</div>
                             ${locLine}
-                            <p class="place-card-excerpt">${parsed.desc}</p>
+                            <p class="place-card-excerpt">${esc(parsed.desc)}</p>
                             <button type="button" onclick="openPlaceDetailModal(${pIdx})" class="place-voir-plus-btn">
                                 <span>Voir plus & Avis</span>
                                 <span>&rarr;</span>
@@ -1431,6 +1446,13 @@
             if (form) {
                 form.addEventListener('submit', async (e) => {
                     e.preventDefault();
+                    if (typeof window.epCheckFormCooldown === 'function') {
+                        const cd = window.epCheckFormCooldown('tourisme_submit', 15000);
+                        if (!cd.ok) {
+                            alert(`Veuillez patienter ${cd.waitSec} seconde(s) avant d'envoyer une nouvelle fiche.`);
+                            return;
+                        }
+                    }
                     const btn = document.getElementById('btn-submit-place-form');
                     if (btn) { btn.disabled = true; btn.textContent = 'Envoi en cours...'; }
 

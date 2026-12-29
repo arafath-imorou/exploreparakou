@@ -6,6 +6,9 @@
 
 document.addEventListener('DOMContentLoaded', async () => {
 
+    const esc = (v) => (typeof window.epEscapeHtml === 'function' ? window.epEscapeHtml(v) : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+    const safeImg = (src, fb) => (typeof window.epSanitizeImgSrc === 'function' ? window.epSanitizeImgSrc(src, fb) : (src || fb || ''));
+
     const loginUI = document.getElementById('login-ui');
     const dashboardUI = document.getElementById('dashboard-ui');
     const loginForm = document.getElementById('login-form');
@@ -540,10 +543,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             const descShort = item.description.length > 75 ? item.description.substring(0, 75) + '...' : item.description;
             tbody.innerHTML += `
                 <tr>
-                    <td><img src="${item.image_url}" style="width: 50px; height: 50px; border-radius:8px; object-fit: cover; border:1px solid #E2E8F0;"></td>
-                    <td><strong>${item.name}</strong><br><small style="color:#0E813F; font-weight:700;">${item.category}</small></td>
-                    <td><strong>${item.specialty || item.role}</strong><br><small style="color:#64748B;">${descShort}</small></td>
-                    <td><strong>${item.quarter}</strong><br><small style="color:#475569;">${item.contact}</small>${item.email ? `<br><small style="color:#64748B;">${item.email}</small>` : ''}</td>
+                    <td><img src="${esc(safeImg(item.image_url, 'assets/images/portrait.webp'))}" style="width: 50px; height: 50px; border-radius:8px; object-fit: cover; border:1px solid #E2E8F0;"></td>
+                    <td><strong>${esc(item.name)}</strong><br><small style="color:#0E813F; font-weight:700;">${esc(item.category)}</small></td>
+                    <td><strong>${esc(item.specialty || item.role)}</strong><br><small style="color:#64748B;">${esc(descShort)}</small></td>
+                    <td><strong>${esc(item.quarter)}</strong><br><small style="color:#475569;">${esc(item.contact)}</small>${item.email ? `<br><small style="color:#64748B;">${esc(item.email)}</small>` : ''}</td>
                     <td>
                         <div style="display:flex; flex-direction:column; gap:6px; min-width:130px;">
                             <button type="button" class="action-btn" style="background:#07220E; color:#E2B13C; border:1px solid #07220E; font-weight:700; padding:6px 10px; border-radius:6px; cursor:pointer;" onclick="approvePendingTalent(${idx})">Valider & Publier</button>
@@ -662,12 +665,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         talents.forEach((t, idx) => {
             tbody.innerHTML += `
                 <tr>
-                    <td><img src="${t.image_url}" style="width: 48px; height: 48px; border-radius:8px; object-fit: cover;"></td>
-                    <td><strong>${t.name}</strong></td>
-                    <td><span style="background:rgba(212,160,23,0.15); color:#925C00; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${t.role}</span></td>
+                    <td><img src="${esc(safeImg(t.image_url, 'assets/images/portrait.webp'))}" style="width: 48px; height: 48px; border-radius:8px; object-fit: cover;"></td>
+                    <td><strong>${esc(t.name)}</strong></td>
+                    <td><span style="background:rgba(212,160,23,0.15); color:#925C00; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${esc(t.role)}</span></td>
                     <td>
                         <button type="button" class="action-btn edit" title="Modifier" onclick="editTalentByIdx(${idx})">Modifier</button>
-                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('talents', '${t.id}', window.loadTalents)">Supprimer</button>
+                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('talents', '${esc(t.id)}', window.loadTalents)">Supprimer</button>
                     </td>
                 </tr>`;
         });
@@ -837,14 +840,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 .map(g => (g && typeof g === 'object' ? (g.title || '').trim() : ''))
                 .filter(Boolean);
             const galBadge = item.gallery && item.gallery.length
-                ? `<br><small style="color:#B45309; font-weight:700;">+${item.gallery.length} photo(s)${galTitles.length ? ' : ' + galTitles.slice(0, 3).join(', ') + (galTitles.length > 3 ? '…' : '') : ''}</small>`
+                ? `<br><small style="color:#B45309; font-weight:700;">+${item.gallery.length} photo(s)${galTitles.length ? ' : ' + esc(galTitles.slice(0, 3).join(', ')) + (galTitles.length > 3 ? '…' : '') : ''}</small>`
                 : '';
             tbody.innerHTML += `
                 <tr>
-                    <td><img src="${item.image_url}" style="width:48px; height:48px; border-radius:8px; object-fit:cover;">${galBadge}</td>
-                    <td><strong>${item.title}</strong><br><small style="color:#0E813F; font-weight:700;">${item.category}</small></td>
-                    <td><small style="color:#475569;">${descShort}</small></td>
-                    <td><strong>${item.location}</strong><br><small style="color:#475569;">${item.contact}</small></td>
+                    <td><img src="${esc(safeImg(item.image_url, 'assets/images/tourisme-hero.webp'))}" style="width:48px; height:48px; border-radius:8px; object-fit:cover;">${galBadge}</td>
+                    <td><strong>${esc(item.title)}</strong><br><small style="color:#0E813F; font-weight:700;">${esc(item.category)}</small></td>
+                    <td><small style="color:#475569;">${esc(descShort)}</small></td>
+                    <td><strong>${esc(item.location)}</strong><br><small style="color:#475569;">${esc(item.contact)}</small></td>
                     <td>
                         <div style="display:flex; flex-direction:column; gap:6px; min-width:130px;">
                             <button type="button" class="action-btn" style="background:#07220E; color:#E2B13C; border:1px solid #07220E; font-weight:700; padding:6px 10px; border-radius:6px; cursor:pointer;" onclick="approvePendingTourisme(${idx})">Valider & Publier</button>
@@ -948,12 +951,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         data.forEach((t, idx) => {
             tbody.innerHTML += `
                 <tr>
-                    <td><img src="${t.image_url}" style="width: 48px; height: 48px; border-radius:8px; object-fit: cover;"></td>
-                    <td><strong>${t.title}</strong></td>
-                    <td><span style="background:rgba(14,129,63,0.12); color:#0E813F; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${t.category}</span></td>
+                    <td><img src="${esc(safeImg(t.image_url, 'assets/images/tourisme-hero.webp'))}" style="width: 48px; height: 48px; border-radius:8px; object-fit: cover;"></td>
+                    <td><strong>${esc(t.title)}</strong></td>
+                    <td><span style="background:rgba(14,129,63,0.12); color:#0E813F; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${esc(t.category)}</span></td>
                     <td>
                         <button type="button" class="action-btn edit" title="Modifier" onclick="editTourismeByIdx(${idx})">Modifier</button>
-                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('tourisme', '${t.id}', window.loadTourisme)">Supprimer</button>
+                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('tourisme', '${esc(t.id)}', window.loadTourisme)">Supprimer</button>
                     </td>
                 </tr>`;
         });
@@ -1033,12 +1036,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         data.forEach((t, idx) => {
             tbody.innerHTML += `
                 <tr>
-                    <td><img src="${t.image_url}" style="width: 48px; height: 48px; border-radius:8px; object-fit: cover;"></td>
-                    <td><strong>${t.title}</strong></td>
-                    <td><small style="color:#475569;">${t.description ? t.description.substring(0, 70) + '...' : ''}</small></td>
+                    <td><img src="${esc(safeImg(t.image_url, 'assets/images/culture-hero-final.webp'))}" style="width: 48px; height: 48px; border-radius:8px; object-fit: cover;"></td>
+                    <td><strong>${esc(t.title)}</strong></td>
+                    <td><small style="color:#475569;">${esc(t.description ? t.description.substring(0, 70) + '...' : '')}</small></td>
                     <td>
                         <button type="button" class="action-btn edit" title="Modifier" onclick="editCultureByIdx(${idx})">Modifier</button>
-                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('culture', '${t.id}', window.loadCulture)">Supprimer</button>
+                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('culture', '${esc(t.id)}', window.loadCulture)">Supprimer</button>
                     </td>
                 </tr>`;
         });
@@ -1197,17 +1200,17 @@ document.addEventListener('DOMContentLoaded', async () => {
             const descShort = item.description.length > 75 ? item.description.substring(0, 75) + '...' : item.description;
             tbody.innerHTML += `
                 <tr>
-                    <td><img src="${item.image_url}" style="width: 52px; height: 52px; border-radius:8px; object-fit: cover; border:1px solid #E2E8F0;"></td>
-                    <td><strong>${item.date_number} ${item.date_month}</strong><br><small style="color:#475569;">${item.time}</small></td>
+                    <td><img src="${esc(safeImg(item.image_url, 'assets/images/culture-hero-final.webp'))}" style="width: 52px; height: 52px; border-radius:8px; object-fit: cover; border:1px solid #E2E8F0;"></td>
+                    <td><strong>${esc(item.date_number)} ${esc(item.date_month)}</strong><br><small style="color:#475569;">${esc(item.time)}</small></td>
                     <td>
-                        <strong>${item.title}</strong><br>
-                        <small style="color:#0E813F; font-weight:700;">${item.category}</small><br>
-                        <small style="color:#64748B;">${descShort}</small>
+                        <strong>${esc(item.title)}</strong><br>
+                        <small style="color:#0E813F; font-weight:700;">${esc(item.category)}</small><br>
+                        <small style="color:#64748B;">${esc(descShort)}</small>
                     </td>
                     <td>
-                        <strong>${item.organizer}</strong><br>
-                        <small style="color:#334155;">${item.location}</small><br>
-                        <small style="color:#64748B;">${item.contact}</small>
+                        <strong>${esc(item.organizer)}</strong><br>
+                        <small style="color:#334155;">${esc(item.location)}</small><br>
+                        <small style="color:#64748B;">${esc(item.contact)}</small>
                     </td>
                     <td>
                         <div style="display:flex; flex-direction:column; gap:6px; min-width:130px;">
@@ -1321,13 +1324,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         data.forEach((t, idx) => {
             tbody.innerHTML += `
                 <tr>
-                    <td><img src="${t.image_url}" style="width: 48px; height: 48px; border-radius:8px; object-fit: cover;"></td>
-                    <td><strong>${t.date_number} ${t.date_month}</strong></td>
-                    <td><strong>${t.title}</strong><br><small style="color:#0E813F;">${t.category}</small></td>
-                    <td>${t.location}</td>
+                    <td><img src="${esc(safeImg(t.image_url, 'assets/images/culture-hero-final.webp'))}" style="width: 48px; height: 48px; border-radius:8px; object-fit: cover;"></td>
+                    <td><strong>${esc(t.date_number)} ${esc(t.date_month)}</strong></td>
+                    <td><strong>${esc(t.title)}</strong><br><small style="color:#0E813F;">${esc(t.category)}</small></td>
+                    <td>${esc(t.location)}</td>
                     <td>
                         <button type="button" class="action-btn edit" title="Modifier" onclick="editAgendaByIdx(${idx})">Modifier</button>
-                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('agenda', '${t.id}', window.loadAgenda)">Supprimer</button>
+                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('agenda', '${esc(t.id)}', window.loadAgenda)">Supprimer</button>
                     </td>
                 </tr>`;
         });
@@ -1411,11 +1414,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         data.forEach((t, idx) => {
             tbody.innerHTML += `
                 <tr>
-                    <td><strong style="color:var(--color-accent);">${t.period}</strong></td>
-                    <td><strong>${t.title}</strong><br><small style="color:#475569;">${t.description ? t.description.substring(0, 80) + '...' : ''}</small></td>
+                    <td><strong style="color:var(--color-accent);">${esc(t.period)}</strong></td>
+                    <td><strong>${esc(t.title)}</strong><br><small style="color:#475569;">${esc(t.description ? t.description.substring(0, 80) + '...' : '')}</small></td>
                     <td>
                         <button type="button" class="action-btn edit" title="Modifier" onclick="editHistoireByIdx(${idx})">Modifier</button>
-                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('histoire_timeline', '${t.id}', window.loadHistoire)">Supprimer</button>
+                        <button type="button" class="action-btn del" title="Supprimer" onclick="deleteRecord('histoire_timeline', '${esc(t.id)}', window.loadHistoire)">Supprimer</button>
                     </td>
                 </tr>`;
         });
@@ -1589,9 +1592,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             const totalPhotos = Math.min(12, 1 + (item.gallery_urls ? item.gallery_urls.length : 0));
             tbody.innerHTML += `
                 <tr>
-                    <td><img src="${item.image_url}" style="width: 58px; height: 44px; border-radius:6px; object-fit: cover; border:1px solid #E2E8F0;"></td>
-                    <td><strong>${item.title}</strong><br><small style="color:#0E813F; font-weight:700;">${item.category}</small> • <small style="color:#64748B;">${item.event_date || 'Parakou'}</small></td>
-                    <td><strong>${item.author}</strong><br><small style="color:#475569;">${item.contact}</small><br><small style="color:#B45309; font-weight:700;">${totalPhotos} / 12 photo(s)</small></td>
+                    <td><img src="${esc(safeImg(item.image_url, 'assets/images/tourisme-hero.webp'))}" style="width: 58px; height: 44px; border-radius:6px; object-fit: cover; border:1px solid #E2E8F0;"></td>
+                    <td><strong>${esc(item.title)}</strong><br><small style="color:#0E813F; font-weight:700;">${esc(item.category)}</small> • <small style="color:#64748B;">${esc(item.event_date || 'Parakou')}</small></td>
+                    <td><strong>${esc(item.author)}</strong><br><small style="color:#475569;">${esc(item.contact)}</small><br><small style="color:#B45309; font-weight:700;">${totalPhotos} / 12 photo(s)</small></td>
                     <td>
                         <div style="display:flex; flex-direction:column; gap:6px; min-width:130px;">
                             <button type="button" class="action-btn" style="background:#07220E; color:#E2B13C; border:1px solid #07220E; font-weight:700; padding:6px 10px; border-radius:6px; cursor:pointer;" onclick="approvePendingMedia(${idx})">Valider & Publier</button>
@@ -1784,10 +1787,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             const totalPhotos = Math.min(12, 1 + (Array.isArray(t.gallery_urls) ? t.gallery_urls.length : 0));
             tbody.innerHTML += `
                 <tr>
-                    <td><img src="${t.image_url}" style="width: 60px; height: 44px; border-radius:6px; object-fit: cover;"></td>
-                    <td><strong>${t.title}</strong><br><small style="color:#64748B;">${t.event_date || 'Parakou'}</small></td>
+                    <td><img src="${esc(safeImg(t.image_url, 'assets/images/tourisme-hero.webp'))}" style="width: 60px; height: 44px; border-radius:6px; object-fit: cover;"></td>
+                    <td><strong>${esc(t.title)}</strong><br><small style="color:#64748B;">${esc(t.event_date || 'Parakou')}</small></td>
                     <td>
-                        <span style="background:rgba(14,129,63,0.12); color:#0E813F; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${t.category}</span><br>
+                        <span style="background:rgba(14,129,63,0.12); color:#0E813F; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${esc(t.category)}</span><br>
                         <small style="color:#475569; font-weight:600;">${totalPhotos} / 12 photo(s)</small>
                     </td>
                     <td>
@@ -2056,9 +2059,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             tbody.innerHTML += `
                 <tr>
                     <td>${statusBadge}</td>
-                    <td><small>${date}</small></td>
-                    <td><span style="background:#f1f5f9; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${subjectLine}</span></td>
-                    <td><strong>${senderName}</strong><br><small style="color:#64748B;">${m.contact_email || '-'}</small></td>
+                    <td><small>${esc(date)}</small></td>
+                    <td><span style="background:#f1f5f9; padding:3px 8px; border-radius:4px; font-weight:600; font-size:0.8rem;">${esc(subjectLine)}</span></td>
+                    <td><strong>${esc(senderName)}</strong><br><small style="color:#64748B;">${esc(m.contact_email || '-')}</small></td>
                     <td>
                         <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:0.85rem;" onclick="openMsgModal(${idx})">Ouvrir</button>
                         <button type="button" class="action-btn del" title="Supprimer" onclick="deleteInboxMessage(${idx})">Supprimer</button>
@@ -2094,7 +2097,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         let htmlStr = '';
         for (const [key, value] of Object.entries(p)) {
             if (['msg_id', 'submitted_at'].includes(key) || !value) continue;
-            htmlStr += `<div style="margin-bottom:10px;"><strong>${key}</strong> :<br>${String(value)}</div>`;
+            htmlStr += `<div style="margin-bottom:10px;"><strong>${esc(key)}</strong> :<br><span style="white-space:pre-line;">${esc(String(value))}</span></div>`;
         }
         document.getElementById('msg-modal-content').innerHTML = htmlStr || 'Aucun contenu détaillé.';
         document.getElementById('msgModal').style.display = 'flex';

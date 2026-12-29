@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v57-tourisme-audit-hardened';
+const CACHE_NAME = 'explore-parakou-v58-security-hardening';
 
 const PRECACHE_ASSETS = [
     './',

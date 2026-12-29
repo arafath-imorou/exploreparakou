@@ -330,6 +330,7 @@
                     </div>
 
                     <form id="standalone-talent-form">
+                        <input type="text" id="sub-t-hp-field" name="website" tabindex="-1" autocomplete="off" style="position:absolute; left:-9999px; opacity:0; pointer-events:none;" aria-hidden="true">
                         <div class="form-grid">
                             <div class="field">
                                 <label for="sub-t-name">Nom complet ou Nom d'artiste *</label>
@@ -495,6 +496,18 @@
                 form.addEventListener('submit', async (e) => {
                     e.preventDefault();
                     errorBox.style.display = 'none';
+
+                    const hp = document.getElementById('sub-t-hp-field');
+                    if (hp && hp.value.trim() !== '') return;
+                    if (typeof window.epCheckFormCooldown === 'function') {
+                        const cd = window.epCheckFormCooldown('proposer_talent', 15000);
+                        if (!cd.ok) {
+                            errorBox.textContent = `Veuillez patienter ${cd.waitSec} seconde(s) avant d'envoyer une nouvelle fiche.`;
+                            errorBox.style.display = 'block';
+                            return;
+                        }
+                    }
+
                     submitBtn.disabled = true;
                     submitBtn.textContent = 'Envoi en cours...';
 

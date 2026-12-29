@@ -1,4 +1,9 @@
 node_modules/
 .env
+.env.*
 *.log
+*.sql
+setup_admin.js
+populate_*.js
+logos explore parakou/
 .DS_Store

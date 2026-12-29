@@ -928,7 +928,11 @@
             window.openTalentDetailModal = function(idx) {
                 const t = window._visibleTalents && window._visibleTalents[idx];
                 if (!t || !detailModal) return;
-                const imgSrc = t.image_url || 'assets/images/portrait.webp';
+                const esc = (v) => (typeof window.epEscapeHtml === 'function' ? window.epEscapeHtml(v) : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+                const safeImg = (s, fb) => (typeof window.epSanitizeImgSrc === 'function' ? window.epSanitizeImgSrc(s, fb) : (s || fb || ''));
+                const safeUrl = (u) => (typeof window.epSanitizeUrl === 'function' ? window.epSanitizeUrl(u) : '');
+
+                const imgSrc = safeImg(t.image_url, 'assets/images/portrait.webp');
                 document.getElementById('detail-t-img').src = imgSrc;
                 document.getElementById('detail-t-img').alt = t.name || 'Talent';
                 const imgBg = document.getElementById('detail-t-img-bg');
@@ -944,14 +948,14 @@
                 const infosBox = document.getElementById('detail-t-infos');
                 const chips = [];
                 if (parsed.quarter) {
-                    chips.push(`<div class="talent-info-chip"><span class="talent-info-chip-label">Quartier / Zone</span><span class="talent-info-chip-val">${parsed.quarter}, Parakou</span></div>`);
+                    chips.push(`<div class="talent-info-chip"><span class="talent-info-chip-label">Quartier / Zone</span><span class="talent-info-chip-val">${esc(parsed.quarter)}, Parakou</span></div>`);
                 }
                 if (parsed.contact) {
                     const telHref = 'tel:' + parsed.contact.replace(/[^\d+]/g, '');
-                    chips.push(`<div class="talent-info-chip"><span class="talent-info-chip-label">Contact / WhatsApp</span><span class="talent-info-chip-val"><a href="${telHref}">${parsed.contact}</a></span></div>`);
+                    chips.push(`<div class="talent-info-chip"><span class="talent-info-chip-label">Contact / WhatsApp</span><span class="talent-info-chip-val"><a href="${esc(telHref)}">${esc(parsed.contact)}</a></span></div>`);
                 }
                 if (parsed.email) {
-                    chips.push(`<div class="talent-info-chip"><span class="talent-info-chip-label">Email</span><span class="talent-info-chip-val"><a href="mailto:${parsed.email}">${parsed.email}</a></span></div>`);
+                    chips.push(`<div class="talent-info-chip"><span class="talent-info-chip-label">Email</span><span class="talent-info-chip-val"><a href="mailto:${esc(parsed.email)}">${esc(parsed.email)}</a></span></div>`);
                 }
                 if (infosBox) {
                     if (chips.length > 0) {
@@ -976,8 +980,9 @@
                 }
 
                 const linkEl = document.getElementById('detail-t-link');
-                if (t.page_link && t.page_link.trim() && t.page_link.trim() !== '#') {
-                    linkEl.href = t.page_link.trim();
+                const cleanLink = safeUrl(t.page_link, true);
+                if (cleanLink && cleanLink !== '#') {
+                    linkEl.href = cleanLink;
                     linkEl.style.display = 'inline-flex';
                 } else {
                     linkEl.style.display = 'none';
@@ -1024,26 +1029,31 @@
 
                 if (filtered.length > 0) {
                     if (noResults) noResults.style.display = 'none';
+                    const esc = (v) => (typeof window.epEscapeHtml === 'function' ? window.epEscapeHtml(v) : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+                    const safeImg = (s, fb) => (typeof window.epSanitizeImgSrc === 'function' ? window.epSanitizeImgSrc(s, fb) : (s || fb || ''));
+                    const safeUrl = (u) => (typeof window.epSanitizeUrl === 'function' ? window.epSanitizeUrl(u) : '');
+
                     filtered.forEach((t, idx) => {
                         const article = document.createElement('article');
                         article.className = 'talent-card-clean';
-                        const hasDedicatedPage = t.page_link && t.page_link.trim().endsWith('.html');
+                        const cleanPage = safeUrl(t.page_link, true);
+                        const hasDedicatedPage = cleanPage && cleanPage.endsWith('.html');
                         const actionHtml = hasDedicatedPage
-                            ? `<a href="${t.page_link.trim()}" class="talent-read-more-btn"><span>Voir plus</span><span>&rarr;</span></a>`
+                            ? `<a href="${esc(cleanPage)}" class="talent-read-more-btn"><span>Voir plus</span><span>&rarr;</span></a>`
                             : `<button type="button" onclick="openTalentDetailModal(${idx})" class="talent-read-more-btn"><span>Lire plus</span><span>&rarr;</span></button>`;
 
-                        const imgSrc = t.image_url || 'assets/images/portrait.webp';
-                        const safeBgUrl = imgSrc.replace(/'/g, "\\'");
+                        const imgSrc = safeImg(t.image_url, 'assets/images/portrait.webp');
+                        const safeBgUrl = esc(imgSrc.replace(/'/g, "\\'"));
                         const parsed = parseTalentDetails(t);
                         article.innerHTML = `
                             <div class="talent-card-img-wrap">
                                 <div class="talent-card-img-bg" style="background-image:url('${safeBgUrl}');"></div>
-                                <img loading="lazy" decoding="async" src="${imgSrc}" alt="${t.name}" onerror="this.src='assets/images/portrait.webp'">
+                                <img loading="lazy" decoding="async" src="${esc(imgSrc)}" alt="${esc(t.name)}" onerror="this.src='assets/images/portrait.webp'">
                             </div>
                             <div class="talent-card-body">
-                                <span class="talent-card-cat">${t.role || t.category || 'Talent de Parakou'}</span>
-                                <h3 class="talent-card-name">${t.name}</h3>
-                                <p class="talent-card-desc">${parsed.bio || ''}</p>
+                                <span class="talent-card-cat">${esc(t.role || t.category || 'Talent de Parakou')}</span>
+                                <h3 class="talent-card-name">${esc(t.name)}</h3>
+                                <p class="talent-card-desc">${esc(parsed.bio || '')}</p>
                                 ${actionHtml}
                             </div>
                         `;
