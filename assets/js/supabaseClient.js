@@ -51,6 +51,25 @@ window.epCheckFormCooldown = function (formKey, cooldownMs = 15000) {
     return { ok: true, waitSec: 0 };
 };
 
+window.epCleanTextInput = function (value, maxLen = 1500) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+        .replace(/<\s*\/?\s*(script|iframe|object|embed|style)[^>]*>/gi, '')
+        .replace(/\bon\w+\s*=/gi, '')
+        .replace(/javascript\s*:/gi, '')
+        .trim()
+        .slice(0, maxLen);
+};
+
+window.epCheckPayloadSize = function (payloadObj, maxBytes = 950000) {
+    try {
+        const size = new Blob([JSON.stringify(payloadObj)]).size;
+        return { ok: size <= maxBytes, sizeKb: Math.round(size / 1024) };
+    } catch (_) {
+        return { ok: true, sizeKb: 0 };
+    }
+};
+
 // Initialisation globale du client avec le schéma explore_parakou
 if (typeof supabase !== 'undefined' && supabase.createClient) {
     const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {

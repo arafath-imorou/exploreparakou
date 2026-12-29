@@ -4,6 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://ampktfwcpopkomrsckjm.supabase.co wss://ampktfwcpopkomrsckjm.supabase.co https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="robots" content="noindex, nofollow">
     <title>Référencer un Lieu | Explore Parakou</title>
     <meta name="description" content="Formulaire officiel de référencement des Sites Touristiques, Hôtels et Restaurants sur Explore Parakou.">
@@ -689,12 +692,14 @@
                     }
                 }
 
+                const clean = (v, n) => (typeof window.epCleanTextInput === 'function' ? window.epCleanTextInput(v, n) : String(v || '').trim().slice(0, n));
                 const category = catSelect.value;
-                const title = document.getElementById('dp-title').value.trim();
-                const contact = document.getElementById('dp-contact').value.trim();
-                const location = document.getElementById('dp-location').value.trim();
-                const link_map = document.getElementById('dp-map').value.trim();
-                const description = document.getElementById('dp-desc').value.trim();
+                const title = clean(document.getElementById('dp-title').value, 140);
+                const contact = clean(document.getElementById('dp-contact').value, 80);
+                const location = clean(document.getElementById('dp-location').value, 140);
+                const rawMap = document.getElementById('dp-map').value.trim();
+                const link_map = rawMap && typeof window.epSanitizeUrl === 'function' ? window.epSanitizeUrl(rawMap, false) : rawMap;
+                const description = clean(document.getElementById('dp-desc').value, 2500);
 
                 if (!title || !contact || !location || !description) {
                     showError('Veuillez remplir tous les champs obligatoires marqués d’un astérisque (*).');
@@ -742,6 +747,13 @@
                         source: 'direct_link',
                         submitted_at: new Date().toISOString()
                     };
+
+                    if (typeof window.epCheckPayloadSize === 'function') {
+                        const sz = window.epCheckPayloadSize(payload, 950000);
+                        if (!sz.ok) {
+                            throw new Error(`Les photos dépassent la taille maximale autorisée (${sz.sizeKb} Ko / 950 Ko). Retirez une photo et réessayez.`);
+                        }
+                    }
 
                     if (!window.supabase) {
                         throw new Error('Connexion au serveur indisponible. Vérifiez votre connexion internet et réessayez.');

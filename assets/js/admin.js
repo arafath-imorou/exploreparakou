@@ -34,6 +34,51 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    // =========================================================================
+    // GARDE-FOUS DE SÉCURITÉ ADMIN (ANTI-BRUTE-FORCE, EMAIL STRICT, AUTO-LOGOUT)
+    // =========================================================================
+    const ALLOWED_ADMIN_EMAILS = ['contact@exploreparakou.com'];
+    const LOGIN_MAX_ATTEMPTS = 5;
+    const LOGIN_LOCKOUT_MS = 5 * 60 * 1000; // 5 minutes
+    const ADMIN_IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes d'inactivité
+    let idleTimer = null;
+
+    function getLoginGuard() {
+        try {
+            return JSON.parse(localStorage.getItem('ep_admin_login_guard') || '{"count":0,"lockedUntil":0}');
+        } catch (_) {
+            return { count: 0, lockedUntil: 0 };
+        }
+    }
+
+    function saveLoginGuard(obj) {
+        try { localStorage.setItem('ep_admin_login_guard', JSON.stringify(obj)); } catch (_) {}
+    }
+
+    function isAuthorizedAdminSession(session) {
+        if (!session || !session.user || !session.user.email) return false;
+        return ALLOWED_ADMIN_EMAILS.includes(session.user.email.toLowerCase().trim());
+    }
+
+    function resetAdminIdleTimer() {
+        if (idleTimer) clearTimeout(idleTimer);
+        if (!dashboardInitialized) return;
+        idleTimer = setTimeout(async () => {
+            if (window.supabase && window.supabase.auth) {
+                try { await window.supabase.auth.signOut(); } catch (_) {}
+            }
+            showLogin();
+            if (errorBox) {
+                errorBox.style.display = 'block';
+                errorBox.innerText = 'Session expirée automatiquement après 30 minutes d’inactivité (sécurité).';
+            }
+        }, ADMIN_IDLE_TIMEOUT_MS);
+    }
+
+    ['mousemove', 'keydown', 'click', 'touchstart'].forEach(evName => {
+        document.addEventListener(evName, resetAdminIdleTimer, { passive: true });
+    });
+
     // Fonction d'initialisation de session appelée en fin de script
     // (après déclaration de toutes les fonctions window.loadPending* et formulaires)
     async function initAdminSession() {
@@ -47,16 +92,36 @@ document.addEventListener('DOMContentLoaded', async () => {
             console.warn("[Admin Auth] Notice session:", e);
         }
 
-        if (currentSession) {
+        if (isAuthorizedAdminSession(currentSession)) {
             showDashboard();
+            resetAdminIdleTimer();
         } else {
+            if (currentSession && window.supabase && window.supabase.auth) {
+                try { await window.supabase.auth.signOut(); } catch (_) {}
+            }
             showLogin();
         }
 
         if (window.supabase && window.supabase.auth) {
-            window.supabase.auth.onAuthStateChange((event, session) => {
-                if (event === 'SIGNED_IN') showDashboard();
-                if (event === 'SIGNED_OUT') showLogin();
+            window.supabase.auth.onAuthStateChange(async (event, session) => {
+                if (event === 'SIGNED_IN') {
+                    if (isAuthorizedAdminSession(session)) {
+                        saveLoginGuard({ count: 0, lockedUntil: 0 });
+                        showDashboard();
+                        resetAdminIdleTimer();
+                    } else {
+                        try { await window.supabase.auth.signOut(); } catch (_) {}
+                        showLogin();
+                        if (errorBox) {
+                            errorBox.style.display = 'block';
+                            errorBox.innerText = 'Accès refusé : ce compte n’est pas autorisé à administrer Explore Parakou.';
+                        }
+                    }
+                }
+                if (event === 'SIGNED_OUT') {
+                    if (idleTimer) clearTimeout(idleTimer);
+                    showLogin();
+                }
             });
         }
     }
@@ -64,28 +129,53 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (loginForm) {
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const email = document.getElementById('admin-email').value;
+            const guard = getLoginGuard();
+            if (guard.lockedUntil && Date.now() < guard.lockedUntil) {
+                const remSec = Math.ceil((guard.lockedUntil - Date.now()) / 1000);
+                if (errorBox) {
+                    errorBox.style.display = 'block';
+                    errorBox.innerText = `Trop de tentatives échouées. Connexion temporairement bloquée (${remSec} s restantes).`;
+                }
+                return;
+            }
+
+            const email = document.getElementById('admin-email').value.trim();
             const password = document.getElementById('admin-password').value;
             const btn = document.getElementById('btn-login');
 
-            btn.innerHTML = 'Connexion...';
+            btn.disabled = true;
+            btn.textContent = 'Connexion...';
             if (errorBox) errorBox.style.display = 'none';
 
             try {
-                const { error } = await window.supabase.auth.signInWithPassword({ email: email, password: password });
-                if (error) {
+                const { data, error } = await window.supabase.auth.signInWithPassword({ email: email, password: password });
+                if (error || !isAuthorizedAdminSession(data && data.session)) {
+                    if (data && data.session) {
+                        try { await window.supabase.auth.signOut(); } catch (_) {}
+                    }
+                    const nextCount = (guard.count || 0) + 1;
+                    const lockedUntil = nextCount >= LOGIN_MAX_ATTEMPTS ? (Date.now() + LOGIN_LOCKOUT_MS) : 0;
+                    saveLoginGuard({ count: lockedUntil ? 0 : nextCount, lockedUntil });
                     if (errorBox) {
                         errorBox.style.display = 'block';
-                        errorBox.innerText = error.message;
+                        errorBox.innerText = lockedUntil
+                            ? 'Sécurité : 5 tentatives échouées. Accès bloqué pendant 5 minutes.'
+                            : `Identifiants invalides (tentative ${nextCount}/${LOGIN_MAX_ATTEMPTS}).`;
                     }
-                    btn.innerHTML = 'Se Connecter ';
+                    btn.disabled = false;
+                    btn.textContent = 'Se Connecter';
+                } else {
+                    saveLoginGuard({ count: 0, lockedUntil: 0 });
+                    btn.disabled = false;
+                    btn.textContent = 'Se Connecter';
                 }
             } catch (err) {
                 if (errorBox) {
                     errorBox.style.display = 'block';
                     errorBox.innerText = err.message || "Erreur de connexion";
                 }
-                btn.innerHTML = 'Se Connecter ';
+                btn.disabled = false;
+                btn.textContent = 'Se Connecter';
             }
         });
     }

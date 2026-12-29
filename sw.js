@@ -1,4 +1,4 @@
-const CACHE_NAME = 'explore-parakou-v58-security-hardening';
+const CACHE_NAME = 'explore-parakou-v59-security-guardrails';
 
 const PRECACHE_ASSETS = [
     './',

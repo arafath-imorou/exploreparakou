@@ -4,6 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://ampktfwcpopkomrsckjm.supabase.co wss://ampktfwcpopkomrsckjm.supabase.co https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Tourisme, Hôtels & Restaurants | Explore Parakou</title>
     <meta name="description" content="Découvrez les sites touristiques, hôtels et restaurants de Parakou et proposez vos meilleures adresses sur Explore Parakou.">
     <link rel="preload" href="assets/fonts/Aptos.woff" as="font" type="font/woff" crossorigin>
@@ -1456,12 +1459,14 @@
                     const btn = document.getElementById('btn-submit-place-form');
                     if (btn) { btn.disabled = true; btn.textContent = 'Envoi en cours...'; }
 
+                    const clean = (v, n) => (typeof window.epCleanTextInput === 'function' ? window.epCleanTextInput(v, n) : String(v || '').trim().slice(0, n));
                     const category = document.getElementById('sub-p-cat').value;
-                    const title = document.getElementById('sub-p-title').value.trim();
-                    const contact = document.getElementById('sub-p-contact').value.trim();
-                    const location = document.getElementById('sub-p-location').value.trim();
-                    const link_map = document.getElementById('sub-p-map').value.trim();
-                    const description = document.getElementById('sub-p-desc').value.trim();
+                    const title = clean(document.getElementById('sub-p-title').value, 140);
+                    const contact = clean(document.getElementById('sub-p-contact').value, 80);
+                    const location = clean(document.getElementById('sub-p-location').value, 140);
+                    const rawMap = document.getElementById('sub-p-map').value.trim();
+                    const link_map = rawMap && typeof window.epSanitizeUrl === 'function' ? window.epSanitizeUrl(rawMap, false) : rawMap;
+                    const description = clean(document.getElementById('sub-p-desc').value, 2500);
 
                     async function uploadOnePlacePhoto(file) {
                         const webpFile = await convertPlacePhotoToWebP(file, 720, 0.74);
